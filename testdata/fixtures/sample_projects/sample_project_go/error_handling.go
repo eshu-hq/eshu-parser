@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2025-2026 eshu-hq
 
+//go:build ignore
+
 // error_handling.go - Demonstrates Go error handling patterns
 package main
 

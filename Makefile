@@ -21,9 +21,9 @@ vet:
 
 lint:
 	$(GO) run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION) run ./...
-	$(GO) run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION) fmt --diff ./... > /tmp/eshu-parser-fmt.diff || true
-	if [ -s /tmp/eshu-parser-fmt.diff ]; then cat /tmp/eshu-parser-fmt.diff; rm -f /tmp/eshu-parser-fmt.diff; exit 1; fi
-	rm -f /tmp/eshu-parser-fmt.diff
+	@tmp=$$(mktemp); trap 'rm -f "$$tmp"' EXIT; \
+	$(GO) run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION) fmt --diff ./... > "$$tmp" || true; \
+	if [ -s "$$tmp" ]; then cat "$$tmp"; exit 1; fi
 
 tidy-check:
 	$(GO) mod tidy -diff
