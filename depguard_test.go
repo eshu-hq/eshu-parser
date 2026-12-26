@@ -123,3 +123,54 @@ func TestNoCoreModuleImports(t *testing.T) {
 		}
 	})
 }
+
+const maxNonTestGoFilesPerDir = 40
+
+func TestDirectoryCap40NonTestGoFiles(t *testing.T) {
+	t.Parallel()
+
+	root, err := filepath.Abs(".")
+	if err != nil {
+		t.Fatalf("resolve repo root: %v", err)
+	}
+
+	counts := make(map[string]int)
+	walkErr := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() {
+			switch entry.Name() {
+			case ".git", "testdata", "vendor":
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		relDir, relErr := filepath.Rel(root, filepath.Dir(path))
+		if relErr != nil {
+			return relErr
+		}
+		counts[filepath.ToSlash(relDir)]++
+		return nil
+	})
+	if walkErr != nil {
+		t.Fatalf("walk module directories: %v", walkErr)
+	}
+	if len(counts) < 20 {
+		t.Fatalf("scanned %d Go package directories, want >= 20", len(counts))
+	}
+
+	var violations []string
+	for dir, count := range counts {
+		if count > maxNonTestGoFilesPerDir {
+			violations = append(violations, dir+": "+strconv.Itoa(count)+" non-test .go files (cap "+strconv.Itoa(maxNonTestGoFilesPerDir)+")")
+		}
+	}
+	if len(violations) > 0 {
+		sort.Strings(violations)
+		t.Fatalf("directories exceed %d non-test .go file cap:\n  %s", maxNonTestGoFilesPerDir, strings.Join(violations, "\n  "))
+	}
+}

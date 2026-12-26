@@ -5,7 +5,7 @@ GOLANGCI_LINT_VERSION ?= v2.13.0
 export CGO_ENABLED := 1
 export CGO_CFLAGS := -O2 -g -std=gnu17
 
-.PHONY: build test race vet lint tidy-check file-cap boundary pre-push
+.PHONY: build test race vet lint tidy-check file-cap dir-cap boundary pre-push
 
 build:
 	$(GO) build ./...
@@ -30,10 +30,14 @@ tidy-check:
 	git diff --exit-code -- go.mod go.sum
 
 file-cap:
-	@over=$$(find . -name '*.go' -not -path './vendor/*' -exec wc -l {} + | awk '$$1 > 500 && $$2 != "total" {print}'); \
+	@over=$$(find . -name '*.go' -not -path './vendor/*' -not -path './testdata/*' -exec wc -l {} + | awk '$$1 > 500 && $$2 != "total" {print}'); \
 	if [ -n "$$over" ]; then echo "$$over"; echo "FAIL: .go files over 500 lines"; exit 1; fi
 
-boundary:
-	$(GO) test -count=1 -run TestNoCoreModuleImports .
+dir-cap:
+	@over=$$(find . -name '*.go' -not -name '*_test.go' -not -path './vendor/*' -not -path './testdata/*' -exec dirname {} \; | sort | uniq -c | awk '$$1 > 40 {print}'); \
+	if [ -n "$$over" ]; then echo "$$over"; echo "FAIL: directories over 40 non-test .go files"; exit 1; fi
 
-pre-push: vet lint tidy-check file-cap boundary build test
+boundary:
+	$(GO) test -count=1 -run 'TestNoCoreModuleImports|TestDirectoryCap40NonTestGoFiles' .
+
+pre-push: vet lint tidy-check file-cap dir-cap boundary build test
