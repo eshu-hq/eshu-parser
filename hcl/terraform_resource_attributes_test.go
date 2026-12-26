@@ -2,9 +2,7 @@
 // Copyright (c) 2025-2026 eshu-hq
 
 // Tests in this file mutate the slog.Default() global to capture log records
-// from walkBlockAttributes (which has no logger plumbing — see the
-// "Parser-side logging access" decision in
-// .claude/plans/multi-element-first-wins-telemetry-185.md). Because the slog default
+// from walkBlockAttributes (which intentionally has no logger parameter). Because the slog default
 // is process-global, NONE of the tests in this file may call t.Parallel(); a
 // concurrent neighbor would observe the test logger and either pollute its
 // own output or race on handler state. logging.CaptureSlogDefault enforces

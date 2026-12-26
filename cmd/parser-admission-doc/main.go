@@ -52,7 +52,7 @@ func run(args []string, stdout, stderr io.Writer) error {
 		return nil
 	}
 	if *check {
-		return fmt.Errorf("%s admission table is stale; run scripts/generate-parser-admission-doc.sh", parser.AdmissionDocPath)
+		return fmt.Errorf("%s admission table is stale; run 'go run ./cmd/parser-admission-doc -repo-root .'", parser.AdmissionDocPath)
 	}
 	// The page already exists, so WriteFile keeps its permission bits; pass them explicitly rather than widening to a literal mode.
 	if err := os.WriteFile(path, []byte(next), info.Mode().Perm()); err != nil { // #nosec G703 -- -repo-root is an explicit operator-controlled CLI flag and the doc path under it is a fixed constant.

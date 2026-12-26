@@ -67,7 +67,7 @@ CGO_ENABLED=1 CGO_CFLAGS="-O2 -g -std=gnu17" go run ./cmd/parser-admission-doc -
 
 ## Build and Test
 
-A C17 toolchain (`gcc` or `clang`) and CGO are required to compile the vendored tree-sitter C grammars:
+A C17 toolchain (`gcc` or `clang`) and CGO are required to compile the tree-sitter C grammars:
 
 ```bash
 CGO_ENABLED=1 CGO_CFLAGS="-O2 -g -std=gnu17" go build ./...

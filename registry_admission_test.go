@@ -159,7 +159,7 @@ func TestAdmissionTableDocIsCurrent(t *testing.T) {
 		t.Fatalf("locate admission table markers: %v", err)
 	}
 	if want != string(raw) {
-		t.Fatalf("%s admission table is stale; run scripts/generate-parser-admission-doc.sh", AdmissionDocPath)
+		t.Fatalf("%s admission table is stale; run: go run ./cmd/parser-admission-doc -repo-root .", AdmissionDocPath)
 	}
 }
 
