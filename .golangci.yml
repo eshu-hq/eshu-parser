@@ -1,0 +1,24 @@
+# Org lint set for eshu-hq Go repos: govet, staticcheck, ineffassign,
+# unused, errcheck; formatter gofumpt. Pinned to the same golangci-lint
+# version Eshu uses (v2.13.0). No exclusions.
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - govet
+    - staticcheck
+    - ineffassign
+    - unused
+    - errcheck
+
+formatters:
+  enable:
+    - gofumpt
+
+run:
+  timeout: 10m
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
