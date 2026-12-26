@@ -38,6 +38,6 @@ dir-cap:
 	if [ -n "$$over" ]; then echo "$$over"; echo "FAIL: directories over 40 non-test .go files"; exit 1; fi
 
 boundary:
-	$(GO) test -count=1 -run 'TestNoCoreModuleImports|TestDirectoryCap40NonTestGoFiles' .
+	$(GO) test -count=1 -run 'TestNoCoreModuleImports|TestDirectoryCap40NonTestGoFiles|TestFileCap500Lines' .
 
 pre-push: vet lint tidy-check file-cap dir-cap boundary build test

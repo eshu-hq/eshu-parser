@@ -174,3 +174,59 @@ func TestDirectoryCap40NonTestGoFiles(t *testing.T) {
 		t.Fatalf("directories exceed %d non-test .go file cap:\n  %s", maxNonTestGoFilesPerDir, strings.Join(violations, "\n  "))
 	}
 }
+
+const maxGoFileLines = 500
+
+func TestFileCap500Lines(t *testing.T) {
+	t.Parallel()
+
+	root, err := filepath.Abs(".")
+	if err != nil {
+		t.Fatalf("resolve repo root: %v", err)
+	}
+
+	var violations []string
+	scanned := 0
+	walkErr := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() {
+			switch entry.Name() {
+			case ".git", "testdata", "vendor":
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") {
+			return nil
+		}
+		raw, readErr := os.ReadFile(path) // #nosec G304 -- walks Go source files within repo root.
+		if readErr != nil {
+			return readErr
+		}
+		scanned++
+		lines := strings.Count(string(raw), "\n")
+		if len(raw) > 0 && raw[len(raw)-1] != '\n' {
+			lines++
+		}
+		if lines > maxGoFileLines {
+			rel, relErr := filepath.Rel(root, path)
+			if relErr != nil {
+				return relErr
+			}
+			violations = append(violations, filepath.ToSlash(rel)+": "+strconv.Itoa(lines)+" lines (cap "+strconv.Itoa(maxGoFileLines)+")")
+		}
+		return nil
+	})
+	if walkErr != nil {
+		t.Fatalf("walk module sources: %v", walkErr)
+	}
+	if scanned < 100 {
+		t.Fatalf("scanned %d .go files, want >= 100", scanned)
+	}
+	if len(violations) > 0 {
+		sort.Strings(violations)
+		t.Fatalf(".go files exceed %d-line cap:\n  %s", maxGoFileLines, strings.Join(violations, "\n  "))
+	}
+}
