@@ -25,7 +25,7 @@
 // structured fact; L0 is the default for unbound names). They are documentation
 // metadata: they do not affect lookup or Registry.Fingerprint.
 // AdmissionTableMarkdown renders the table that
-// scripts/generate-parser-admission-doc.sh writes to
+// `go run ./cmd/parser-admission-doc -repo-root .` writes to
 // docs/public/languages/admitted-files.md. PathDispatches lists the bindings
 // that LookupByPath resolves by hardcoded path rules outside the binding lists;
 // the table footnote renders them, and a test resolves each example path.
