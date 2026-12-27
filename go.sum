@@ -24,6 +24,8 @@ github.com/eshu-hq/eshu-sdk/parsercontract v0.1.0 h1:QgvfGGxwN+GuuELwQbbZRr2GvQV
 github.com/eshu-hq/eshu-sdk/parsercontract v0.1.0/go.mod h1:iTzK5HYLYj2ysVJoR2mJWhrfuhd+QiRHMyTu2R5ZdLM=
 github.com/eshu-hq/eshu-sdk/runtimecontract v0.1.0 h1:OvvHGXBizy7DA7rfgkk5Ol694nB9FgJLZZWrDckmsn8=
 github.com/eshu-hq/eshu-sdk/runtimecontract v0.1.0/go.mod h1:p1GVfgcPULTJBuLBHdfcNKLVts4useW5sBB2P5jyy7s=
+github.com/eshu-hq/eshu-sdk/terraformschema v0.1.0 h1:FJX9zhGsmum+UCWlJCmEbPRH0vQdlGJMFIL9NcCTb1s=
+github.com/eshu-hq/eshu-sdk/terraformschema v0.1.0/go.mod h1:aPODda5VMuaUZt+FPQU0MphBpbIzATLcf0KHnYcHaq0=
 github.com/eshu-hq/tree-sitter-elixir v0.3.5-eshu.1 h1:zAupu1Xw37qOoIGN42D9kPT7bwJkZKzS3j4vwWYD+Ew=
 github.com/eshu-hq/tree-sitter-elixir v0.3.5-eshu.1/go.mod h1:TJf4vKWkKms+yGGO9yQU3Ly7oo6OwVxxsp0bIFkLCsc=
 github.com/go-test/deep v1.0.3 h1:ZrJSEWsXzPOxaZnFteGEfooLba+ju3FYIbOrS+rQd68=

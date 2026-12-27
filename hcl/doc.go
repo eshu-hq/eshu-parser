@@ -21,6 +21,14 @@
 // overlays/<env>; shared.ApplyPathEnvironment). A module or root with no such
 // directory leaves the key absent.
 //
+// OpenTofu files (.tofu) and JSON-syntax files (.tf.json, .tofu.json) parse
+// through the same walks as native .tf files (JSON bodies are rendered to
+// an equivalent native document after ParseJSON validation). Ephemeral
+// blocks land in terraform_ephemeral_resources. Sensitive and write-only
+// literal attributes, classified through the bundled Terraform provider
+// schemas plus the _wo suffix, never enter a row's attributes: their paths
+// are reported as redacted_attributes and write_only_attributes instead.
+//
 // Resource attribute extraction uses cty-value evaluation via
 // hclsyntax.Expression.Value so that heredoc strings and escaped-quote strings
 // produce the same canonical values the state-side flattener stores, rather

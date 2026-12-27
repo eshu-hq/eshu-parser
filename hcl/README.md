@@ -3,7 +3,9 @@
 ## Purpose
 
 This package owns Terraform and Terragrunt HCL parsing for the parser engine.
-It reads HCL source, extracts Terraform blocks, resources, variables, outputs,
+It reads native HCL (`.tf`, `.tofu`, `.hcl`) and JSON-syntax files
+(`.tf.json`, `.tofu.json`), and extracts Terraform blocks, resources,
+ephemeral resources, variables, outputs,
 modules, providers, data sources (including curated non-secret locator
 metadata for `data "terraform_remote_state"`: literal-only
 `remote_state_config` plus `remote_state_locator`, which keeps interpolated

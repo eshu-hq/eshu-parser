@@ -6,6 +6,7 @@ package hcl
 import (
 	"fmt"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/hashicorp/hcl/v2/hclsyntax"
@@ -92,6 +93,48 @@ func fallbackTerraformName(value string, prefix string, line int) string {
 		return name
 	}
 	return fmt.Sprintf("%s:%d", prefix, line)
+}
+
+// addTerraformEncryptionMetadata records non-secret OpenTofu encryption {}
+// metadata on a terraform_blocks row: that encryption is configured, and
+// the key_provider / method type.label pairs. Attribute values inside
+// those blocks (passphrases, key material) are never read.
+func addTerraformEncryptionMetadata(row map[string]any, block *hclsyntax.Block) {
+	var keyProviders, methods []string
+	found := false
+	for _, child := range block.Body.Blocks {
+		if child.Type != "encryption" {
+			continue
+		}
+		found = true
+		for _, nested := range child.Body.Blocks {
+			label := strings.Join(nested.Labels, ".")
+			switch nested.Type {
+			case "key_provider":
+				if label != "" {
+					keyProviders = append(keyProviders, label)
+				}
+			case "method":
+				if label != "" {
+					methods = append(methods, label)
+				}
+			}
+		}
+	}
+	if !found {
+		return
+	}
+	sort.Strings(keyProviders)
+	sort.Strings(methods)
+	row["has_encryption"] = true
+	if keyProviders == nil {
+		keyProviders = []string{}
+	}
+	if methods == nil {
+		methods = []string{}
+	}
+	row["encryption_key_providers"] = keyProviders
+	row["encryption_methods"] = methods
 }
 
 func isTerraformLockFile(path string) bool {

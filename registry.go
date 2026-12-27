@@ -175,6 +175,10 @@ func (r Registry) lookupPath(path string) (Definition, bool) {
 			return definition, true
 		}
 	}
+	if strings.HasSuffix(base, ".tf.json") || strings.HasSuffix(base, ".tofu.json") {
+		definition, ok := r.byKey["hcl"]
+		return definition, ok
+	}
 	if definition, ok := r.byExactName[base]; ok && governsContentStore(definition) {
 		return definition, true
 	}

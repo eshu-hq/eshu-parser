@@ -115,7 +115,7 @@ func defaultDefinitions() []Definition {
 			Language:   "hcl",
 			Ecosystem:  "terraform",
 			Admission:  AdmissionStructuredFact,
-			Extensions: []string{".hcl", ".tf"},
+			Extensions: []string{".hcl", ".tf", ".tf.json", ".tofu", ".tofu.json"},
 		},
 		// tfvars binds *.tfvars (and, by path dispatch, *.tfvars.json) apart
 		// from hcl so a content-store policy on variable-value files never
@@ -405,6 +405,11 @@ func PathDispatches() []PathDispatch {
 			Patterns:  []string{"*.tfvars.json", "*.tfvars"},
 			ParserKey: "tfvars",
 			Examples:  []string{"prod.tfvars.json", "env/stage.auto.tfvars.json", "Dockerfile.tfvars", "META-INF/services/x.tfvars"},
+		},
+		{
+			Patterns:  []string{"*.tf.json", "*.tofu.json"},
+			ParserKey: "hcl",
+			Examples:  []string{"main.tf.json", "env/main.tofu.json"},
 		},
 		phpConfigPathDispatch(),
 		deployConfigPathDispatch(),

@@ -10,6 +10,7 @@ require (
 	github.com/eshu-hq/eshu-sdk/factschema v0.2.0
 	github.com/eshu-hq/eshu-sdk/parsercontract v0.1.0
 	github.com/eshu-hq/eshu-sdk/runtimecontract v0.1.0
+	github.com/eshu-hq/eshu-sdk/terraformschema v0.1.0
 	github.com/eshu-hq/tree-sitter-elixir v0.3.5-eshu.1
 	github.com/hashicorp/hcl/v2 v2.24.0
 	github.com/indigo-net/Brf.it v0.21.0
