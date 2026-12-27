@@ -233,7 +233,7 @@ func Parse(repoRoot string, path string, isDependency bool, options shared.Optio
 	return payload, nil
 }
 
-// PreScan returns PHP function, class, trait, and interface names used by repository pre-scan.
+// PreScan returns PHP function, class, trait, interface, and enum names used by repository pre-scan.
 func PreScan(path string, parser *tree_sitter.Parser) ([]string, error) {
 	return preScanNames(path, parser)
 }

@@ -34,6 +34,10 @@ union Payload {
 };
 
 typedef struct Opaque Opaque;
+typedef	int (*TabTypedef)(int);
+typedef
+long NewlineTypedef;
+/* lead */ typedef short CommentTypedef;
 
 int compute(struct Point a, enum Color c, union Payload p) {
     struct Point local = a;
@@ -56,6 +60,9 @@ int compute(struct Point a, enum Color c, union Payload p) {
 		}
 		assertNamedBucketContains(t, got, "structs", "Opaque")
 		assertNamedBucketContains(t, got, "typedefs", "Opaque")
+		assertNamedBucketContains(t, got, "typedefs", "TabTypedef")
+		assertNamedBucketContains(t, got, "typedefs", "NewlineTypedef")
+		assertNamedBucketContains(t, got, "typedefs", "CommentTypedef")
 
 		enums, _ := got["enums"].([]map[string]any)
 		if len(enums) != 1 || enums[0]["name"] != "Color" {
@@ -77,6 +84,10 @@ int compute(struct Point a, enum Color c, union Payload p) {
 
 using CounterId = int;
 typedef unsigned long TickCount;
+typedef	int TabAlias;
+typedef
+long NewlineAlias;
+/* lead */ typedef short CommentAlias;
 const char* FAKE_RAW = "struct Ghost {};";
 
 int compute(struct Metric m) {
@@ -93,6 +104,9 @@ int compute(struct Metric m) {
 		}
 		assertNamedBucketContains(t, got, "typedefs", "CounterId")
 		assertNamedBucketContains(t, got, "typedefs", "TickCount")
+		assertNamedBucketContains(t, got, "typedefs", "TabAlias")
+		assertNamedBucketContains(t, got, "typedefs", "NewlineAlias")
+		assertNamedBucketContains(t, got, "typedefs", "CommentAlias")
 		for _, item := range got["typedefs"].([]map[string]any) {
 			if item["name"] == "FAKE_RAW" {
 				t.Fatalf("non-typedef variable FAKE_RAW leaked into typedefs: %#v", got["typedefs"])
@@ -169,8 +183,12 @@ enum Stage: string implements Labelled {
     case Draft = 'draft';
     case Live = 'live';
 
+    public static function formatValue(string $v): string {
+        return $v;
+    }
+
     public function label(): string {
-        return $this->value;
+        return self::formatValue($this->value);
     }
 }
 `)
@@ -180,13 +198,29 @@ enum Stage: string implements Labelled {
 	}
 	assertNamedBucketContains(t, got, "enums", "Stage")
 	var foundEnumMethod bool
+	var foundImplRoot bool
 	for _, fn := range got["functions"].([]map[string]any) {
 		if fn["name"] == "label" && fn["class_context"] == "Stage" {
 			foundEnumMethod = true
+			if roots, ok := fn["dead_code_root_kinds"].([]string); ok && slices.Contains(roots, "php.interface_implementation_method") {
+				foundImplRoot = true
+			}
 		}
 	}
 	if !foundEnumMethod {
 		t.Fatalf("missing Stage::label enum method in functions: %#v", got["functions"])
+	}
+	if !foundImplRoot {
+		t.Fatalf("Stage::label missing php.interface_implementation_method root: %#v", got["functions"])
+	}
+	var foundSelfCall bool
+	for _, call := range got["function_calls"].([]map[string]any) {
+		if call["name"] == "formatValue" && call["full_name"] == "Stage.formatValue" {
+			foundSelfCall = true
+		}
+	}
+	if !foundSelfCall {
+		t.Fatalf("self::formatValue inside enum method did not resolve to Stage.formatValue: %#v", got["function_calls"])
 	}
 
 	derived := DerivePreScanNames(got)

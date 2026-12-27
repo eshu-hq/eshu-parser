@@ -30,7 +30,7 @@ func phpResolveContext(node *tree_sitter.Node, source []byte, parents *phpParent
 				kind: phpFunctionContextKind(current),
 				line: shared.NodeLine(phpNameNode(current)),
 			}
-		case "class_declaration", "interface_declaration", "trait_declaration":
+		case "class_declaration", "interface_declaration", "trait_declaration", "enum_declaration":
 			nameNode := current.ChildByFieldName("name")
 			return phpCallContext{
 				name: strings.TrimSpace(shared.NodeText(nameNode, source)),
@@ -51,12 +51,12 @@ func phpFunctionContextKind(node *tree_sitter.Node) string {
 	return "function_definition"
 }
 
-// phpNearestTypeContext returns the nearest enclosing class, interface, or trait
-// name for receiver inference of self/static/parent and $this chains.
+// phpNearestTypeContext returns the nearest enclosing class, interface, trait,
+// or enum name for receiver inference of self/static/parent and $this chains.
 func phpNearestTypeContext(node *tree_sitter.Node, source []byte, parents *phpParentLookup) string {
 	for current := parents.parent(node); current != nil; current = parents.parent(current) {
 		switch current.Kind() {
-		case "class_declaration", "interface_declaration", "trait_declaration":
+		case "class_declaration", "interface_declaration", "trait_declaration", "enum_declaration":
 			return strings.TrimSpace(shared.NodeText(current.ChildByFieldName("name"), source))
 		case "anonymous_class":
 			return phpAnonymousClassName(shared.NodeLine(current))
