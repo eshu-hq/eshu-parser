@@ -5,7 +5,7 @@
 This package owns Terraform and Terragrunt HCL parsing for the parser engine.
 It reads native HCL (`.tf`, `.tofu`, `.hcl`) and JSON-syntax files
 (`.tf.json`, `.tofu.json`), and extracts Terraform blocks, resources,
-ephemeral resources, variables, outputs,
+ephemeral resources (`terraform_ephemeral_resources`), variables, outputs,
 modules, providers, data sources (including curated non-secret locator
 metadata for `data "terraform_remote_state"`: literal-only
 `remote_state_config` plus `remote_state_locator`, which keeps interpolated
@@ -17,10 +17,31 @@ Terragrunt `remote_state` blocks (including blocks inherited via the include
 chain), then returns the parser payload shape. Literal Terraform and Terragrunt version
 constraints are carried as private digest-bound runtime evidence.
 
+OpenTofu (`.tofu`) files parse through the same native walks as `.tf`.
+JSON-syntax files (`.tf.json`, `.tofu.json`) are walked directly from the
+`hcl.Body` that `hclparse.ParseJSON` returns — they are never rendered to
+synthetic native HCL — with bundled provider schemas deciding
+block-versus-attribute placement inside resource-like bodies, `"//"` keys
+treated as comments, and JSON string values re-parsed as HCL templates so
+interpolations and function calls match their native twins instead of
+reading as literals. Every range therefore points into the authored JSON
+file. HCL's JSON syntax treats an array value where a block is expected as
+repeated blocks (one per element); each projected block keeps that
+element body's definition range in the original JSON, so `line_number` is
+the line of the element's body object (for a labelled block, the innermost
+label's value), in both the object and array forms — never a line in a
+generated document. The OpenTofu `lifecycle { enabled }` sub-argument is
+recorded as a row's `enabled` / `enabled_expression`; a top-level
+attribute named `enabled` stays an ordinary provider attribute or module
+input. Sensitive literal attribute values are dropped from `attributes`
+and reported by path in `redacted_attributes`, and write-only paths are
+also reported in `write_only_attributes`.
+
 Black-box coverage lives beside the implementation in external `hcl_test`
 files, and it reaches the code two ways. The Terraform block, backend, and
 modern-block tests go through the parent engine, importing
-`internal/parser` and `internal/parser/parsertest` to drive public dispatch.
+`github.com/eshu-hq/eshu-parser` and
+`github.com/eshu-hq/eshu-parser/parsertest` to drive public dispatch.
 The Terragrunt tests import neither; they call this package's `Parse` directly
 with `shared.Options` and assert on the returned payload.
 
@@ -50,9 +71,9 @@ projection stay with the parent parser, collector, and reducer paths.
 ## Ownership boundary
 
 The package is responsible for HCL syntax parsing and language-specific payload
-rows. The parent `internal/parser` package still owns registry dispatch, engine
-path parsing, repo path normalization, parse timing, and final content metadata
-inference.
+rows. The parent parser package (`github.com/eshu-hq/eshu-parser`) still owns
+registry dispatch, engine path parsing, repo path normalization, parse
+timing, and final content metadata inference.
 
 ## Exported surface
 
@@ -63,13 +84,15 @@ The godoc contract is in `doc.go`. Current export:
 
 ## Dependencies
 
-This package imports `internal/parser/shared` for shared parser options, source
-reading, base payload construction, bucket appends, deterministic bucket
-sorting, and the path-declared environment. It imports
-`internal/terraformschema` only for Terraform resource type classification. No
-production file here may import the parent `internal/parser` package; the
-external `hcl_test` files may, which is how the relocated Terraform coverage
-drives the engine.
+This package imports `github.com/eshu-hq/eshu-parser/shared` for shared parser
+options, source reading, base payload construction, bucket appends,
+deterministic bucket sorting, and the path-declared environment. It imports
+`github.com/eshu-hq/eshu-sdk/terraformschema` for Terraform resource type
+classification and the provider block schemas that decide block-versus-
+attribute placement in JSON bodies. No production file here may import the
+parent parser package (`github.com/eshu-hq/eshu-parser`); the external
+`hcl_test` files may, which is how the relocated Terraform coverage drives
+the engine.
 
 ## Telemetry
 
@@ -89,7 +112,7 @@ entry lands.
 `terragrunt.hcl` is treated as Terragrunt. `.terraform.lock.hcl` is treated as
 a provider lockfile, so its `provider` blocks produce `terraform_lock_providers`
 instead of `terraform_providers`. Packer HCL2 files (`*.pkr.hcl` and
-`*.pkrvars.hcl`) dispatch to `internal/parser/packer` before
+`*.pkrvars.hcl`) dispatch to `github.com/eshu-hq/eshu-parser/packer` before
 `parseTerraformBlocks` runs so Packer variables and locals never emit
 `terraform_variables` or `terraform_locals` rows. Other HCL files use the
 Terraform block path.
@@ -183,6 +206,5 @@ returns so ingestion retries and repair runs converge on the same facts.
 
 ## Related docs
 
-- `go/internal/parser/README.md`
-- `docs/public/architecture.md`
-- `docs/public/reference/local-testing.md`
+- `README.md` (repo root)
+- `docs/public/languages/`

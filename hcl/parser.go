@@ -39,12 +39,13 @@ func Parse(
 		}
 		body = tfVarsBody
 	} else if isTerraformJSONPath(path) {
-		tfJSONBody, generated, err := parseTerraformJSONBody(parser, source, path)
+		// Walk the ParseJSON body directly against the original source
+		// bytes so ranges and line numbers stay in the authored file.
+		tfJSONBody, err := parseTerraformJSONBody(parser, source, path)
 		if err != nil {
 			return nil, err
 		}
 		body = tfJSONBody
-		source = generated
 	} else {
 		file, diags := parser.ParseHCL(source, path)
 		if diags.HasErrors() {
@@ -323,23 +324,24 @@ func parseTerraformBlocks(payload map[string]any, body *hclsyntax.Body, source [
 	return nil
 }
 
-// addTerraformMetaArguments records count, for_each, and enabled meta-
-// arguments (plain and _expression spellings, same source text) and, when
+// addTerraformMetaArguments records count and for_each meta-arguments
+// (plain and _expression spellings, same source text), the OpenTofu 1.11
+// enabled sub-argument from inside a lifecycle {} block, and, when
 // withProvider is set, provider_local_name from the provider meta-argument.
+// enabled is a lifecycle sub-argument, not a top-level attribute
+// (https://opentofu.org/docs/language/meta-arguments/enabled/): a
+// top-level attribute named enabled is a provider attribute or module
+// input and is never recorded here.
 func addTerraformMetaArguments(row map[string]any, block *hclsyntax.Block, source []byte, withProvider bool) {
-	for _, name := range []string{"count", "for_each", "enabled"} {
-		attr := block.Body.Attributes[name]
-		if attr == nil {
-			continue
-		}
-		text := strings.TrimSpace(sourceRange(source, attr.Expr.Range()))
-		if text == "" {
-			text = strings.TrimSpace(expressionText(attr.Expr, source))
-		}
-		if text != "" {
+	for _, name := range []string{"count", "for_each"} {
+		if text := metaArgumentText(block.Body.Attributes[name], source); text != "" {
 			row[name] = text
 			row[name+"_expression"] = text
 		}
+	}
+	if text := lifecycleEnabledText(block, source); text != "" {
+		row["enabled"] = text
+		row["enabled_expression"] = text
 	}
 	if withProvider {
 		if local := providerLocalName(block, source); local != "" {
