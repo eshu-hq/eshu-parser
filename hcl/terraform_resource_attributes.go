@@ -23,6 +23,8 @@ import (
 var reservedResourceAttributeNames = map[string]struct{}{
 	"count":      {},
 	"for_each":   {},
+	"enabled":    {},
+	"provider":   {},
 	"depends_on": {},
 }
 
@@ -58,20 +60,69 @@ var reservedResourceBlockTypes = map[string]struct{}{
 // state-side flatten applies the same first-wins rule. Block labels are
 // NOT part of the dot-path; allowlist entries reference block types only.
 //
-// Returns nil/nil when the block declares no relevant attributes, so the
-// caller can omit the JSON keys and keep existing snapshots byte-stable.
-func extractResourceAttributes(block *hclsyntax.Block) (map[string]any, []string) {
+// Sensitive and write-only literal values never leave this walk: a path
+// the redactor classifies as sensitive or write-only is dropped from the
+// known map and reported in redacted instead, and write-only paths are
+// also reported in writeOnly. Non-literal paths stay in unknown (a path
+// name is not a secret) but are still classified into redacted/writeOnly
+// so consumers know the attribute must never be materialized.
+//
+// Returns nil slices/maps for empty results so the caller can omit the
+// JSON keys and keep existing snapshots byte-stable.
+func extractResourceAttributes(block *hclsyntax.Block, redactor *attributeRedactor) (map[string]any, []string, []string, []string) {
 	if block == nil {
-		return nil, nil
+		return nil, nil, nil, nil
 	}
 	known := map[string]any{}
 	var unknown []string
 	walkBlockAttributes(block.Body, "", known, &unknown)
+	sort.Strings(unknown)
+	if redactor == nil {
+		if len(known) == 0 {
+			known = nil
+		}
+		return known, unknown, nil, nil
+	}
+	redactedSet := map[string]struct{}{}
+	writeOnlySet := map[string]struct{}{}
+	knownPaths := make([]string, 0, len(known))
+	for path := range known {
+		knownPaths = append(knownPaths, path)
+	}
+	sort.Strings(knownPaths)
+	for _, path := range knownPaths {
+		if redactor.isWriteOnly(path) {
+			writeOnlySet[path] = struct{}{}
+		}
+		if redactor.isSensitive(path) {
+			delete(known, path)
+			redactedSet[path] = struct{}{}
+		}
+	}
+	for _, path := range unknown {
+		if redactor.isWriteOnly(path) {
+			writeOnlySet[path] = struct{}{}
+		}
+		if redactor.isSensitive(path) {
+			redactedSet[path] = struct{}{}
+		}
+	}
 	if len(known) == 0 {
 		known = nil
 	}
-	sort.Strings(unknown)
-	return known, unknown
+	return known, unknown, sortedStringSet(redactedSet), sortedStringSet(writeOnlySet)
+}
+
+func sortedStringSet(set map[string]struct{}) []string {
+	if len(set) == 0 {
+		return nil
+	}
+	values := make([]string, 0, len(set))
+	for value := range set {
+		values = append(values, value)
+	}
+	sort.Strings(values)
+	return values
 }
 
 // walkBlockAttributes recursively emits dot-path attribute values from a body.

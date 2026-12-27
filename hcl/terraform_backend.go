@@ -12,10 +12,19 @@ import (
 
 var discoverySafeBackendAttributes = map[string]struct{}{
 	"bucket":               {},
+	"container_name":       {},
 	"dynamodb_table":       {},
+	"environment":          {},
+	"hostname":             {},
 	"key":                  {},
+	"organization":         {},
 	"path":                 {},
+	"prefix":               {},
 	"region":               {},
+	"resource_group_name":  {},
+	"storage_account_name": {},
+	"use_azuread_auth":     {},
+	"use_lockfile":         {},
 	"workspace_key_prefix": {},
 }
 
@@ -51,37 +60,132 @@ func parseTerraformBackends(body *hclsyntax.Body, source []byte, path string) []
 			continue
 		}
 		for _, child := range block.Body.Blocks {
-			if child.Type != "backend" || len(child.Labels) == 0 {
-				continue
-			}
-			backendKind := strings.TrimSpace(child.Labels[0])
-			if backendKind == "" {
-				continue
-			}
-			row := map[string]any{
-				"name":         backendKind,
-				"backend_kind": backendKind,
-				"line_number":  child.TypeRange.Start.Line,
-				"path":         path,
-				"lang":         "hcl",
-			}
-			for _, item := range sortedAttributes(child.Body.Attributes) {
-				if _, ok := discoverySafeBackendAttributes[item.name]; !ok {
+			switch child.Type {
+			case "backend":
+				if len(child.Labels) == 0 {
 					continue
 				}
-				value := attributeValue(item.attribute, source)
-				if value == "" {
+				backendKind := strings.TrimSpace(child.Labels[0])
+				if backendKind == "" {
 					continue
 				}
-				rowKey := backendAttributeRowKey(item.name)
-				row[rowKey] = value
-				row[rowKey+"_is_literal"] = isLiteralStringAttribute(item.attribute, source)
-				row[rowKey+"_line_number"] = item.attribute.NameRange.Start.Line
+				row := map[string]any{
+					"name":         backendKind,
+					"backend_kind": backendKind,
+					"line_number":  child.TypeRange.Start.Line,
+					"path":         path,
+					"lang":         "hcl",
+				}
+				addDiscoverySafeBackendAttributes(row, child.Body, source)
+				addBackendWorkspaces(row, child.Body, source, false)
+				rows = append(rows, row)
+			case "cloud":
+				row := map[string]any{
+					"name":         "cloud",
+					"backend_kind": "cloud",
+					"line_number":  child.TypeRange.Start.Line,
+					"path":         path,
+					"lang":         "hcl",
+				}
+				addDiscoverySafeBackendAttributes(row, child.Body, source)
+				addBackendWorkspaces(row, child.Body, source, true)
+				rows = append(rows, row)
 			}
-			rows = append(rows, row)
 		}
 	}
 	return rows
+}
+
+// addDiscoverySafeBackendAttributes copies allowlisted backend attributes
+// onto row. Boolean literals (use_lockfile, use_azuread_auth) keep their
+// bool type; everything else follows the string convention.
+func addDiscoverySafeBackendAttributes(row map[string]any, body *hclsyntax.Body, source []byte) {
+	for _, item := range sortedAttributes(body.Attributes) {
+		if _, ok := discoverySafeBackendAttributes[item.name]; !ok {
+			continue
+		}
+		rowKey := backendAttributeRowKey(item.name)
+		if literal, ok := item.attribute.Expr.(*hclsyntax.LiteralValueExpr); ok &&
+			literal.Val.IsKnown() && !literal.Val.IsNull() && literal.Val.Type() == cty.Bool {
+			row[rowKey] = literal.Val.True()
+			row[rowKey+"_is_literal"] = true
+			row[rowKey+"_line_number"] = item.attribute.NameRange.Start.Line
+			continue
+		}
+		value := attributeValue(item.attribute, source)
+		if value == "" {
+			continue
+		}
+		row[rowKey] = value
+		row[rowKey+"_is_literal"] = isLiteralStringAttribute(item.attribute, source)
+		row[rowKey+"_line_number"] = item.attribute.NameRange.Start.Line
+	}
+}
+
+// addBackendWorkspaces copies a nested workspaces {} block onto row:
+// name -> workspace and prefix -> workspace_prefix for every backend, and
+// (cloud only) tags -> workspace_tags and project -> workspace_project.
+func addBackendWorkspaces(row map[string]any, body *hclsyntax.Body, source []byte, cloud bool) {
+	for _, nested := range body.Blocks {
+		if nested.Type != "workspaces" {
+			continue
+		}
+		if attr := nested.Body.Attributes["name"]; attr != nil {
+			if value := attributeValue(attr, source); value != "" {
+				row["workspace"] = value
+				row["workspace_is_literal"] = isLiteralStringAttribute(attr, source)
+				row["workspace_line_number"] = attr.NameRange.Start.Line
+			}
+		}
+		if attr := nested.Body.Attributes["prefix"]; attr != nil {
+			if value := attributeValue(attr, source); value != "" {
+				row["workspace_prefix"] = value
+				row["workspace_prefix_is_literal"] = isLiteralStringAttribute(attr, source)
+				row["workspace_prefix_line_number"] = attr.NameRange.Start.Line
+			}
+		}
+		if !cloud {
+			continue
+		}
+		if attr := nested.Body.Attributes["project"]; attr != nil && isLiteralStringAttribute(attr, source) {
+			if value := attributeValue(attr, source); value != "" {
+				row["workspace_project"] = value
+			}
+		}
+		if attr := nested.Body.Attributes["tags"]; attr != nil {
+			if tags := literalStringList(attr); tags != nil {
+				row["workspace_tags"] = tags
+			} else if isLiteralStringAttribute(attr, source) {
+				if value := attributeValue(attr, source); value != "" {
+					row["workspace_tags"] = value
+				}
+			}
+		}
+	}
+}
+
+// literalStringList returns the string elements of a tuple literal, or nil
+// when the expression is not a tuple of known strings.
+func literalStringList(attribute *hclsyntax.Attribute) []string {
+	tuple, ok := attribute.Expr.(*hclsyntax.TupleConsExpr)
+	if !ok {
+		return nil
+	}
+	values := make([]string, 0, len(tuple.Exprs))
+	for _, expr := range tuple.Exprs {
+		literal, ok := expr.(*hclsyntax.LiteralValueExpr)
+		if !ok || !literal.Val.IsKnown() || literal.Val.IsNull() || literal.Val.Type() != cty.String {
+			if template, ok := expr.(*hclsyntax.TemplateExpr); ok && len(template.Variables()) == 0 {
+				if v, diags := template.Value(nil); !diags.HasErrors() && v.Type() == cty.String {
+					values = append(values, v.AsString())
+					continue
+				}
+			}
+			return nil
+		}
+		values = append(values, literal.Val.AsString())
+	}
+	return values
 }
 
 func isLiteralStringAttribute(attribute *hclsyntax.Attribute, source []byte) bool {
@@ -103,11 +207,14 @@ var dataRemoteStateSafeConfigAttributes = map[string]struct{}{
 	"bucket":               {},
 	"container_name":       {},
 	"dynamodb_table":       {},
+	"hostname":             {},
 	"key":                  {},
+	"organization":         {},
 	"path":                 {},
 	"prefix":               {},
 	"region":               {},
 	"storage_account_name": {},
+	"workspace":            {},
 	"workspace_key_prefix": {},
 }
 
@@ -148,6 +255,31 @@ func enrichTerraformRemoteStateDataRow(row map[string]any, block *hclsyntax.Bloc
 	locator := make(map[string]any)
 	for _, item := range objectExpr.Items {
 		name := strings.TrimSpace(strings.Trim(expressionText(item.KeyExpr, source), `"`))
+		if name == "workspaces" {
+			// Remote backend: workspaces = { name = "..." }.
+			if nested, ok := item.ValueExpr.(*hclsyntax.ObjectConsExpr); ok {
+				for _, sub := range nested.Items {
+					subName := strings.TrimSpace(strings.Trim(expressionText(sub.KeyExpr, source), `"`))
+					if subName != "name" {
+						continue
+					}
+					subValue := strings.TrimSpace(expressionText(sub.ValueExpr, source))
+					if subValue == "" {
+						continue
+					}
+					lit := isLiteralRemoteStateConfigValue(sub.ValueExpr, source)
+					locator["workspace"] = subValue
+					locator["workspace_is_literal"] = lit
+					locator["workspaces.name"] = subValue
+					locator["workspaces.name_is_literal"] = lit
+					if lit {
+						cfg["workspace"] = subValue
+						cfg["workspaces.name"] = subValue
+					}
+				}
+			}
+			continue
+		}
 		if _, allowed := dataRemoteStateSafeConfigAttributes[name]; !allowed {
 			continue
 		}

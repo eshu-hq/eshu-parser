@@ -29,6 +29,7 @@ func Parse(
 		return nil, err
 	}
 
+	displaySource := source
 	parser := hclparse.NewParser()
 	var body *hclsyntax.Body
 	if isTFVarsJSONPath(path) {
@@ -37,6 +38,13 @@ func Parse(
 			return nil, err
 		}
 		body = tfVarsBody
+	} else if isTerraformJSONPath(path) {
+		tfJSONBody, generated, err := parseTerraformJSONBody(parser, source, path)
+		if err != nil {
+			return nil, err
+		}
+		body = tfJSONBody
+		source = generated
 	} else {
 		file, diags := parser.ParseHCL(source, path)
 		if diags.HasErrors() {
@@ -63,11 +71,11 @@ func Parse(
 			payload["packer_metadata"] = result.Metadata
 		}
 		if options.IndexSource {
-			payload["source"] = string(source)
+			payload["source"] = string(displaySource)
 		}
 		return payload, nil
 	}
-	if strings.HasSuffix(strings.ToLower(path), ".tf") || strings.EqualFold(filepath.Base(path), "terragrunt.hcl") {
+	if isTerraformFilePath(path) || strings.EqualFold(filepath.Base(path), "terragrunt.hcl") {
 		ev := runtimeEvidence(body, source, strings.EqualFold(filepath.Base(path), "terragrunt.hcl"))
 		ev.BindOriginal(original)
 		payload["iac_runtime_evidence"] = ev
@@ -101,7 +109,9 @@ func Parse(
 			shared.AppendBucket(payload, "terragrunt_include_warnings", row)
 		}
 	} else {
-		parseTerraformBlocks(payload, body, source, path)
+		if err := parseTerraformBlocks(payload, body, source, path); err != nil {
+			return nil, err
+		}
 		// A resource takes the environment its directory declares, such as
 		// environments/<env>/; a module or root with no such directory leaves
 		// the key absent (issue #12642).
@@ -125,6 +135,7 @@ func Parse(
 	shared.SortNamedBucket(payload, "terraform_outputs")
 	shared.SortNamedBucket(payload, "terraform_modules")
 	shared.SortNamedBucket(payload, "terraform_data_sources")
+	shared.SortNamedBucket(payload, "terraform_ephemeral_resources")
 	shared.SortNamedBucket(payload, "terraform_providers")
 	shared.SortNamedBucket(payload, "terraform_locals")
 	shared.SortNamedBucket(payload, "terraform_backends")
@@ -146,7 +157,7 @@ func Parse(
 	shared.SortNamedBucket(payload, "terragrunt_remote_states")
 	shared.SortNamedBucket(payload, "terragrunt_include_warnings")
 	if options.IndexSource {
-		payload["source"] = string(source)
+		payload["source"] = string(displaySource)
 	}
 	return payload, nil
 }
@@ -159,6 +170,7 @@ func hclBasePayload(path string, isDependency bool) map[string]any {
 	payload["terraform_outputs"] = []map[string]any{}
 	payload["terraform_modules"] = []map[string]any{}
 	payload["terraform_data_sources"] = []map[string]any{}
+	payload["terraform_ephemeral_resources"] = []map[string]any{}
 	payload["terraform_providers"] = []map[string]any{}
 	payload["terraform_locals"] = []map[string]any{}
 	payload["terraform_backends"] = []map[string]any{}
@@ -181,14 +193,26 @@ func hclBasePayload(path string, isDependency bool) map[string]any {
 	return payload
 }
 
-func parseTerraformBlocks(payload map[string]any, body *hclsyntax.Body, source []byte, path string) {
+func parseTerraformBlocks(payload map[string]any, body *hclsyntax.Body, source []byte, path string) error {
 	providerMetadata := collectRequiredProviders(body, source)
 
 	for _, block := range body.Blocks {
 		switch block.Type {
 		case "resource":
-			if row := parseTerraformResourceBlock(block, source, path); row != nil {
+			row, err := parseTerraformResourceBlock(block, source, path, providerMetadata)
+			if err != nil {
+				return err
+			}
+			if row != nil {
 				shared.AppendBucket(payload, "terraform_resources", row)
+			}
+		case "ephemeral":
+			row, err := parseTerraformResourceBlock(block, source, path, providerMetadata)
+			if err != nil {
+				return err
+			}
+			if row != nil {
+				shared.AppendBucket(payload, "terraform_ephemeral_resources", row)
 			}
 		case "variable":
 			if len(block.Labels) == 0 {
@@ -235,6 +259,7 @@ func parseTerraformBlocks(payload map[string]any, body *hclsyntax.Body, source [
 			if deployConf := objectAttributeMap(block.Body.Attributes["deploy_conf"], source); len(deployConf) > 0 {
 				row["deploy_entry_point"] = deployConf["ENTRY_POINT"]
 			}
+			addTerraformMetaArguments(row, block, source, false)
 			shared.AppendBucket(payload, "terraform_modules", row)
 		case "data":
 			if len(block.Labels) < 2 {
@@ -249,6 +274,7 @@ func parseTerraformBlocks(payload map[string]any, body *hclsyntax.Body, source [
 				"lang":        "hcl",
 			}
 			addTerraformTypeClassification(row, block.Labels[0])
+			addTerraformMetaArguments(row, block, source, true)
 			enrichTerraformRemoteStateDataRow(row, block, source)
 			shared.AppendBucket(payload, "terraform_data_sources", row)
 		case "provider":
@@ -294,11 +320,42 @@ func parseTerraformBlocks(payload map[string]any, body *hclsyntax.Body, source [
 			shared.AppendBucket(payload, "terraform_checks", parseTerraformCheckBlock(block, path))
 		}
 	}
+	return nil
 }
 
-func parseTerraformResourceBlock(block *hclsyntax.Block, source []byte, path string) map[string]any {
+// addTerraformMetaArguments records count, for_each, and enabled meta-
+// arguments (plain and _expression spellings, same source text) and, when
+// withProvider is set, provider_local_name from the provider meta-argument.
+func addTerraformMetaArguments(row map[string]any, block *hclsyntax.Block, source []byte, withProvider bool) {
+	for _, name := range []string{"count", "for_each", "enabled"} {
+		attr := block.Body.Attributes[name]
+		if attr == nil {
+			continue
+		}
+		text := strings.TrimSpace(sourceRange(source, attr.Expr.Range()))
+		if text == "" {
+			text = strings.TrimSpace(expressionText(attr.Expr, source))
+		}
+		if text != "" {
+			row[name] = text
+			row[name+"_expression"] = text
+		}
+	}
+	if withProvider {
+		if local := providerLocalName(block, source); local != "" {
+			row["provider_local_name"] = local
+		}
+	}
+}
+
+func parseTerraformResourceBlock(
+	block *hclsyntax.Block,
+	source []byte,
+	path string,
+	providerMetadata map[string]map[string]string,
+) (map[string]any, error) {
 	if len(block.Labels) < 2 {
-		return nil
+		return nil, nil
 	}
 	row := map[string]any{
 		"name":          block.Labels[0] + "." + block.Labels[1],
@@ -309,30 +366,29 @@ func parseTerraformResourceBlock(block *hclsyntax.Block, source []byte, path str
 		"lang":          "hcl",
 	}
 	addTerraformTypeClassification(row, block.Labels[0])
-	if countAttr := block.Body.Attributes["count"]; countAttr != nil {
-		count := strings.TrimSpace(sourceRange(source, countAttr.Expr.Range()))
-		if count != "" {
-			row["count"] = count
-		}
+	addTerraformMetaArguments(row, block, source, true)
+	providerSource := providerSourceForResource(block, source, block.Labels[0], providerMetadata)
+	redactor, err := newAttributeRedactor(providerSource, block.Labels[0])
+	if err != nil {
+		return nil, err
 	}
-	if forEachAttr := block.Body.Attributes["for_each"]; forEachAttr != nil {
-		forEach := strings.TrimSpace(sourceRange(source, forEachAttr.Expr.Range()))
-		if forEach != "" {
-			row["for_each"] = forEach
-		}
+	known, unknown, redacted, writeOnly := extractResourceAttributes(block, redactor)
+	if len(known) > 0 {
+		row["attributes"] = known
 	}
-	if known, unknown := extractResourceAttributes(block); len(known) > 0 || len(unknown) > 0 {
-		if len(known) > 0 {
-			row["attributes"] = known
-		}
-		if len(unknown) > 0 {
-			row["unknown_attributes"] = unknown
-		}
+	if len(unknown) > 0 {
+		row["unknown_attributes"] = unknown
+	}
+	if len(redacted) > 0 {
+		row["redacted_attributes"] = redacted
+	}
+	if len(writeOnly) > 0 {
+		row["write_only_attributes"] = writeOnly
 	}
 	if refs := extractResourceReferences(block); len(refs) > 0 {
 		row["attribute_references"] = refs
 	}
-	return row
+	return row, nil
 }
 
 func parseTerraformBlockRow(block *hclsyntax.Block, providerMetadata map[string]map[string]string, path string) map[string]any {
@@ -349,6 +405,7 @@ func parseTerraformBlockRow(block *hclsyntax.Block, providerMetadata map[string]
 	if len(requiredProviderVersions) > 0 {
 		row["required_provider_versions"] = requiredProviderVersions
 	}
+	addTerraformEncryptionMetadata(row, block)
 	return row
 }
 
