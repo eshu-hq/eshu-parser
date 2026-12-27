@@ -33,7 +33,9 @@ flowchart LR
     Payload --> Collector
 ```
 
-The adapter records syntactic Rust evidence, bounded module candidates, direct
+The adapter records syntactic Rust evidence (including additive
+`declaration_kind` values `struct`, `enum`, and `union` on `classes` rows while
+preserving `classes` bucket membership), bounded module candidates, direct
 Cargo manifest dependency rows, exact lockfile dependency rows, and exact
 `framework_semantics.*.route_entries` only when direct Axum route calls or
 Actix/Rocket attributes prove literal path, HTTP method, and handler identifier.

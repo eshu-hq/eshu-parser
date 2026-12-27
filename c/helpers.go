@@ -27,6 +27,9 @@ func firstNamedDescendant(node *tree_sitter.Node, kinds ...string) *tree_sitter.
 }
 
 func appendNamedType(payload map[string]any, bucket string, node *tree_sitter.Node, source []byte, lang string) {
+	if node.ChildByFieldName("body") == nil {
+		return
+	}
 	nameNode := node.ChildByFieldName("name")
 	name := shared.NodeText(nameNode, source)
 	if strings.TrimSpace(name) == "" {

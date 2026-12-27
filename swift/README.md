@@ -40,8 +40,9 @@ the collector snapshot path.
 
 `Parse` walks the tree-sitter AST once (`ast_extract.go`) and emits every bucket
 from node ranges; there is no line-scan path. Tree-sitter supplies declaration
-spans, inheritance clauses, function and initializer spans, parameters, property
-declarations, and call targets. `helpers.go` keeps only the pure dead-code root
+spans (including `typealias_declaration` in `type_aliases`), inheritance
+clauses, function and initializer spans, parameters, property declarations, and
+call targets. `helpers.go` keeps only the pure dead-code root
 classification, which reads same-file conformance and protocol-method facts built
 from the AST (`tree_sitter_syntax.go`). Keep output deterministic because pre-scan
 output feeds repository import maps.

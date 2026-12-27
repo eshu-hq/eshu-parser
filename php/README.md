@@ -4,8 +4,8 @@
 
 This package owns the tree-sitter PHP parser adapter used by the parent parser
 engine. It extracts namespace metadata, imports, classes, interfaces, traits,
-functions, variables, call rows, receiver inference, anonymous classes, and
-trait-use adaptation evidence by walking the tree-sitter AST.
+PHP 8.1 enums, functions, variables, call rows, receiver inference, anonymous
+classes, and trait-use adaptation evidence by walking the tree-sitter AST.
 
 ## Ownership boundary
 
@@ -75,7 +75,7 @@ key the reducer already resolves:
   qualified name) only when an `autoload.psr-4` prefix of that manifest maps the
   class to exactly its file. A public static class method gets
   `export_name = <FQCN>::<method>`. No key under `vendor/`, for `autoload-dev`,
-  `classmap`, `psr-0`, the empty fallback prefix, traits, enums (not emitted),
+  `classmap`, `psr-0`, the empty fallback prefix, traits, enums (no package key),
   free functions, or in a file with more than one namespace declaration.
 - Consumer: `new X(` and `X::method(` get `package_export_symbol` when `X` is
   bound by a `use` import (alias and group use included) or written as a fully
@@ -118,7 +118,7 @@ are reconstructed from receiver node source text, with nullsafe `?->`
 normalized to `->` and the final `->method` rendered as `.method` in
 `full_name`. Call rows are deduplicated by full name and source line so repeated
 calls on different lines remain visible. PreScan uses a declaration-only AST
-walk over functions, methods, classes, traits, interfaces, and anonymous
+walk over functions, methods, classes, traits, interfaces, enums, and anonymous
 classes, then sorts the names so repository import-map discovery does not pay
 for full variable/call/dead-code semantic extraction before the full parse
 stage. Type inference resolves receivers through a two-pass walk so

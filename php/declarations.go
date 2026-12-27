@@ -65,6 +65,24 @@ func collectPHPTraitDeclaration(state *phpParseState, node *tree_sitter.Node) {
 	collectPHPTypeMembers(state, node, name, "trait_declaration")
 }
 
+// collectPHPEnumDeclaration emits a PHP 8.1 enum row, records interface
+// implementations, and walks declared enum methods. Package keys are
+// intentionally omitted per #7601.
+func collectPHPEnumDeclaration(state *phpParseState, node *tree_sitter.Node) {
+	name := phpDeclarationName(node, state.source)
+	if name == "" {
+		return
+	}
+	bases := dedupePHPNonEmptyStrings(phpInterfaceClauseNames(node, state.source))
+	item := phpTypeItem(name, node)
+	if len(bases) > 0 {
+		item["bases"] = bases
+	}
+	recordPHPDeadCodeType(state.deadCodeFacts, "enum_declaration", name, bases)
+	shared.AppendBucket(state.payload, "enums", item)
+	collectPHPTypeMembers(state, node, name, "enum_declaration")
+}
+
 // collectPHPAnonymousClass emits a synthetic class row for a new-class
 // expression and records its parent type for receiver inference.
 func collectPHPAnonymousClass(state *phpParseState, node *tree_sitter.Node) {
@@ -256,7 +274,7 @@ func phpDeclarationList(node *tree_sitter.Node) *tree_sitter.Node {
 	defer cursor.Close()
 	for _, child := range node.NamedChildren(cursor) {
 		child := child
-		if child.Kind() == "declaration_list" {
+		if child.Kind() == "declaration_list" || child.Kind() == "enum_declaration_list" {
 			return shared.CloneNode(&child)
 		}
 	}

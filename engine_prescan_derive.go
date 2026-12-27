@@ -58,7 +58,11 @@ var derivePreScanBuckets = []string{"functions", "classes", "interfaces", "trait
 func DerivePreScanNames(payload map[string]any) []string {
 	seen := make(map[string]struct{})
 	var names []string
-	for _, bucket := range derivePreScanBuckets {
+	buckets := derivePreScanBuckets
+	if lang, _ := payload["lang"].(string); lang == "php" {
+		buckets = append(append([]string(nil), derivePreScanBuckets...), "enums")
+	}
+	for _, bucket := range buckets {
 		items, ok := payload[bucket].([]map[string]any)
 		if !ok {
 			continue
