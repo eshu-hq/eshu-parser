@@ -4,6 +4,8 @@
 package hcl
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -83,6 +85,16 @@ func jsonFixedSpecs(specs ...jsonBlockSpec) func(block *hcl.Block) ([]jsonBlockS
 type jsonBodyProjector struct {
 	path   string
 	source []byte
+
+	commentRangesComputed bool
+	commentRanges         []commentValueRange
+}
+
+// commentValueRange is a byte-offset span [start, end) covering one JSON
+// object value whose decoded key is exactly "//".
+type commentValueRange struct {
+	start int64
+	end   int64
 }
 
 // projectBody walks one JSON body: PartialContent with the given block
@@ -161,9 +173,11 @@ func (p *jsonBodyProjector) projectBody(body hcl.Body, specs []jsonBlockSpec) (*
 // body ignores "//" inside body objects but unpacks label levels by key,
 // so a comment there ("aws_s3_bucket": {"//": "note", "b": {...}}) reads
 // as a label whose string value is not a block body. A diagnostic counts
-// as comment-caused only when its subject is the value immediately after
-// a `"//":` key in the original source; every other diagnostic is kept, so
-// a real block with a mistyped body still fails the parse.
+// as comment-caused only when its subject or context byte offset falls
+// inside the exact value range of a decoded "//" key (see
+// commentValueRanges); every other diagnostic is kept, so a real block
+// with a mistyped body — or a key that merely ends in "//", such as
+// "x\"//" — still fails the parse.
 func (p *jsonBodyProjector) filterCommentDiagnostics(diags hcl.Diagnostics) hcl.Diagnostics {
 	if !diags.HasErrors() {
 		return diags
@@ -179,22 +193,75 @@ func (p *jsonBodyProjector) filterCommentDiagnostics(diags hcl.Diagnostics) hcl.
 }
 
 func (p *jsonBodyProjector) isCommentDiagnostic(diag *hcl.Diagnostic) bool {
-	if diag == nil || diag.Subject == nil {
+	if diag == nil {
 		return false
 	}
-	start := diag.Subject.Start.Byte
-	if start < 0 || start > len(p.source) {
-		return false
+	for _, rng := range []*hcl.Range{diag.Subject, diag.Context} {
+		if rng == nil {
+			continue
+		}
+		offset := int64(rng.Start.Byte)
+		for _, valueRange := range p.commentValueRanges() {
+			if offset >= valueRange.start && offset < valueRange.end {
+				return true
+			}
+		}
 	}
-	windowStart := max(start-64, 0)
-	prefix := string(p.source[windowStart:start])
-	idx := strings.LastIndex(prefix, `"//"`)
-	if idx < 0 {
-		return false
+	return false
+}
+
+// commentValueRanges token-scans the JSON source with encoding/json and
+// returns the byte-offset range of every object value whose decoded key
+// is exactly "//". Token scanning (unlike unmarshalling into a map) sees
+// duplicate keys, and decoded keys mean an escaped key such as "x\"//"
+// never matches. Each range starts just after the key token (covering
+// the colon and the value) and ends just after the value, per
+// Decoder.InputOffset, so a diagnostic pointing at the value itself
+// falls inside while neighbouring keys and values stay outside.
+func (p *jsonBodyProjector) commentValueRanges() []commentValueRange {
+	if p.commentRangesComputed {
+		return p.commentRanges
 	}
-	// Between the comment key and the diagnosed value only the key/value
-	// colon (and whitespace) may appear.
-	return strings.TrimSpace(prefix[idx+len(`"//"`):]) == ":"
+	p.commentRangesComputed = true
+	dec := json.NewDecoder(bytes.NewReader(p.source))
+	scanJSONValue(dec, &p.commentRanges)
+	return p.commentRanges
+}
+
+// scanJSONValue consumes one JSON value from dec, appending the value
+// range of every nested "//" object key to ranges. A token error stops
+// the scan; ranges collected so far are kept, and the HCL parse remains
+// responsible for reporting the malformed document.
+func scanJSONValue(dec *json.Decoder, ranges *[]commentValueRange) {
+	tok, err := dec.Token()
+	if err != nil {
+		return
+	}
+	delim, ok := tok.(json.Delim)
+	if !ok {
+		return
+	}
+	switch delim {
+	case '{':
+		for dec.More() {
+			keyTok, err := dec.Token()
+			if err != nil {
+				return
+			}
+			key, _ := keyTok.(string)
+			valueStart := dec.InputOffset()
+			scanJSONValue(dec, ranges)
+			if key == "//" {
+				*ranges = append(*ranges, commentValueRange{start: valueStart, end: dec.InputOffset()})
+			}
+		}
+		_, _ = dec.Token()
+	case '[':
+		for dec.More() {
+			scanJSONValue(dec, ranges)
+		}
+		_, _ = dec.Token()
+	}
 }
 
 // jsonBlockRange is the range downstream line_number reads as the block's
@@ -253,8 +320,8 @@ func projectJSONExpr(expr hcl.Expression) hclsyntax.Expression {
 				}
 				return &hclsyntax.TupleConsExpr{Exprs: exprs, SrcRange: rng, OpenRange: rng}
 			}
-		case typ.Equals(cty.String) && len(expr.Variables()) > 0:
-			return jsonInterpolatedStringExpr(expr, val.AsString(), rng)
+		case typ.Equals(cty.String) && !val.IsNull():
+			return projectJSONStringExpr(val.AsString(), rng)
 		}
 		return &hclsyntax.LiteralValueExpr{Val: val, SrcRange: rng}
 	}
@@ -274,21 +341,50 @@ func projectJSONKeyExpr(expr hcl.Expression) hclsyntax.Expression {
 	return projectJSONExpr(expr)
 }
 
-// jsonInterpolatedStringExpr projects an interpolated JSON string. A
-// whole-string single traversal ("${module.x.arn}") becomes a template
-// wrap around that traversal, matching the native shape so static
-// reference capture sees it; anything richer becomes a plain template.
-func jsonInterpolatedStringExpr(expr hcl.Expression, value string, rng hcl.Range) hclsyntax.Expression {
-	vars := expr.Variables()
-	trimmed := strings.TrimSpace(value)
-	if len(vars) == 1 && strings.HasPrefix(trimmed, "${") && strings.HasSuffix(trimmed, "}") &&
-		strings.Count(trimmed, "${") == 1 {
-		return &hclsyntax.TemplateWrapExpr{
-			Wrapped:  &hclsyntax.ScopeTraversalExpr{Traversal: vars[0], SrcRange: rng},
-			SrcRange: rng,
+// projectJSONStringExpr projects one JSON string value onto the shape
+// native syntax would produce for the same quoted string. Evaluating a
+// JSON expression with a nil context skips template parsing, so a raw
+// "${jsonencode(...)}" or "$${x}" would otherwise read as a plain
+// literal; running the decoded string through ParseTemplate restores
+// native semantics. A pure literal template (plain text, or escaped
+// "$${x}" which unescapes to "${x}") becomes a literal value; anything
+// else (interpolations, function calls, directives) keeps the parsed
+// template — a TemplateWrapExpr for a single "${...}", otherwise a
+// TemplateExpr — so literal readers route it to unknown_attributes
+// exactly like the native twin. The projected range stays the original
+// JSON range so source reads keep pointing into the authored file.
+func projectJSONStringExpr(value string, rng hcl.Range) hclsyntax.Expression {
+	parsed, diags := hclsyntax.ParseTemplate([]byte(value), rng.Filename, rng.Start)
+	if diags.HasErrors() {
+		return &hclsyntax.LiteralValueExpr{Val: cty.StringVal(value), SrcRange: rng}
+	}
+	switch tmpl := parsed.(type) {
+	case *hclsyntax.TemplateExpr:
+		if isPureLiteralTemplate(tmpl) {
+			if val, valDiags := tmpl.Value(nil); !valDiags.HasErrors() && val.IsKnown() && !val.IsNull() {
+				return &hclsyntax.LiteralValueExpr{Val: val, SrcRange: rng}
+			}
+			return &hclsyntax.LiteralValueExpr{Val: cty.StringVal(value), SrcRange: rng}
+		}
+		tmpl.SrcRange = rng
+		return tmpl
+	case *hclsyntax.TemplateWrapExpr:
+		tmpl.SrcRange = rng
+		return tmpl
+	default:
+		return &hclsyntax.LiteralValueExpr{Val: cty.StringVal(value), SrcRange: rng}
+	}
+}
+
+// isPureLiteralTemplate reports whether every part of tmpl is a literal
+// value, meaning the template carries no interpolation or directive.
+func isPureLiteralTemplate(tmpl *hclsyntax.TemplateExpr) bool {
+	for _, part := range tmpl.Parts {
+		if _, ok := part.(*hclsyntax.LiteralValueExpr); !ok {
+			return false
 		}
 	}
-	return jsonTemplateExpr(expr, rng)
+	return true
 }
 
 // jsonTemplateExpr builds a template whose parts are the expression's

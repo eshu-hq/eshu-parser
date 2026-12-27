@@ -4,12 +4,15 @@
 package hcl
 
 import (
+	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/hashicorp/hcl/v2/hclsyntax"
+	"github.com/zclconf/go-cty/cty"
 )
 
 func parseTerraformImportBlock(block *hclsyntax.Block, source []byte, path string) map[string]any {
@@ -155,21 +158,92 @@ func lifecycleEnabledText(block *hclsyntax.Block, source []byte) string {
 // metaArgumentText renders one meta-argument attribute's source text in
 // native-spelling canonical form: JSON's quoted whole-string interpolation
 // ("${var.create}") and native traversal (var.create) both yield
-// "var.create", and JSON string quotes are stripped.
+// "var.create". Native expressions return their raw source untouched, so
+// `var.mode == "on"` keeps its closing quote. Only a single
+// TemplateWrapExpr is unwrapped, using the already-unescaped template
+// text; multi-part templates such as "${var.a}${var.b}" stay intact.
 func metaArgumentText(attr *hclsyntax.Attribute, source []byte) string {
 	if attr == nil {
 		return ""
 	}
-	text := strings.TrimSpace(sourceRange(source, attr.Expr.Range()))
-	if text == "" {
-		text = strings.TrimSpace(expressionText(attr.Expr, source))
+	switch attr.Expr.(type) {
+	case *hclsyntax.TemplateWrapExpr:
+		if inner, ok := singleInterpolationInner(templateStringText(attr, source)); ok {
+			return inner
+		}
+	case *hclsyntax.TemplateExpr:
+		if text := templateStringText(attr, source); text != "" {
+			return text
+		}
+	case *hclsyntax.LiteralValueExpr:
+		if lit := attr.Expr.(*hclsyntax.LiteralValueExpr); lit.Val.IsKnown() && !lit.Val.IsNull() && lit.Val.Type().Equals(cty.String) {
+			return lit.Val.AsString()
+		}
 	}
-	text = strings.Trim(text, `"`)
-	text = strings.TrimSpace(text)
-	if strings.HasPrefix(text, "${") && strings.HasSuffix(text, "}") {
-		text = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(text, "${"), "}"))
+	if text := strings.TrimSpace(sourceRange(source, attr.Expr.Range())); text != "" {
+		return text
 	}
-	return text
+	return strings.TrimSpace(expressionText(attr.Expr, source))
+}
+
+// templateStringText returns the decoded content of an attribute whose
+// source is one quoted string: the outer quotes are removed and escapes
+// are unescaped ("${var.x == \"y\"}" becomes ${var.x == "y"}). A source
+// that is not a quoted string (a heredoc template) returns its raw
+// trimmed text, and an empty source range returns "".
+func templateStringText(attr *hclsyntax.Attribute, source []byte) string {
+	raw := strings.TrimSpace(sourceRange(source, attr.Expr.Range()))
+	if raw == "" {
+		return ""
+	}
+	if unquoted, err := strconv.Unquote(raw); err == nil {
+		return unquoted
+	}
+	var jsonString string
+	if err := json.Unmarshal([]byte(raw), &jsonString); err == nil {
+		return jsonString
+	}
+	if len(raw) >= 2 && raw[0] == '"' && raw[len(raw)-1] == '"' {
+		return raw[1 : len(raw)-1]
+	}
+	return raw
+}
+
+// singleInterpolationInner returns the inner expression text when s is
+// exactly one "${...}" interpolation, brace-matched so nested maps and
+// quoted strings inside do not end it early. Multi-part templates such
+// as "${var.a}${var.b}" report false.
+func singleInterpolationInner(s string) (string, bool) {
+	trimmed := strings.TrimSpace(s)
+	if !strings.HasPrefix(trimmed, "${") {
+		return "", false
+	}
+	depth := 1
+	inString := false
+	escaped := false
+	for i := 2; i < len(trimmed); i++ {
+		c := trimmed[i]
+		switch {
+		case escaped:
+			escaped = false
+		case inString && c == '\\':
+			escaped = true
+		case c == '"':
+			inString = !inString
+		case inString:
+		case c == '{':
+			depth++
+		case c == '}':
+			depth--
+			if depth == 0 {
+				if i != len(trimmed)-1 {
+					return "", false
+				}
+				return strings.TrimSpace(trimmed[2:i]), true
+			}
+		}
+	}
+	return "", false
 }
 
 func isTerraformLockFile(path string) bool {
