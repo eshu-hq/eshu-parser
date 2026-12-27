@@ -157,3 +157,29 @@ func TestJSONGenuineCommentsStillIgnored(t *testing.T) {
 }`)
 	parsertest.AssertBucketItemByName(t, got, "terraform_resources", "aws_s3_bucket.b")
 }
+
+func TestJSONUnbundledCustomTypeNestedObjectFallback(t *testing.T) {
+	t.Parallel()
+	got := parseHCLFixture(t, "custom.tf.json", `{
+  "resource": {
+    "example_custom_widget": {
+      "w": {
+        "name": "visible",
+        "metadata": {"name": "meta-name"},
+        "config": {"secret_key": "must-not-leak"}
+      }
+    }
+  }
+}`)
+	row := parsertest.AssertBucketItemByName(t, got, "terraform_resources", "example_custom_widget.w")
+	attrs, _ := row["attributes"].(map[string]any)
+	if attrs["name"] != "visible" || attrs["metadata.name"] != "meta-name" {
+		t.Fatalf("attributes = %#v, want name=visible and metadata.name=meta-name", attrs)
+	}
+	if _, leaked := attrs["config.secret_key"]; leaked {
+		t.Fatalf("unbundled custom nested object leaked into attributes: %#v", attrs)
+	}
+	if !slices.Contains(unknownOf(row), "config") {
+		t.Fatalf("unknown_attributes = %#v, want config", unknownOf(row))
+	}
+}

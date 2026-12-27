@@ -25,16 +25,21 @@
 // through the same walks as native .tf files: JSON bodies are walked
 // directly from hclparse's ParseJSON result (never rendered to synthetic
 // native HCL), with provider-schema block types deciding block-versus-
-// attribute placement, so every line number points into the authored JSON
-// file. Ephemeral blocks land in terraform_ephemeral_resources. The
-// OpenTofu 1.11 enabled meta-argument is read only from lifecycle {}
-// blocks; a top-level enabled attribute is an ordinary provider attribute.
-// Within redaction scope — schema-known types across the 29 bundled
-// Terraform/OpenTofu providers, plus any _wo-suffixed leaf attribute on
-// any type — sensitive and write-only literal attributes never enter a
-// row's attributes: their paths are reported as redacted_attributes and
-// write_only_attributes instead. Arbitrary unbundled custom provider
-// types are outside that scope beyond the _wo rule.
+// attribute placement for schema-known types across the 29 bundled
+// providers, so every line number points into the authored JSON file. For
+// unbundled custom resource types, JSON projects nested objects other than
+// metadata and Terraform meta-blocks (lifecycle, provisioner, connection,
+// dynamic) as attributes (routing them to unknown_attributes) so unknown
+// map attributes never leak literal values. Ephemeral blocks land in
+// terraform_ephemeral_resources. The OpenTofu 1.11 enabled meta-argument
+// is read only from lifecycle {} blocks; a top-level enabled attribute is
+// an ordinary provider attribute. Within redaction scope — schema-known
+// types across the 29 bundled Terraform/OpenTofu providers, plus any
+// _wo-suffixed leaf attribute on any type — sensitive and write-only
+// literal attributes never enter a row's attributes: their paths are
+// reported as redacted_attributes and write_only_attributes instead.
+// Arbitrary unbundled custom provider types are outside that scope beyond
+// the _wo rule.
 //
 // Resource attribute extraction uses cty-value evaluation via
 // hclsyntax.Expression.Value so that heredoc strings and escaped-quote strings
