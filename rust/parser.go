@@ -129,10 +129,11 @@ func appendRustClass(payload map[string]any, node *tree_sitter.Node, source []by
 		return
 	}
 	item := map[string]any{
-		"name":        name,
-		"line_number": shared.NodeLine(nameNode),
-		"end_line":    shared.NodeEndLine(node),
-		"lang":        "rust",
+		"name":             name,
+		"line_number":      shared.NodeLine(nameNode),
+		"end_line":         shared.NodeEndLine(node),
+		"lang":             "rust",
+		"declaration_kind": rustClassDeclarationKind(node.Kind()),
 	}
 	signature := rustSignatureHeader(shared.NodeText(node, source))
 	if visibility := rustVisibility(signature); visibility != "" {
@@ -143,6 +144,19 @@ func appendRustClass(payload map[string]any, node *tree_sitter.Node, source []by
 	rustApplyGenericMetadata(item, rustGenericParametersAfterName(signature, name))
 	rustApplyWhereMetadata(item, signature)
 	shared.AppendBucket(payload, "classes", item)
+}
+
+func rustClassDeclarationKind(nodeKind string) string {
+	switch nodeKind {
+	case "struct_item":
+		return "struct"
+	case "enum_item":
+		return "enum"
+	case "union_item":
+		return "union"
+	default:
+		return "class"
+	}
 }
 
 func appendRustTrait(payload map[string]any, node *tree_sitter.Node, source []byte) {

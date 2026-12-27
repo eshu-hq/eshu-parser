@@ -119,6 +119,7 @@ func Parse(repoRoot string, path string, isDependency bool, options shared.Optio
 	payload := shared.BasePayload(path, "php", isDependency)
 	payload["traits"] = []map[string]any{}
 	payload["interfaces"] = []map[string]any{}
+	payload["enums"] = []map[string]any{}
 	payload["php_parse_bounded"] = []map[string]any{}
 
 	if len(source) > phpParseByteCap {
@@ -223,7 +224,7 @@ func Parse(repoRoot string, path string, isDependency bool, options shared.Optio
 	}
 
 	for _, bucket := range []string{
-		"functions", "classes", "traits", "interfaces", "variables", "imports", "function_calls",
+		"functions", "classes", "traits", "interfaces", "enums", "variables", "imports", "function_calls",
 	} {
 		shared.SortNamedBucket(payload, bucket)
 	}
@@ -232,7 +233,7 @@ func Parse(repoRoot string, path string, isDependency bool, options shared.Optio
 	return payload, nil
 }
 
-// PreScan returns PHP function, class, trait, and interface names used by repository pre-scan.
+// PreScan returns PHP function, class, trait, interface, and enum names used by repository pre-scan.
 func PreScan(path string, parser *tree_sitter.Parser) ([]string, error) {
 	return preScanNames(path, parser)
 }
@@ -258,6 +259,8 @@ func collectPHPDeclarations(state *phpParseState, root *tree_sitter.Node) {
 			collectPHPInterfaceDeclaration(state, node)
 		case "trait_declaration":
 			collectPHPTraitDeclaration(state, node)
+		case "enum_declaration":
+			collectPHPEnumDeclaration(state, node)
 		case "anonymous_class":
 			collectPHPAnonymousClass(state, node)
 		case "function_definition":

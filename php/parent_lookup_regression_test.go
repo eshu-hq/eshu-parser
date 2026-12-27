@@ -220,7 +220,7 @@ func phpResolveContextViaCgoParent(node *tree_sitter.Node, source []byte) phpCal
 				kind: phpFunctionContextKind(current),
 				line: shared.NodeLine(phpNameNode(current)),
 			}
-		case "class_declaration", "interface_declaration", "trait_declaration":
+		case "class_declaration", "interface_declaration", "trait_declaration", "enum_declaration":
 			nameNode := current.ChildByFieldName("name")
 			return phpCallContext{
 				name: strings.TrimSpace(shared.NodeText(nameNode, source)),
@@ -235,7 +235,7 @@ func phpResolveContextViaCgoParent(node *tree_sitter.Node, source []byte) phpCal
 func phpNearestTypeContextViaCgoParent(node *tree_sitter.Node, source []byte) string {
 	for current := node.Parent(); current != nil; current = current.Parent() {
 		switch current.Kind() {
-		case "class_declaration", "interface_declaration", "trait_declaration":
+		case "class_declaration", "interface_declaration", "trait_declaration", "enum_declaration":
 			return strings.TrimSpace(shared.NodeText(current.ChildByFieldName("name"), source))
 		case "anonymous_class":
 			return phpAnonymousClassName(shared.NodeLine(current))

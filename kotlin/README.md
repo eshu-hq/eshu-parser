@@ -37,8 +37,11 @@ See doc.go for the godoc contract.
 - `ast_walk.go` — the recursive AST walker, its mutable state, and the scope
   `frame` threaded through recursion.
 - `ast_declarations.go` — classes, objects, companion objects, interfaces,
-  enums, imports, type parameters, implemented supertypes, primary-constructor
-  property types, and the structural pre-pass that builds file-level context.
+  enums (stamping additive `declaration_kind` values `class`, `enum`, `object`,
+  and `companion_object` on `classes` rows while keeping bucket membership
+  backward-compatible), imports, type parameters, implemented supertypes,
+  primary-constructor property types, and the structural pre-pass that builds
+  file-level context.
 - `ast_functions.go` — function and secondary-constructor rows, suspend,
   override, extension receivers, annotations, and dead-code-root inputs.
 - `ast_variables.go` — property declarations, local/class type inference, and

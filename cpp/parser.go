@@ -40,6 +40,7 @@ func Parse(
 	payload["enums"] = []map[string]any{}
 	payload["unions"] = []map[string]any{}
 	payload["macros"] = []map[string]any{}
+	payload["typedefs"] = []map[string]any{}
 	root := tree.RootNode()
 	// Fingerprint state for the #6833 code-divergence report (exact-only
 	// tier): error graphs are excluded per the #6834 verdict, and per-file
@@ -79,11 +80,15 @@ func Parse(
 			appendNamedType(payload, "unions", node, source, "cpp")
 		case "type_definition":
 			appendCTypedefAliases(payload, node, source, "cpp")
+		case "alias_declaration":
+			appendCPPAliasDeclaration(payload, node, source)
 		case "function_definition":
 			appendCPPFunction(payload, node, source, options, fpHasError, fpStats)
 			gatheredResolutionNodes = append(gatheredResolutionNodes, shared.CloneNode(node))
 		case "declaration":
-			appendCTypedefAliases(payload, node, source, "cpp")
+			if isTypedefDeclaration(node, source) {
+				appendCTypedefAliases(payload, node, source, "cpp")
+			}
 			gatheredResolutionNodes = append(gatheredResolutionNodes, shared.CloneNode(node))
 		case "call_expression":
 			appendCall(payload, cLikeCallNameNode(node.ChildByFieldName("function")), source, "cpp")
@@ -103,6 +108,7 @@ func Parse(
 		"imports",
 		"function_calls",
 		"macros",
+		"typedefs",
 	)
 	payload["framework_semantics"] = routes.finalize()
 	payload[fpcontract.StatsKey] = fpStats.Map()
@@ -116,7 +122,22 @@ func PreScan(path string, parser *tree_sitter.Parser) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	return shared.CollectBucketNames(payload, "functions", "classes", "structs", "enums", "unions", "macros"), nil
+	return shared.CollectBucketNames(payload, "functions", "classes", "structs", "enums", "unions", "macros", "typedefs"), nil
+}
+
+func appendCPPAliasDeclaration(payload map[string]any, node *tree_sitter.Node, source []byte) {
+	nameNode := node.ChildByFieldName("name")
+	name := strings.TrimSpace(shared.NodeText(nameNode, source))
+	if name == "" || bucketContainsName(payload, "typedefs", name) {
+		return
+	}
+	shared.AppendBucket(payload, "typedefs", map[string]any{
+		"name":        name,
+		"line_number": shared.NodeLine(node),
+		"end_line":    shared.NodeEndLine(node),
+		"lang":        "cpp",
+		"type":        cTypedefUnderlyingType(node, source),
+	})
 }
 
 func appendCPPFunction(payload map[string]any, node *tree_sitter.Node, source []byte, options shared.Options, fpHasError bool, fpStats *fpcontract.Stats) {

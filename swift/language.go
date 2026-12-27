@@ -49,6 +49,7 @@ func Parse(path string, isDependency bool, options shared.Options, parser *tree_
 	payload["structs"] = []map[string]any{}
 	payload["enums"] = []map[string]any{}
 	payload["protocols"] = []map[string]any{}
+	payload["type_aliases"] = []map[string]any{}
 
 	facts := collectSwiftSemanticFacts(root, source)
 	if semantics := swiftFrameworkSemantics(facts); semantics != nil {
@@ -57,7 +58,7 @@ func Parse(path string, isDependency bool, options shared.Options, parser *tree_
 	extractor := newSwiftExtractor(payload, source, isDependency, options, facts)
 	extractor.extract(root)
 
-	for _, bucket := range []string{"functions", "classes", "structs", "enums", "protocols", "variables", "imports", "function_calls"} {
+	for _, bucket := range []string{"functions", "classes", "structs", "enums", "protocols", "type_aliases", "variables", "imports", "function_calls"} {
 		shared.SortNamedBucket(payload, bucket)
 	}
 	payload[fingerprint.StatsKey] = extractor.fpStats.Map()
@@ -83,7 +84,7 @@ func PreScan(path string, parser *tree_sitter.Parser) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	names := shared.CollectBucketNames(payload, "functions", "classes", "structs", "enums", "protocols")
+	names := shared.CollectBucketNames(payload, "functions", "classes", "structs", "enums", "protocols", "type_aliases")
 	slices.Sort(names)
 	return names, nil
 }

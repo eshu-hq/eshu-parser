@@ -76,7 +76,7 @@ func Parse(
 			appendCFunction(payload, node, source, options, fpHasError, fpStats)
 		case "declaration":
 			gatheredResolutionNodes = append(gatheredResolutionNodes, shared.CloneNode(node))
-			if strings.HasPrefix(strings.TrimSpace(shared.NodeText(node, source)), "typedef ") {
+			if isTypedefDeclaration(node, source) {
 				appendCTypedefAliases(payload, node, source, "c")
 				return
 			}

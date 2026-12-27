@@ -89,6 +89,9 @@ func (e *swiftExtractor) walk(node *tree_sitter.Node, scope swiftTypeScope) {
 	case "protocol_declaration":
 		e.handleProtocolDeclaration(node)
 		return
+	case "typealias_declaration":
+		e.handleTypeAlias(node)
+		return
 	case "function_declaration", "protocol_function_declaration":
 		e.handleFunction(node, scope, false)
 		return
@@ -198,6 +201,27 @@ func (e *swiftExtractor) handleProtocolDeclaration(node *tree_sitter.Node) {
 	}
 	shared.AppendBucket(e.payload, "protocols", item)
 	e.walkChildren(node, swiftTypeScope{name: name, kind: "protocol"})
+}
+
+// handleTypeAlias records a Swift typealias declaration in payload["type_aliases"].
+func (e *swiftExtractor) handleTypeAlias(node *tree_sitter.Node) {
+	nameNode := node.ChildByFieldName("name")
+	if nameNode == nil {
+		nameNode = swiftFirstChildOfKind(node, "type_identifier")
+	}
+	if nameNode == nil {
+		return
+	}
+	name := strings.TrimSpace(shared.NodeText(nameNode, e.source))
+	if name == "" {
+		return
+	}
+	shared.AppendBucket(e.payload, "type_aliases", map[string]any{
+		"name":        name,
+		"line_number": shared.NodeLine(node),
+		"end_line":    shared.NodeEndLine(node),
+		"lang":        "swift",
+	})
 }
 
 // handleProperty records a variable row for a property_declaration, deduplicating

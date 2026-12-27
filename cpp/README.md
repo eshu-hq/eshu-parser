@@ -60,9 +60,10 @@ Three whole-source or node-text regex scans were converted to AST walks and
 removed:
 
 - `appendCTypedefAliasesFromSource` (whole-source typedef line scan) was deleted;
-  typedef aliases, structs, enums, and unions now come solely from tree-sitter
-  `type_definition` and `declaration` nodes, proven parity-identical on the C++
-  fixtures.
+  typedef aliases (`typedef` declarations and C++11 `alias_declaration` `using`
+  aliases), structs, enums, and unions now come solely from tree-sitter AST
+  nodes, with bodyless type references omitted from type buckets and
+  non-typedef `declaration` nodes excluded from `typedefs`.
 - `cppNodeAddonRegistrationPattern` (whole-source `NODE_MODULE(...)` scan) was
   replaced by `annotateCPPNodeAddonRegistrationRoot`, which walks
   `call_expression` nodes, matches the callee identifier against

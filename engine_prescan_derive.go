@@ -20,9 +20,9 @@ import (
 // parse payload the collector's parse stage already computes, instead of
 // running a second dedicated tree-sitter PreScan pass over the file (#4764).
 // Scoped to php, javascript, typescript, and tsx: for these languages the
-// "functions", "classes", "interfaces", and "traits" parse buckets are a
-// proven (shim-verified, 0/0 symmetric set difference) superset-equivalent of
-// the names PreScan collects. json and groovy keep their own prescan/parse
+// "functions", "classes", "interfaces", and "traits" parse buckets (plus
+// "enums" for PHP 8.1 enum declarations) are a proven (shim-verified, 0/0
+// symmetric set difference) superset-equivalent of the names PreScan collects. json and groovy keep their own prescan/parse
 // relationship and are intentionally excluded.
 var derivedPreScanLanguages = map[string]bool{
 	"php":        true,
@@ -39,14 +39,16 @@ func IsDerivedPreScanLanguage(language string) bool {
 	return derivedPreScanLanguages[language]
 }
 
-// derivePreScanBuckets lists the parse payload buckets whose item names
+// derivePreScanBuckets lists the base parse payload buckets whose item names
 // reproduce what the legacy tree-sitter PreScan pass collects for the
 // languages in derivedPreScanLanguages. This mirrors the equivalence proven
-// by the #4764 shim: PHP class/interface/trait/function/method declarations
-// land in "classes"/"interfaces"/"traits"/"functions", and PHP anonymous
-// classes and JavaScript-family function-valued pair/assignment/variable
-// exports all land in "functions" or "classes" via the same synthesized
-// names (e.g. phpAnonymousClassName) PreScan uses.
+// by the #4764 shim: PHP class/interface/trait/enum/function/method
+// declarations land in "classes"/"interfaces"/"traits"/"enums"/"functions"
+// (with "enums" scanned conditionally for payload["lang"] == "php" in
+// DerivePreScanNames so TypeScript prescan parity stays unchanged), and PHP
+// anonymous classes and JavaScript-family function-valued pair/assignment/
+// variable exports all land in "functions" or "classes" via the same
+// synthesized names (e.g. phpAnonymousClassName) PreScan uses.
 var derivePreScanBuckets = []string{"functions", "classes", "interfaces", "traits"}
 
 // DerivePreScanNames extracts the PreScan-equivalent declaration names from a
@@ -58,7 +60,11 @@ var derivePreScanBuckets = []string{"functions", "classes", "interfaces", "trait
 func DerivePreScanNames(payload map[string]any) []string {
 	seen := make(map[string]struct{})
 	var names []string
-	for _, bucket := range derivePreScanBuckets {
+	buckets := derivePreScanBuckets
+	if lang, _ := payload["lang"].(string); lang == "php" {
+		buckets = append(append([]string(nil), derivePreScanBuckets...), "enums")
+	}
+	for _, bucket := range buckets {
 		items, ok := payload[bucket].([]map[string]any)
 		if !ok {
 			continue

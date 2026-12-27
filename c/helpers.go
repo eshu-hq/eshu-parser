@@ -26,7 +26,27 @@ func firstNamedDescendant(node *tree_sitter.Node, kinds ...string) *tree_sitter.
 	return result
 }
 
+func isTypedefDeclaration(node *tree_sitter.Node, source []byte) bool {
+	if node == nil {
+		return false
+	}
+	for i := uint(0); i < node.ChildCount(); i++ {
+		child := node.Child(i)
+		if child == nil {
+			continue
+		}
+		if (child.Kind() == "storage_class_specifier" || !child.IsNamed()) &&
+			strings.TrimSpace(shared.NodeText(child, source)) == "typedef" {
+			return true
+		}
+	}
+	return false
+}
+
 func appendNamedType(payload map[string]any, bucket string, node *tree_sitter.Node, source []byte, lang string) {
+	if node.ChildByFieldName("body") == nil {
+		return
+	}
 	nameNode := node.ChildByFieldName("name")
 	name := shared.NodeText(nameNode, source)
 	if strings.TrimSpace(name) == "" {

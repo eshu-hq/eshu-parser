@@ -289,6 +289,9 @@ func (w *astWalker) handleTypeDeclaration(node *tree_sitter.Node, f frame) {
 		"end_line":    shared.NodeEndLine(node),
 		"lang":        "kotlin",
 	}
+	if bucket == "classes" {
+		item["declaration_kind"] = w.classDeclarationKind(node)
+	}
 	if rootKinds := kotlinTypeDeadCodeRootKinds(annotations, kind); len(rootKinds) > 0 {
 		item["dead_code_root_kinds"] = rootKinds
 	}
@@ -302,6 +305,39 @@ func (w *astWalker) handleTypeDeclaration(node *tree_sitter.Node, f frame) {
 		childFrame = f
 	}
 	w.walkChildren(node, childFrame)
+}
+
+func (w *astWalker) classDeclarationKind(node *tree_sitter.Node) string {
+	switch node.Kind() {
+	case "object_declaration":
+		return "object"
+	case "companion_object":
+		return "companion_object"
+	case "class_declaration":
+		if w.isEnumClassDeclaration(node) {
+			return "enum"
+		}
+		return "class"
+	default:
+		return "class"
+	}
+}
+
+func (w *astWalker) isEnumClassDeclaration(node *tree_sitter.Node) bool {
+	if w.hasAnonymousChild(node, "enum") {
+		return true
+	}
+	modifiers := w.childByKind(node, "modifiers")
+	if modifiers == nil {
+		return false
+	}
+	found := false
+	shared.WalkNamed(modifiers, func(child *tree_sitter.Node) {
+		if child.Kind() == "class_modifier" && strings.TrimSpace(shared.NodeText(child, w.source)) == "enum" {
+			found = true
+		}
+	})
+	return found
 }
 
 // handleImport emits one import/alias row.

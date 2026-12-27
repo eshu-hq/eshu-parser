@@ -353,6 +353,14 @@ func phpDeadCodeRootKinds(
 	if contextKind == "trait_declaration" {
 		rootKinds = append(rootKinds, "php.trait_method")
 	}
+	if contextKind == "enum_declaration" {
+		if phpIsMagicMethod(name) {
+			rootKinds = append(rootKinds, "php.magic_method")
+		}
+		if phpClassImplementsInterfaceMethod(contextName, methodKey, facts) {
+			rootKinds = append(rootKinds, "php.interface_implementation_method")
+		}
+	}
 	if contextKind == "class_declaration" {
 		_, routeBacked := facts.routeMethodTargets[contextName][name]
 		_, attributeBacked := facts.symfonyRouteAttributeLine[lineNumber]

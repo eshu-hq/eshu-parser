@@ -219,7 +219,10 @@ func appendFunctionWithContext(
 		"lang":                  lang,
 		"cyclomatic_complexity": cyclomaticComplexity(node, source),
 	}
-	contextName, contextKind, contextQualified := nearestNamedAncestorWithQualifiedKind(node, source, contextKinds...)
+	var contextName, contextKind, contextQualified string
+	if node.Kind() != "local_function_statement" {
+		contextName, contextKind, contextQualified = nearestNamedAncestorWithQualifiedKind(node, source, contextKinds...)
+	}
 	if contextName != "" {
 		item["class_context"] = contextName
 	}

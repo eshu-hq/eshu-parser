@@ -46,7 +46,7 @@ func phpPreScanNames(root *tree_sitter.Node, source []byte) []string {
 	shared.WalkNamed(root, func(node *tree_sitter.Node) {
 		switch node.Kind() {
 		case "class_declaration", "interface_declaration", "trait_declaration",
-			"function_definition", "method_declaration":
+			"enum_declaration", "function_definition", "method_declaration":
 			names = appendPHPPreScanName(names, phpDeclarationName(node, source))
 		case "anonymous_class":
 			names = appendPHPPreScanName(names, phpAnonymousClassName(shared.NodeLine(node)))
