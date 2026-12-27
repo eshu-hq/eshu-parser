@@ -20,10 +20,13 @@ import (
 // surfaces as dedicated row fields (count, for_each) or that carry no drift
 // signal (depends_on). Skipped at the ROOT of the walk only; nested-block
 // attributes with the same name are still emitted under their dotted path.
+// "enabled" is deliberately absent: OpenTofu 1.11's enabled lives inside
+// lifecycle {} (never at the top level), so a top-level enabled attribute
+// is a real provider attribute (aws_cloudfront_distribution.enabled) and
+// must flow through the walk like any other.
 var reservedResourceAttributeNames = map[string]struct{}{
 	"count":      {},
 	"for_each":   {},
-	"enabled":    {},
 	"provider":   {},
 	"depends_on": {},
 }

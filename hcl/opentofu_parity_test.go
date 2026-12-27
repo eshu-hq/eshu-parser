@@ -62,8 +62,10 @@ terraform {
   }
 }
 ephemeral "random_password" "db" {
-  length  = 16
-  enabled = true
+  length = 16
+  lifecycle {
+    enabled = true
+  }
 }
 resource "aws_db_instance" "main" {
   provider     = aws.west
@@ -71,7 +73,9 @@ resource "aws_db_instance" "main" {
   username     = "${var.user}"
   password     = "hunter2-secret"
   password_wo  = "wo-secret"
-  enabled      = var.on
+  lifecycle {
+    enabled = var.on
+  }
 }
 resource "example_widget" "w" {
   name       = "visible"
@@ -346,13 +350,17 @@ func TestEnabledOnDataAndModule(t *testing.T) {
 	t.Parallel()
 	got := parseHCLFixture(t, "main.tf", `
 data "aws_ami" "ubuntu" {
-  enabled     = true
   most_recent = true
+  lifecycle {
+    enabled = true
+  }
 }
 module "vpc" {
-  source  = "./vpc"
-  enabled = var.on
-  count   = 1
+  source = "./vpc"
+  count  = 1
+  lifecycle {
+    enabled = var.on
+  }
 }
 `)
 	d := parsertest.AssertBucketItemByName(t, got, "terraform_data_sources", "aws_ami.ubuntu")

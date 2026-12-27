@@ -19,10 +19,14 @@ import (
 var loadTerraformSchemaRegistry = sync.OnceValues(terraformschema.Default)
 
 // attributeRedactor classifies dot-path attribute names of one resource
-// type as sensitive or write-only. Classification is fail-closed: the
-// schema lookup uses major 0 (the union of every bundled major, so flags
-// OR across majors), and any leaf segment ending in _wo is write-only
-// whether or not a schema knows the type.
+// type as sensitive or write-only. Classification is fail-closed within
+// its scope: the schema lookup uses major 0 (the union of every bundled
+// major, so flags OR across majors), and any leaf segment ending in _wo
+// is write-only whether or not a schema knows the type. The scope is
+// schema-known types across the 29 bundled Terraform/OpenTofu providers
+// plus any _wo-suffixed leaf attribute; arbitrary unbundled custom
+// provider types get only the _wo rule, so redaction does not claim to
+// eliminate secrets for those types.
 type attributeRedactor struct {
 	registry       *terraformschema.Registry
 	providerSource string
@@ -37,6 +41,16 @@ type attributeRedactor struct {
 var redactorCache sync.Map // string -> *attributeRedactor
 
 func newAttributeRedactor(providerSource, resourceType string) (*attributeRedactor, error) {
+	return newAttributeRedactorWithLoader(providerSource, resourceType, loadTerraformSchemaRegistry)
+}
+
+// newAttributeRedactorWithLoader is newAttributeRedactor with an injectable
+// registry loader so tests can prove a loader failure surfaces as an error
+// instead of being swallowed into unredacted output.
+func newAttributeRedactorWithLoader(
+	providerSource, resourceType string,
+	loadRegistry func() (*terraformschema.Registry, error),
+) (*attributeRedactor, error) {
 	providerSource = strings.TrimSpace(providerSource)
 	resourceType = strings.TrimSpace(resourceType)
 	cacheKey := providerSource + "\x00" + resourceType
@@ -45,7 +59,7 @@ func newAttributeRedactor(providerSource, resourceType string) (*attributeRedact
 			return redactor, nil
 		}
 	}
-	registry, err := loadTerraformSchemaRegistry()
+	registry, err := loadRegistry()
 	if err != nil {
 		return nil, fmt.Errorf("load terraform schema registry: %w", err)
 	}
@@ -141,8 +155,8 @@ func providerLocalName(block *hclsyntax.Block, source []byte) string {
 		text = text[:idx]
 	}
 	if !isHCLIdentifier(text) {
-		// Generated JSON bodies quote provider strings; expressionText
-		// recovers the literal form when the source form is unexpected.
+		// JSON bodies quote provider strings; expressionText recovers the
+		// literal form when the source form is unexpected.
 		if lit := strings.TrimSpace(expressionText(attr.Expr, source)); lit != "" {
 			lit = strings.TrimPrefix(lit, "${")
 			lit = strings.TrimSuffix(lit, "}")

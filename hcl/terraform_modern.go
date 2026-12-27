@@ -137,6 +137,41 @@ func addTerraformEncryptionMetadata(row map[string]any, block *hclsyntax.Block) 
 	row["encryption_methods"] = methods
 }
 
+// lifecycleEnabledText returns the enabled expression from the first
+// lifecycle {} nested block that sets one, or "" when none does. OpenTofu
+// 1.11's enabled is a lifecycle sub-argument, never a top-level attribute.
+func lifecycleEnabledText(block *hclsyntax.Block, source []byte) string {
+	for _, nested := range block.Body.Blocks {
+		if nested.Type != "lifecycle" {
+			continue
+		}
+		if text := metaArgumentText(nested.Body.Attributes["enabled"], source); text != "" {
+			return text
+		}
+	}
+	return ""
+}
+
+// metaArgumentText renders one meta-argument attribute's source text in
+// native-spelling canonical form: JSON's quoted whole-string interpolation
+// ("${var.create}") and native traversal (var.create) both yield
+// "var.create", and JSON string quotes are stripped.
+func metaArgumentText(attr *hclsyntax.Attribute, source []byte) string {
+	if attr == nil {
+		return ""
+	}
+	text := strings.TrimSpace(sourceRange(source, attr.Expr.Range()))
+	if text == "" {
+		text = strings.TrimSpace(expressionText(attr.Expr, source))
+	}
+	text = strings.Trim(text, `"`)
+	text = strings.TrimSpace(text)
+	if strings.HasPrefix(text, "${") && strings.HasSuffix(text, "}") {
+		text = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(text, "${"), "}"))
+	}
+	return text
+}
+
 func isTerraformLockFile(path string) bool {
 	return strings.EqualFold(filepath.Base(path), ".terraform.lock.hcl")
 }

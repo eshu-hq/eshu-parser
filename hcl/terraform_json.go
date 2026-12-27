@@ -4,16 +4,16 @@
 package hcl
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"sort"
-	"strconv"
 	"strings"
 
+	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclparse"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
+	"github.com/zclconf/go-cty/cty"
 )
 
 // isTerraformJSONPath reports whether path is a JSON-syntax Terraform or
@@ -32,86 +32,279 @@ func isTerraformFilePath(path string) bool {
 		strings.HasSuffix(base, ".tf.json") || strings.HasSuffix(base, ".tofu.json")
 }
 
-// parseTerraformJSONBody parses a *.tf.json / *.tofu.json body. It first
-// validates the document with HCL's JSON syntax parser, then renders an
-// equivalent native-syntax document and parses that, so every downstream
-// walk (blocks, backends, resource attributes, declarations) sees the same
-// hclsyntax shapes, ranges, and expression kinds as the native twin. The
-// returned source is the generated document, which sourceRange reads
-// against; callers keep the original bytes for source indexing.
-func parseTerraformJSONBody(parser *hclparse.Parser, source []byte, path string) (*hclsyntax.Body, []byte, error) {
-	if _, diags := parser.ParseJSON(source, path); diags.HasErrors() {
-		return nil, nil, fmt.Errorf("parse hcl file %q: %s", path, diags.Error())
-	}
-	decoder := json.NewDecoder(bytes.NewReader(source))
-	decoder.UseNumber()
-	var root any
-	if err := decoder.Decode(&root); err != nil {
-		return nil, nil, fmt.Errorf("parse hcl file %q: %w", path, err)
-	}
-	object, ok := root.(map[string]any)
-	if !ok {
-		return nil, nil, fmt.Errorf("parse hcl file %q: JSON syntax root must be an object", path)
-	}
-	gen := &tfJSONGen{}
-	gen.topLevel(object)
-	generated := []byte(gen.sb.String())
-	file, diags := hclparse.NewParser().ParseHCL(generated, path)
+// parseTerraformJSONBody parses a *.tf.json / *.tofu.json body by walking the
+// real hcl.Body returned by ParseJSON directly. It never renders the
+// document to synthetic native HCL, so array block forms, duplicate JSON
+// keys, and "//" comment keys keep the semantics HCL's JSON syntax defines,
+// control-character escapes stay valid, and every range (hence every
+// line_number, including iac_runtime_evidence) points into the original
+// JSON file. The walk projects each block and attribute onto the
+// hclsyntax shapes the downstream walks consume; block-versus-attribute
+// placement inside resource-like bodies comes from the bundled provider
+// schemas (terraform_json_schema.go), so a map attribute such as
+// app_settings or tags_all stays an attribute exactly as in native syntax
+// and is never rewritten as a nested block.
+func parseTerraformJSONBody(parser *hclparse.Parser, source []byte, path string) (*hclsyntax.Body, error) {
+	file, diags := parser.ParseJSON(source, path)
 	if diags.HasErrors() {
-		return nil, nil, fmt.Errorf("parse hcl file %q: %s", path, diags.Error())
+		return nil, fmt.Errorf("parse hcl file %q: %s", path, diags.Error())
 	}
-	body, ok := file.Body.(*hclsyntax.Body)
-	if !ok {
-		return nil, nil, fmt.Errorf("parse hcl file %q: unsupported body type %T", path, file.Body)
+	projector := &jsonBodyProjector{path: path, source: source}
+	body, err := projector.projectBody(file.Body, topLevelJSONSpecs())
+	if err != nil {
+		return nil, err
 	}
-	return body, generated, nil
+	return body, nil
 }
 
-// tfJSONGen renders decoded Terraform JSON as native HCL. Block-versus-
-// attribute placement follows Terraform's JSON syntax conventions: labeled
-// top-level blocks nest by label, repeated nested blocks are arrays of
-// objects, and singleton nested blocks may be a single object. Known map
-// attributes stay attributes even though they are objects.
-type tfJSONGen struct {
-	sb     strings.Builder
-	indent int
+// jsonBlockSpec describes one block type a JSON body may carry at some
+// level: its header for hcl.Body.PartialContent and the specs that apply
+// inside it. A nil children func means the body is attributes only.
+type jsonBlockSpec struct {
+	header   hcl.BlockHeaderSchema
+	children func(block *hcl.Block) ([]jsonBlockSpec, error)
 }
 
-var tfJSONObjectAttributes = map[string]struct{}{
-	"annotations": {}, "config": {}, "default_tags": {}, "deploy_conf": {},
-	"headers": {}, "labels": {}, "providers": {}, "tags": {},
-	"triggers": {}, "variables": {},
+func jsonSpec(blockType string, labels []string, children func(block *hcl.Block) ([]jsonBlockSpec, error)) jsonBlockSpec {
+	return jsonBlockSpec{header: hcl.BlockHeaderSchema{Type: blockType, LabelNames: labels}, children: children}
 }
 
-func jsonSortedKeys(object map[string]any) []string {
-	keys := make([]string, 0, len(object))
-	for key := range object {
-		keys = append(keys, key)
+// jsonAttrsSpec is a block whose JSON body is attributes only.
+func jsonAttrsSpec(blockType string, labels []string) jsonBlockSpec {
+	return jsonSpec(blockType, labels, nil)
+}
+
+// jsonFixedSpecs returns a children func that always yields the same specs.
+func jsonFixedSpecs(specs ...jsonBlockSpec) func(block *hcl.Block) ([]jsonBlockSpec, error) {
+	return func(_ *hcl.Block) ([]jsonBlockSpec, error) { return specs, nil }
+}
+
+// jsonBodyProjector projects ParseJSON bodies onto hclsyntax bodies.
+type jsonBodyProjector struct {
+	path   string
+	source []byte
+}
+
+// projectBody walks one JSON body: PartialContent with the given block
+// specs separates known nested blocks from the remaining attributes, and
+// JustAttributes on the remainder yields every attribute (HCL's JSON
+// syntax already drops "//" comment keys at this layer).
+func (p *jsonBodyProjector) projectBody(body hcl.Body, specs []jsonBlockSpec) (*hclsyntax.Body, error) {
+	out := &hclsyntax.Body{Attributes: hclsyntax.Attributes{}}
+	attrsBody := body
+	var blocks hcl.Blocks
+	specByType := make(map[string]jsonBlockSpec, len(specs))
+	if len(specs) > 0 {
+		headers := make([]hcl.BlockHeaderSchema, 0, len(specs))
+		for _, spec := range specs {
+			headers = append(headers, spec.header)
+			specByType[spec.header.Type] = spec
+		}
+		content, remain, diags := body.PartialContent(&hcl.BodySchema{Blocks: headers})
+		if diags = p.filterCommentDiagnostics(diags); diags.HasErrors() {
+			return nil, fmt.Errorf("parse hcl file %q: %s", p.path, diags.Error())
+		}
+		blocks = content.Blocks
+		attrsBody = remain
 	}
-	sort.Strings(keys)
-	return keys
-}
-
-func jsonObject(value any) (map[string]any, bool) {
-	object, ok := value.(map[string]any)
-	return object, ok
-}
-
-func jsonObjects(value any) []map[string]any {
-	switch typed := value.(type) {
-	case map[string]any:
-		return []map[string]any{typed}
-	case []any:
-		objects := make([]map[string]any, 0, len(typed))
-		for _, element := range typed {
-			if object, ok := element.(map[string]any); ok {
-				objects = append(objects, object)
+	attrs, diags := attrsBody.JustAttributes()
+	if diags.HasErrors() {
+		return nil, fmt.Errorf("parse hcl file %q: %s", p.path, diags.Error())
+	}
+	names := make([]string, 0, len(attrs))
+	for name := range attrs {
+		// ParseJSON already ignores "//" comment keys; skip defensively so
+		// a comment can never become an attribute row either.
+		if name == "//" {
+			continue
+		}
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		out.Attributes[name] = projectJSONAttribute(attrs[name])
+	}
+	for _, block := range blocks {
+		// A "//" key at a label-nesting level unpacks as a phantom block
+		// labeled "//"; it is a comment, never a real block.
+		if slices.Contains(block.Labels, "//") {
+			continue
+		}
+		spec := specByType[block.Type]
+		var childSpecs []jsonBlockSpec
+		if spec.children != nil {
+			var err error
+			childSpecs, err = spec.children(block)
+			if err != nil {
+				return nil, err
 			}
 		}
-		return objects
-	default:
-		return nil
+		childBody, err := p.projectBody(block.Body, childSpecs)
+		if err != nil {
+			return nil, err
+		}
+		out.Blocks = append(out.Blocks, &hclsyntax.Block{
+			Type:            block.Type,
+			Labels:          append([]string(nil), block.Labels...),
+			Body:            childBody,
+			TypeRange:       jsonBlockRange(block),
+			LabelRanges:     append([]hcl.Range(nil), block.LabelRanges...),
+			OpenBraceRange:  block.DefRange,
+			CloseBraceRange: block.DefRange,
+		})
 	}
+	return out, nil
+}
+
+// filterCommentDiagnostics drops PartialContent diagnostics caused solely
+// by a "//" comment key sitting at a block-label nesting level. HCL's JSON
+// body ignores "//" inside body objects but unpacks label levels by key,
+// so a comment there ("aws_s3_bucket": {"//": "note", "b": {...}}) reads
+// as a label whose string value is not a block body. A diagnostic counts
+// as comment-caused only when its subject is the value immediately after
+// a `"//":` key in the original source; every other diagnostic is kept, so
+// a real block with a mistyped body still fails the parse.
+func (p *jsonBodyProjector) filterCommentDiagnostics(diags hcl.Diagnostics) hcl.Diagnostics {
+	if !diags.HasErrors() {
+		return diags
+	}
+	kept := make(hcl.Diagnostics, 0, len(diags))
+	for _, diag := range diags {
+		if p.isCommentDiagnostic(diag) {
+			continue
+		}
+		kept = append(kept, diag)
+	}
+	return kept
+}
+
+func (p *jsonBodyProjector) isCommentDiagnostic(diag *hcl.Diagnostic) bool {
+	if diag == nil || diag.Subject == nil {
+		return false
+	}
+	start := diag.Subject.Start.Byte
+	if start < 0 || start > len(p.source) {
+		return false
+	}
+	windowStart := max(start-64, 0)
+	prefix := string(p.source[windowStart:start])
+	idx := strings.LastIndex(prefix, `"//"`)
+	if idx < 0 {
+		return false
+	}
+	// Between the comment key and the diagnosed value only the key/value
+	// colon (and whitespace) may appear.
+	return strings.TrimSpace(prefix[idx+len(`"//"`):]) == ":"
+}
+
+// jsonBlockRange is the range downstream line_number reads as the block's
+// start: the JSON block's definition range in the original file.
+func jsonBlockRange(block *hcl.Block) hcl.Range {
+	if block.DefRange.Start.Line != 0 {
+		return block.DefRange
+	}
+	return block.TypeRange
+}
+
+// projectJSONAttribute converts one JSON attribute, preserving its original
+// ranges so NameRange/Range line numbers stay faithful to the source file.
+func projectJSONAttribute(attr *hcl.Attribute) *hclsyntax.Attribute {
+	nameRange := attr.NameRange
+	if nameRange.Start.Line == 0 {
+		nameRange = attr.Range
+	}
+	return &hclsyntax.Attribute{
+		Name:        attr.Name,
+		Expr:        projectJSONExpr(attr.Expr),
+		SrcRange:    attr.Range,
+		NameRange:   nameRange,
+		EqualsRange: nameRange,
+	}
+}
+
+// projectJSONExpr converts one JSON expression onto the hclsyntax shape the
+// native parser would have produced for the equivalent value: objects and
+// maps become object constructors (so they read as unknown, non-scalar
+// attributes exactly like native syntax), tuples become tuple
+// constructors, interpolated strings become templates carrying their
+// traversals (so they never read as literals), and plain scalars become
+// literal values evaluated through cty.
+func projectJSONExpr(expr hcl.Expression) hclsyntax.Expression {
+	rng := expr.Range()
+	val, diags := expr.Value(nil)
+	if !diags.HasErrors() && val.IsKnown() {
+		switch typ := val.Type(); {
+		case typ.IsObjectType() || typ.IsMapType():
+			if pairs, mapDiags := hcl.ExprMap(expr); !mapDiags.HasErrors() {
+				items := make([]hclsyntax.ObjectConsItem, 0, len(pairs))
+				for _, pair := range pairs {
+					items = append(items, hclsyntax.ObjectConsItem{
+						KeyExpr:   projectJSONKeyExpr(pair.Key),
+						ValueExpr: projectJSONExpr(pair.Value),
+					})
+				}
+				return &hclsyntax.ObjectConsExpr{Items: items, SrcRange: rng, OpenRange: rng}
+			}
+		case typ.IsTupleType() || typ.IsListType() || typ.IsSetType():
+			if elems, listDiags := hcl.ExprList(expr); !listDiags.HasErrors() {
+				exprs := make([]hclsyntax.Expression, 0, len(elems))
+				for _, elem := range elems {
+					exprs = append(exprs, projectJSONExpr(elem))
+				}
+				return &hclsyntax.TupleConsExpr{Exprs: exprs, SrcRange: rng, OpenRange: rng}
+			}
+		case typ.Equals(cty.String) && len(expr.Variables()) > 0:
+			return jsonInterpolatedStringExpr(expr, val.AsString(), rng)
+		}
+		return &hclsyntax.LiteralValueExpr{Val: val, SrcRange: rng}
+	}
+	if len(expr.Variables()) > 0 {
+		return jsonTemplateExpr(expr, rng)
+	}
+	return &hclsyntax.LiteralValueExpr{Val: cty.NullVal(cty.DynamicPseudoType), SrcRange: rng}
+}
+
+// projectJSONKeyExpr renders an object-constructor key as a string literal
+// at its original range, including non-identifier keys such as
+// "app.properties" that native identifier syntax could not spell.
+func projectJSONKeyExpr(expr hcl.Expression) hclsyntax.Expression {
+	if keyVal, diags := expr.Value(nil); !diags.HasErrors() && keyVal.IsKnown() && !keyVal.IsNull() && keyVal.Type().Equals(cty.String) {
+		return &hclsyntax.LiteralValueExpr{Val: keyVal, SrcRange: expr.Range()}
+	}
+	return projectJSONExpr(expr)
+}
+
+// jsonInterpolatedStringExpr projects an interpolated JSON string. A
+// whole-string single traversal ("${module.x.arn}") becomes a template
+// wrap around that traversal, matching the native shape so static
+// reference capture sees it; anything richer becomes a plain template.
+func jsonInterpolatedStringExpr(expr hcl.Expression, value string, rng hcl.Range) hclsyntax.Expression {
+	vars := expr.Variables()
+	trimmed := strings.TrimSpace(value)
+	if len(vars) == 1 && strings.HasPrefix(trimmed, "${") && strings.HasSuffix(trimmed, "}") &&
+		strings.Count(trimmed, "${") == 1 {
+		return &hclsyntax.TemplateWrapExpr{
+			Wrapped:  &hclsyntax.ScopeTraversalExpr{Traversal: vars[0], SrcRange: rng},
+			SrcRange: rng,
+		}
+	}
+	return jsonTemplateExpr(expr, rng)
+}
+
+// jsonTemplateExpr builds a template whose parts are the expression's
+// traversals, so Variables() reports them and literal readers reject it,
+// while sourceRange against the original JSON bytes still yields the
+// authored "${...}" text.
+func jsonTemplateExpr(expr hcl.Expression, rng hcl.Range) hclsyntax.Expression {
+	vars := expr.Variables()
+	parts := make([]hclsyntax.Expression, 0, len(vars))
+	for _, traversal := range vars {
+		parts = append(parts, &hclsyntax.ScopeTraversalExpr{Traversal: traversal, SrcRange: rng})
+	}
+	if len(parts) == 0 {
+		parts = append(parts, &hclsyntax.LiteralValueExpr{Val: cty.StringVal(""), SrcRange: rng})
+	}
+	return &hclsyntax.TemplateExpr{Parts: parts, SrcRange: rng}
 }
 
 func isHCLIdentifier(name string) bool {
@@ -127,258 +320,4 @@ func isHCLIdentifier(name string) bool {
 		}
 	}
 	return true
-}
-
-func (g *tfJSONGen) line(text string) {
-	for range g.indent {
-		g.sb.WriteString("  ")
-	}
-	g.sb.WriteString(text)
-	g.sb.WriteByte('\n')
-}
-
-func (g *tfJSONGen) openBlock(blockType string, labels ...string) {
-	var sb strings.Builder
-	sb.WriteString(blockType)
-	for _, label := range labels {
-		sb.WriteByte(' ')
-		sb.WriteString(strconv.Quote(label))
-	}
-	sb.WriteString(" {")
-	g.line(sb.String())
-	g.indent++
-}
-
-func (g *tfJSONGen) closeBlock() {
-	g.indent--
-	g.line("}")
-}
-
-func (g *tfJSONGen) attr(name string, value any) {
-	if !isHCLIdentifier(name) {
-		return
-	}
-	g.line(name + " = " + tfJSONValue(value))
-}
-
-// tfJSONValue renders one decoded JSON value as an HCL expression.
-func tfJSONValue(value any) string {
-	switch typed := value.(type) {
-	case nil:
-		return "null"
-	case bool:
-		if typed {
-			return "true"
-		}
-		return "false"
-	case json.Number:
-		return typed.String()
-	case string:
-		return strconv.Quote(typed)
-	case []any:
-		parts := make([]string, 0, len(typed))
-		for _, element := range typed {
-			parts = append(parts, tfJSONValue(element))
-		}
-		return "[" + strings.Join(parts, ", ") + "]"
-	case map[string]any:
-		parts := make([]string, 0, len(typed))
-		for _, key := range jsonSortedKeys(typed) {
-			rendered := strconv.Quote(key)
-			if isHCLIdentifier(key) {
-				rendered = key
-			}
-			parts = append(parts, rendered+" = "+tfJSONValue(typed[key]))
-		}
-		if len(parts) == 0 {
-			return "{}"
-		}
-		return "{ " + strings.Join(parts, ", ") + " }"
-	default:
-		return "null"
-	}
-}
-
-// attrsBody writes every entry as an attribute.
-func (g *tfJSONGen) attrsBody(object map[string]any) {
-	for _, key := range jsonSortedKeys(object) {
-		g.attr(key, object[key])
-	}
-}
-
-func jsonArrayOfObjects(value any) ([]map[string]any, bool) {
-	array, ok := value.([]any)
-	if !ok || len(array) == 0 {
-		return nil, false
-	}
-	objects := make([]map[string]any, 0, len(array))
-	for _, element := range array {
-		object, ok := element.(map[string]any)
-		if !ok {
-			return nil, false
-		}
-		objects = append(objects, object)
-	}
-	return objects, true
-}
-
-// resourceLikeBody writes a resource, data-source, or ephemeral body:
-// objects and arrays of objects become nested blocks unless the name is a
-// known map-style attribute.
-func (g *tfJSONGen) resourceLikeBody(object map[string]any) {
-	for _, key := range jsonSortedKeys(object) {
-		value := object[key]
-		if _, isAttr := tfJSONObjectAttributes[key]; isAttr {
-			g.attr(key, value)
-			continue
-		}
-		if objects, ok := jsonArrayOfObjects(value); ok {
-			for _, nested := range objects {
-				g.openBlock(key)
-				g.resourceLikeBody(nested)
-				g.closeBlock()
-			}
-			continue
-		}
-		if nested, ok := jsonObject(value); ok {
-			g.openBlock(key)
-			g.resourceLikeBody(nested)
-			g.closeBlock()
-			continue
-		}
-		g.attr(key, value)
-	}
-}
-
-func (g *tfJSONGen) labeledBlocks(blockType string, value any, labels int, writeBody func(map[string]any)) {
-	object, ok := jsonObject(value)
-	if !ok {
-		return
-	}
-	if labels == 1 {
-		for _, name := range jsonSortedKeys(object) {
-			for _, body := range jsonObjects(object[name]) {
-				g.openBlock(blockType, name)
-				writeBody(body)
-				g.closeBlock()
-			}
-		}
-		return
-	}
-	for _, typeName := range jsonSortedKeys(object) {
-		byName, ok := jsonObject(object[typeName])
-		if !ok {
-			continue
-		}
-		for _, name := range jsonSortedKeys(byName) {
-			for _, body := range jsonObjects(byName[name]) {
-				g.openBlock(blockType, typeName, name)
-				writeBody(body)
-				g.closeBlock()
-			}
-		}
-	}
-}
-
-func (g *tfJSONGen) topLevel(object map[string]any) {
-	for _, key := range jsonSortedKeys(object) {
-		value := object[key]
-		switch key {
-		case "resource", "data", "ephemeral":
-			g.labeledBlocks(key, value, 2, g.resourceLikeBody)
-		case "variable":
-			g.labeledBlocks(key, value, 1, g.variableBody)
-		case "output":
-			g.labeledBlocks(key, value, 1, g.outputBody)
-		case "module":
-			g.labeledBlocks(key, value, 1, g.attrsBody)
-		case "provider":
-			g.labeledBlocks(key, value, 1, g.resourceLikeBody)
-		case "check":
-			g.labeledBlocks(key, value, 1, g.checkBody)
-		case "terraform":
-			for _, body := range jsonObjects(value) {
-				g.openBlock("terraform")
-				g.terraformBody(body)
-				g.closeBlock()
-			}
-		case "locals":
-			for _, body := range jsonObjects(value) {
-				g.openBlock("locals")
-				g.attrsBody(body)
-				g.closeBlock()
-			}
-		case "import", "moved":
-			for _, body := range jsonObjects(value) {
-				g.openBlock(key)
-				g.attrsBody(body)
-				g.closeBlock()
-			}
-		case "removed":
-			for _, body := range jsonObjects(value) {
-				g.openBlock("removed")
-				g.removedBody(body)
-				g.closeBlock()
-			}
-		}
-	}
-}
-
-func (g *tfJSONGen) variableBody(object map[string]any) {
-	for _, key := range jsonSortedKeys(object) {
-		if key == "validation" {
-			for _, nested := range jsonObjects(object[key]) {
-				g.openBlock("validation")
-				g.attrsBody(nested)
-				g.closeBlock()
-			}
-			continue
-		}
-		g.attr(key, object[key])
-	}
-}
-
-func (g *tfJSONGen) outputBody(object map[string]any) {
-	for _, key := range jsonSortedKeys(object) {
-		if key == "precondition" {
-			for _, nested := range jsonObjects(object[key]) {
-				g.openBlock("precondition")
-				g.attrsBody(nested)
-				g.closeBlock()
-			}
-			continue
-		}
-		g.attr(key, object[key])
-	}
-}
-
-func (g *tfJSONGen) removedBody(object map[string]any) {
-	for _, key := range jsonSortedKeys(object) {
-		if key == "lifecycle" {
-			for _, nested := range jsonObjects(object[key]) {
-				g.openBlock("lifecycle")
-				g.attrsBody(nested)
-				g.closeBlock()
-			}
-			continue
-		}
-		g.attr(key, object[key])
-	}
-}
-
-func (g *tfJSONGen) checkBody(object map[string]any) {
-	for _, key := range jsonSortedKeys(object) {
-		switch key {
-		case "assert":
-			for _, nested := range jsonObjects(object[key]) {
-				g.openBlock("assert")
-				g.attrsBody(nested)
-				g.closeBlock()
-			}
-		case "data":
-			g.labeledBlocks("data", object[key], 2, g.resourceLikeBody)
-		default:
-			g.attr(key, object[key])
-		}
-	}
 }
