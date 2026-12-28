@@ -132,7 +132,7 @@ an integer past int64 (`99999999999999999999`, `0x8000000000000000`), a
 leading zero, a float out of range (`1e400`), a date that does not exist
 (`1979-02-30`, `1979-13-01`), an hour of 24, a minute or second of 60, an
 offset past `+23:59`, or a local time with an offset. `validScalar`
-(`scalars.go`) follows go-toml v2.3.1's decode checks; strings and booleans
+(`scalars.go`) follows go-toml v2.4.3's decode checks; strings and booleans
 skip it. A
 legal spread of one alias stays parsed: `x.module` with `x.version`, a
 deeper `[libraries.x.version]` table after `x.module`, a sub-table before its

@@ -25,11 +25,11 @@ flowchart LR
 
 | Family | Languages / Formats | Engine |
 | --- | --- | --- |
-| Systems | C (`v0.24.1`), C++ (`v0.23.4`), Go (`v0.25.0`), Rust (`v0.24.2`), Swift (`Brf.it v0.21.0`), Dart (`a9bdfa3`), C# (`v0.23.1`) | Tree-sitter (`go-tree-sitter v0.25.0`) |
-| JVM | Java (`v0.23.5`), Kotlin (`v1.1.0`), Scala (`v0.25.0`), Groovy (`v0.2.2`), Gradle, Maven, sbt | Tree-sitter + structured parsers |
-| Scripting & Web | JavaScript / JSX (`v0.25.0`), TypeScript / TSX (`v0.23.2`), Python (`v0.25.0`), Ruby (`v0.23.1`), PHP (`v0.24.2`), Elixir (`v0.3.5-eshu.1`), Perl (`v1.9.9`), Haskell (`v0.23.1`) | Tree-sitter |
-| Data & Queries | SQL (`v1.9.9`), dbt SQL, SCIP (`v0.7.0`) | Tree-sitter + protobuf |
-| Infrastructure & Config | Terraform / Terragrunt (`hcl/v2 v2.24.0`), Packer, YAML (`yaml.v3`), Kubernetes / Helm / Flux / Kustomize / Ansible, CloudFormation, Dockerfile, JSON, deploy configs, PHP/INI configs | Structured parsers |
+| Systems | C (`v0.24.2`), C++ (`v0.23.4`), Go (`v0.25.0`), Rust (`v0.24.2`), Swift (`Brf.it v0.21.0`), Dart (`a9bdfa3`), C# (`v0.25.1`) | Tree-sitter (`go-tree-sitter v0.25.0`) |
+| JVM | Java (`v0.23.5`), Kotlin (`v1.1.0`), Scala (`v0.26.15`), Groovy (`v0.9.0`), Gradle, Maven, sbt | Tree-sitter + structured parsers |
+| Scripting & Web | JavaScript / JSX (`v0.25.0`), TypeScript / TSX (`v0.23.2`), Python (`v0.25.0`), Ruby (`v0.23.1`), PHP (`v0.26.0`), Elixir (`v0.3.5-eshu.1`), Perl (`v1.9.9`), Haskell (`v0.24.1`) | Tree-sitter |
+| Data & Queries | SQL (`v1.9.13`), dbt SQL, SCIP (`v0.10.0`) | Tree-sitter + protobuf |
+| Infrastructure & Config | Terraform / Terragrunt (`hcl/v2 v2.26.0`), Packer, YAML (`yaml.v3`), Kubernetes / Helm / Flux / Kustomize / Ansible, CloudFormation, Dockerfile, JSON, deploy configs, PHP/INI configs | Structured parsers |
 | Dependency Manifests & Lockfiles | `go.mod`, `Cargo.toml`/`Cargo.lock`, `package.json`/`package-lock.json`/`yarn.lock`/`pnpm-lock.yaml`, `requirements.txt`/`pyproject.toml`/`poetry.lock`/`uv.lock`/`Pipfile.lock`, `pom.xml`, `build.gradle*`, `build.sbt`, `composer.json`/`composer.lock`, `Gemfile.lock`, `*.csproj`/`packages.lock.json`, `Package.resolved`, `pubspec.*`, `*.cabal`, `.npmrc` | Dedicated manifest/lockfile parsers |
 
 ## Usage
