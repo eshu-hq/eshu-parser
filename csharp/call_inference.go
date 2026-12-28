@@ -202,9 +202,7 @@ func (idx *csharpCallInferenceIndex) resolveEnclosingTypeMember(
 	}
 	for current := callNode.Parent(); current != nil; current = current.Parent() {
 		if csharpIsTypeDeclarationKind(current.Kind()) {
-			if typeName := idx.lookupTypeMember(current, memberName, source); typeName != "" {
-				return typeName
-			}
+			return idx.lookupTypeMember(current, memberName, source)
 		}
 	}
 	return ""

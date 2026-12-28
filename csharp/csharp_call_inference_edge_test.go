@@ -236,3 +236,65 @@ func TestDefaultEngineParsePathCSharpMalformedASTCallInferenceSmoke(t *testing.T
 		}
 	}
 }
+
+func TestDefaultEngineParsePathCSharpChainedConditionalCallsAndNestedThis(t *testing.T) {
+	t.Parallel()
+
+	repoRoot := t.TempDir()
+	sourcePath := filepath.Join(repoRoot, "Chained.cs")
+	parsertest.WriteFile(
+		t,
+		sourcePath,
+		`namespace Demo {
+    public class Outer {
+        private readonly OuterWorker _w;
+        public class Inner : BaseWithWorker {
+            private readonly Worker _worker;
+            public void Execute() {
+                _worker?.Run()?.Leaf();
+                _worker?.Step().Finish();
+                this._w.Touch();
+            }
+        }
+    }
+}
+`,
+	)
+
+	engine, err := parser.DefaultEngine()
+	if err != nil {
+		t.Fatalf("DefaultEngine() error = %v, want nil", err)
+	}
+	got, err := engine.ParsePath(repoRoot, sourcePath, false, parser.Options{})
+	if err != nil {
+		t.Fatalf("ParsePath() error = %v, want nil", err)
+	}
+	calls, ok := got["function_calls"].([]map[string]any)
+	if !ok {
+		t.Fatalf("function_calls type = %T, want []map[string]any", got["function_calls"])
+	}
+
+	assertCall := func(fullName, name, wantType string) {
+		t.Helper()
+		for _, call := range calls {
+			if call["full_name"] == fullName {
+				parsertest.AssertStringFieldValue(t, call, "name", name)
+				if wantType == "" {
+					if _, exists := call["inferred_obj_type"]; exists {
+						t.Fatalf("%s inferred_obj_type = %#v, want absent", fullName, call["inferred_obj_type"])
+					}
+				} else {
+					parsertest.AssertStringFieldValue(t, call, "inferred_obj_type", wantType)
+				}
+				return
+			}
+		}
+		t.Fatalf("missing call with full_name %q in %#v", fullName, calls)
+	}
+
+	// Chained conditional-access calls preserve _worker receiver and Worker inferred type.
+	assertCall("_worker.Run", "Run", "Worker")
+	assertCall("_worker.Step", "Step", "Worker")
+	// Inner class this._w must not inherit Outer's private field _w type.
+	assertCall("this._w.Touch", "Touch", "")
+}

@@ -91,7 +91,6 @@ func (l *csharpLowerer) lowerDeclaration(node *tree_sitter.Node, cur cfg.BlockID
 	})
 }
 
-// csharpDeclaratorValue returns the initializer expression of a
 // csharpDeclaratorValue returns the initializer expression node of a
 // variable_declarator, or nil when the declarator has no initializer. The name
 // identifier is the declarator's `name` field; the initializer is the first

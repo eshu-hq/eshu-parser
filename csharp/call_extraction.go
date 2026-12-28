@@ -93,8 +93,8 @@ func csharpInvocationCallParts(
 		return name, fullName, lineNode, receiverNode
 	case "member_binding_expression":
 		name, lineNode = csharpMemberLeafName(functionNode.ChildByFieldName("name"), source)
-		if parent := node.Parent(); parent != nil && parent.Kind() == "conditional_access_expression" {
-			receiverNode = parent.ChildByFieldName("condition")
+		if owner := csharpOwningConditionalAccess(functionNode); owner != nil {
+			receiverNode = owner.ChildByFieldName("condition")
 		}
 		fullName = csharpQualifiedCallName(receiverNode, name, source)
 		return name, fullName, lineNode, receiverNode
