@@ -1,0 +1,292 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2025-2026 eshu-hq
+
+package yaml
+
+import (
+	"regexp"
+	"sort"
+	"strings"
+)
+
+// Crossplane Compositions declare their composed resources in one of two
+// shapes. The legacy Patch-and-Transform shape lists them under
+// spec.resources[]. The Pipeline shape (spec.mode: Pipeline) lists function
+// steps under spec.pipeline[], and each function declares the composed
+// resource names in its own input. This file extracts those names statically.
+//
+// Extraction is deliberately fail-closed: only names that appear literally in
+// the manifest are reported. A function whose source is an external reference
+// (an OCI image, a Git URL, an HTTP URL) is not fetched or guessed at, and a
+// name built from a template or interpolation expression is skipped because it
+// has no static value.
+
+const (
+	kclResourceNameKey  = "krm.kcl.dev/composition-resource-name"
+	goTemplatingNameKey = "gotemplating.fn.crossplane.io/composition-resource-name"
+)
+
+// templatedValuePlaceholder is the stand-in templating.go writes for a mapping
+// value that is a bare template expression.
+const templatedValuePlaceholder = "__ESHU_JINJA_EXPR__"
+
+var (
+	// kclResourceNamePattern matches a KCL dictionary entry or subscript
+	// assignment for the resource-name annotation, with either quote style on
+	// the key and the value: "key": "name", "key" = "name", ["key"] = "name".
+	kclResourceNamePattern = regexp.MustCompile(
+		`["']` + regexp.QuoteMeta(kclResourceNameKey) + `["']\s*\]?\s*[:=]\s*(?:"([^"\\\n]*)"|'([^'\\\n]*)')`,
+	)
+	// goTemplatingNamePattern matches a whole YAML line that sets the
+	// resource-name annotation, with an optionally quoted key. Anchoring to the
+	// line start keeps template comments such as {{/* ... */}} and YAML
+	// comments from matching.
+	goTemplatingNamePattern = regexp.MustCompile(
+		`^\s*(?:-\s+)?["']?` + regexp.QuoteMeta(goTemplatingNameKey) + `["']?\s*:\s*(.*)$`,
+	)
+)
+
+// collectCrossplaneCompositionResources returns the sorted composed-resource
+// names and the sorted, deduplicated pipeline function names of a Composition
+// spec.
+//
+// A legacy Composition (no spec.pipeline) keeps the original behavior exactly:
+// the spec.resources[] names, sorted, with no deduplication. Once
+// spec.pipeline is present, names from every source are deduplicated so a
+// resource declared by two steps counts once.
+func collectCrossplaneCompositionResources(spec map[string]any) ([]string, []string) {
+	names := legacyCompositionResourceNames(spec)
+	steps, _ := spec["pipeline"].([]any)
+	if len(steps) == 0 {
+		sort.Strings(names)
+		return names, nil
+	}
+
+	functions := make([]string, 0, len(steps))
+	for _, item := range steps {
+		step, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		functionName := pipelineStepFunctionName(step)
+		if functionName != "" {
+			functions = append(functions, functionName)
+		}
+		names = append(names, pipelineStepResourceNames(step, functionName)...)
+	}
+	names = dedupeNonEmptyStrings(names)
+	sort.Strings(names)
+	functions = dedupeNonEmptyStrings(functions)
+	sort.Strings(functions)
+	return names, functions
+}
+
+func legacyCompositionResourceNames(spec map[string]any) []string {
+	names := make([]string, 0)
+	resources, _ := spec["resources"].([]any)
+	for _, item := range resources {
+		resource, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		if name := cleanYAMLString(resource["name"]); name != "" {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+func pipelineStepFunctionName(step map[string]any) string {
+	functionRef, _ := step["functionRef"].(map[string]any)
+	return cleanYAMLString(functionRef["name"])
+}
+
+// pipelineStepResourceNames extracts the statically declared composed-resource
+// names from one pipeline step. A step may match more than one extractor; the
+// results are merged by the caller.
+func pipelineStepResourceNames(step map[string]any, functionName string) []string {
+	input, _ := step["input"].(map[string]any)
+	if len(input) == 0 {
+		return nil
+	}
+	inputKind := cleanYAMLString(input["kind"])
+	lowerFunction := strings.ToLower(functionName)
+
+	names := patchAndTransformInputNames(input)
+	if strings.Contains(lowerFunction, "kcl") || inputKind == "KCLInput" {
+		spec, _ := input["spec"].(map[string]any)
+		if source, ok := spec["source"].(string); ok {
+			names = append(names, kclSourceResourceNames(source)...)
+		}
+	}
+	if strings.Contains(lowerFunction, "go-templating") || inputKind == "GoTemplate" {
+		inline, _ := input["inline"].(map[string]any)
+		if template, ok := inline["template"].(string); ok {
+			names = append(names, goTemplateResourceNames(template)...)
+		}
+	}
+	return names
+}
+
+// patchAndTransformInputNames reads input.resources[].name, the shape
+// function-patch-and-transform uses for its Resources input.
+func patchAndTransformInputNames(input map[string]any) []string {
+	resources, _ := input["resources"].([]any)
+	names := make([]string, 0, len(resources))
+	for _, item := range resources {
+		resource, ok := item.(map[string]any)
+		if !ok {
+			continue
+		}
+		if name := cleanYAMLString(resource["name"]); name != "" {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+// kclSourceResourceNames returns the resource names declared inline in a
+// function-kcl source. External references are never resolved, so they yield
+// no names.
+func kclSourceResourceNames(source string) []string {
+	trimmed := strings.TrimSpace(source)
+	if trimmed == "" || isExternalKCLSource(trimmed) {
+		return nil
+	}
+	code := stripKCLCommentsAndDocstrings(trimmed)
+	matches := kclResourceNamePattern.FindAllStringSubmatch(code, -1)
+	names := make([]string, 0, len(matches))
+	for _, match := range matches {
+		name := strings.TrimSpace(match[1] + match[2])
+		if !isStaticResourceName(name, "${") {
+			continue
+		}
+		names = append(names, name)
+	}
+	return names
+}
+
+// isExternalKCLSource reports whether a function-kcl source is a reference to
+// remote KCL (an OCI artifact, Git repository, or HTTP URL) rather than
+// inline code.
+func isExternalKCLSource(source string) bool {
+	for _, prefix := range []string{"oci://", "http://", "https://", "git::", "git@", "ssh://"} {
+		if strings.HasPrefix(source, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// stripKCLCommentsAndDocstrings removes "#" line comments and the bodies of
+// triple-quoted strings from KCL source so annotation text inside them is
+// never read as code. "#" inside an ordinary quoted string is kept.
+func stripKCLCommentsAndDocstrings(source string) string {
+	var out strings.Builder
+	out.Grow(len(source))
+	for i := 0; i < len(source); {
+		c := source[i]
+		switch c {
+		case '#':
+			for i < len(source) && source[i] != '\n' {
+				i++
+			}
+		case '"', '\'':
+			if strings.HasPrefix(source[i:], strings.Repeat(string(c), 3)) {
+				i = skipKCLTripleQuoted(source, i, c)
+				out.WriteByte(' ')
+				continue
+			}
+			end := endOfKCLQuoted(source, i, c)
+			out.WriteString(source[i:end])
+			i = end
+		default:
+			out.WriteByte(c)
+			i++
+		}
+	}
+	return out.String()
+}
+
+// endOfKCLQuoted returns the index just past the single-line string that
+// starts at start. An unterminated string ends at the line break.
+func endOfKCLQuoted(source string, start int, quote byte) int {
+	for i := start + 1; i < len(source); i++ {
+		switch source[i] {
+		case '\\':
+			i++
+		case quote:
+			return i + 1
+		case '\n':
+			return i
+		}
+	}
+	return len(source)
+}
+
+// skipKCLTripleQuoted returns the index just past the triple-quoted string
+// that starts at start.
+func skipKCLTripleQuoted(source string, start int, quote byte) int {
+	closing := strings.Repeat(string(quote), 3)
+	for i := start + 3; i < len(source); i++ {
+		if source[i] == '\\' {
+			i++
+			continue
+		}
+		if strings.HasPrefix(source[i:], closing) {
+			return i + 3
+		}
+	}
+	return len(source)
+}
+
+// goTemplateResourceNames returns the resource names a function-go-templating
+// inline template declares through the composition-resource-name annotation.
+// Names that are template expressions are skipped because they have no static
+// value.
+func goTemplateResourceNames(template string) []string {
+	names := make([]string, 0)
+	for _, line := range strings.Split(template, "\n") {
+		match := goTemplatingNamePattern.FindStringSubmatch(line)
+		if match == nil {
+			continue
+		}
+		name := yamlScalarValue(match[1])
+		if !isStaticResourceName(name, "{{") {
+			continue
+		}
+		names = append(names, name)
+	}
+	return names
+}
+
+// isStaticResourceName reports whether name is a literal resource name rather
+// than empty or built from the language's interpolation marker. The document
+// reader replaces a templated mapping value that starts with "{{" by a
+// placeholder before decoding (see templating.go), so the placeholder marks an
+// expression too.
+func isStaticResourceName(name string, interpolation string) bool {
+	return name != "" &&
+		!strings.Contains(name, interpolation) &&
+		!strings.Contains(name, templatedValuePlaceholder)
+}
+
+// yamlScalarValue returns the plain or quoted scalar at the start of text,
+// dropping any trailing YAML comment. An unterminated quote yields "".
+func yamlScalarValue(text string) string {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return ""
+	}
+	if quote := text[0]; quote == '"' || quote == '\'' {
+		end := strings.IndexByte(text[1:], quote)
+		if end < 0 {
+			return ""
+		}
+		return strings.TrimSpace(text[1 : 1+end])
+	}
+	if idx := strings.Index(text, " #"); idx >= 0 {
+		text = text[:idx]
+	}
+	return strings.TrimSpace(text)
+}
