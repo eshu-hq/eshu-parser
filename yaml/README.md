@@ -185,6 +185,22 @@ folding, and falls back to the Helm values filename. The two can therefore
 differ for one file: `environments/staging/values.yaml` yields `stage` on the
 `helm_values` row and `staging` on its `image_overrides` rows.
 
+`crossplane_compositions` rows report `resource_count` and `resource_names`
+for both Composition shapes (`crossplane_pipeline.go`). The legacy
+`spec.resources[]` shape reads each `name`. A `spec.mode: Pipeline`
+composition reads `spec.pipeline[]` instead: `input.resources[]` names
+(`function-patch-and-transform`), inline `function-kcl` `krm.kcl.dev/composition-resource-name`
+values (KCL `#` comments and triple-quoted strings are ignored), and
+`function-go-templating` inline-template
+`gotemplating.fn.crossplane.io/composition-resource-name` annotations. The
+extraction is static and fail-closed: an external KCL source (`oci://`, `git::`,
+`http(s)://`) is never fetched, and names built from `${...}` or `{{...}}`
+expressions are skipped, so a pipeline with no literal names reports
+`resource_count: 0`. Names are deduplicated across steps. Rows also carry
+`composition_mode` (when `spec.mode` is set) and `pipeline_functions` (sorted,
+deduplicated `functionRef.name` values, only when `spec.pipeline` is
+non-empty); a legacy composition keeps its original row shape.
+
 ## Exported surface
 
 The godoc contract is in doc.go. Current exports are Parse, Options,
