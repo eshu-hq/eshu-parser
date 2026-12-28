@@ -4,6 +4,7 @@
 package sql
 
 import (
+	"bytes"
 	"strings"
 	"unicode"
 
@@ -127,35 +128,43 @@ func expandDottedIdentifier(source []byte, start, end int, baseParts []string) (
 	if start < 0 || end < start || end > len(source) {
 		return strings.Join(baseParts, "."), start
 	}
-	src := string(source)
 
-	// BigQuery single-backtick qualified names (e.g. `proj-1.dataset_1.table`)
-	// parse with the trailing backtick immediately after ref and the leading
-	// `proj-1. segment in a preceding ERROR node.
-	if end < len(src) && src[end] == '`' && (start == end || src[start] != '`') {
-		if name, openPos, ok := expandEnclosingBacktickName(src, start, end); ok {
-			return name, openPos
+	spanStart, spanEnd := start, end
+	backtickExpanded := false
+
+	// BigQuery single-backtick qualified names (e.g. `proj-1.dataset_1.my-table`)
+	// and hyphenated per-segment backtick names (`proj-1`.`my-ds`.`my-table`)
+	// split across ERROR nodes when tree-sitter sees backticks or hyphens.
+	if start > 0 && end < len(source) &&
+		(start == end || (source[start] != '`' && source[end-1] != '`')) &&
+		isBacktickAdjacentByte(source[start-1]) && isBacktickAdjacentByte(source[end]) {
+		if name, openPos, closePos, ok := expandEnclosingBacktickName(source, start, end); ok {
+			baseParts = strings.Split(name, ".")
+			spanStart = openPos
+			spanEnd = closePos + 1
+			backtickExpanded = true
 		}
 	}
 
 	// Bracket-quoted identifiers ([MyDB].[dbo].[Orders]) split the outer `[`
 	// and `]` into adjacent ERROR nodes around object_reference / identifier.
-	spanStart, spanEnd := start, end
-	if spanStart > 0 && src[spanStart-1] == '[' {
-		spanStart--
-	}
-	if spanEnd < len(src) && src[spanEnd] == ']' {
-		spanEnd++
+	if !backtickExpanded {
+		if spanStart > 0 && source[spanStart-1] == '[' {
+			spanStart--
+		}
+		if spanEnd < len(source) && source[spanEnd] == ']' {
+			spanEnd++
+		}
 	}
 
 	var prefixRev []string
 	for {
-		pos := skipSQLSpaceAndCommentsBackward(src, spanStart)
-		if pos <= 0 || src[pos-1] != '.' {
+		pos := skipSQLSpaceAndCommentsBackward(source, spanStart)
+		if pos <= 0 || source[pos-1] != '.' {
 			break
 		}
-		segEnd := skipSQLSpaceAndCommentsBackward(src, pos-1)
-		part, segStart, ok := scanSQLIdentifierBackward(src, segEnd)
+		segEnd := skipSQLSpaceAndCommentsBackward(source, pos-1)
+		part, segStart, ok := scanSQLIdentifierBackward(source, segEnd)
 		if !ok {
 			break
 		}
@@ -169,12 +178,12 @@ func expandDottedIdentifier(source []byte, start, end int, baseParts []string) (
 
 	var suffix []string
 	for {
-		pos := skipDropTargetSpaceAndComments(src, spanEnd)
-		if pos >= len(src) || src[pos] != '.' {
+		pos := skipDropTargetSpaceAndComments(source, spanEnd)
+		if pos >= len(source) || source[pos] != '.' {
 			break
 		}
-		segStart := skipDropTargetSpaceAndComments(src, pos+1)
-		part, segEnd, ok := scanDropTargetIdentifier(src, segStart)
+		segStart := skipDropTargetSpaceAndComments(source, pos+1)
+		part, segEnd, ok := scanDropTargetIdentifier(source, segStart)
 		if !ok {
 			break
 		}
@@ -199,11 +208,23 @@ func expandDottedIdentifier(source []byte, start, end int, baseParts []string) (
 	return strings.Join(combined, "."), spanStart
 }
 
-// expandEnclosingBacktickName recovers a single-backtick qualified identifier
-// such as `proj-1.dataset_1.my_view` when tree-sitter parsed only the trailing
-// segments inside the backticks and left the opening backtick and prefix in a
-// preceding ERROR node.
-func expandEnclosingBacktickName(src string, start, end int) (string, int, bool) {
+func isBacktickAdjacentByte(ch byte) bool {
+	return ch == '`' || ch == '.' || ch == '-'
+}
+
+func isBacktickIdentifierByte(ch byte) bool {
+	return ch == '.' || ch == '-' || ch == ':' || ch == '_' || ch == '$' ||
+		ch >= 0x80 ||
+		(ch >= 'a' && ch <= 'z') ||
+		(ch >= 'A' && ch <= 'Z') ||
+		(ch >= '0' && ch <= '9')
+}
+
+// expandEnclosingBacktickName recovers a backtick-quoted identifier such as
+// `proj-1.dataset_1.my-table` or `my-ds` when tree-sitter parsed only an
+// inner segment and left the surrounding backticks and hyphenated/dotted
+// parts in adjacent ERROR nodes.
+func expandEnclosingBacktickName[S ~string | ~[]byte](src S, start, end int) (string, int, int, bool) {
 	openPos := -1
 	for pos := start - 1; pos >= 0; pos-- {
 		ch := src[pos]
@@ -211,28 +232,54 @@ func expandEnclosingBacktickName(src string, start, end int) (string, int, bool)
 			openPos = pos
 			break
 		}
-		if ch == '\n' || ch == '\r' || ch == ';' || ch == ',' || ch == '(' || ch == ')' || ch == '"' || ch == '\'' || ch == ' ' || ch == '\t' {
-			return "", 0, false
+		if !isBacktickIdentifierByte(ch) {
+			return "", 0, 0, false
 		}
 	}
 	if openPos < 0 {
-		return "", 0, false
+		return "", 0, 0, false
 	}
-	if openPos+1 < start && src[start-1] != '.' {
-		return "", 0, false
+	if openPos+1 < start && src[start-1] != '.' && src[start-1] != '-' {
+		return "", 0, 0, false
 	}
-	name := normalizeSQLName(src[openPos+1 : end])
+	closePos := -1
+	for pos := end; pos < len(src); pos++ {
+		ch := src[pos]
+		if ch == '`' {
+			closePos = pos
+			break
+		}
+		if !isBacktickIdentifierByte(ch) {
+			return "", 0, 0, false
+		}
+	}
+	if closePos <= openPos+1 {
+		return "", 0, 0, false
+	}
+	if closePos > end && src[end] != '.' && src[end] != '-' {
+		return "", 0, 0, false
+	}
+	if src[openPos+1] == '.' || src[openPos+1] == '-' || src[closePos-1] == '.' || src[closePos-1] == '-' {
+		return "", 0, 0, false
+	}
+	if openPos > 0 && isDropTargetIdentifierPart(src[openPos-1]) {
+		return "", 0, 0, false
+	}
+	if closePos+1 < len(src) && isDropTargetIdentifierPart(src[closePos+1]) {
+		return "", 0, 0, false
+	}
+	name := normalizeSQLName(string(src[openPos+1 : closePos]))
 	if name == "" {
-		return "", 0, false
+		return "", 0, 0, false
 	}
-	return name, openPos, true
+	return name, openPos, closePos, true
 }
 
 // scanSQLIdentifierBackward scans one SQL identifier ending at end (exclusive)
 // and returns the raw token, its start offset, and whether a valid identifier
 // was matched. Supports unquoted, double-quoted, backtick-quoted, and
 // bracket-quoted identifiers.
-func scanSQLIdentifierBackward(source string, end int) (string, int, bool) {
+func scanSQLIdentifierBackward[S ~string | ~[]byte](source S, end int) (string, int, bool) {
 	if end <= 0 || end > len(source) {
 		return "", 0, false
 	}
@@ -247,17 +294,20 @@ func scanSQLIdentifierBackward(source string, end int) (string, int, bool) {
 				pos--
 				continue
 			}
-			return source[pos:end], pos, true
+			return string(source[pos:end]), pos, true
 		}
 		return "", 0, false
 	case ']':
 		for pos := end - 2; pos >= 0; pos-- {
-			if source[pos] == ']' && pos > 0 && source[pos-1] == ']' {
-				pos--
-				continue
+			if source[pos] == ']' {
+				if pos > 0 && source[pos-1] == ']' {
+					pos--
+					continue
+				}
+				return "", 0, false
 			}
 			if source[pos] == '[' {
-				return source[pos:end], pos, true
+				return string(source[pos:end]), pos, true
 			}
 		}
 		return "", 0, false
@@ -272,12 +322,12 @@ func scanSQLIdentifierBackward(source string, end int) (string, int, bool) {
 	if !isDropTargetIdentifierStart(source[pos]) {
 		return "", 0, false
 	}
-	return source[pos:end], pos, true
+	return string(source[pos:end]), pos, true
 }
 
 // skipSQLSpaceAndCommentsBackward skips whitespace, block comments, and
 // trailing line comments immediately preceding index.
-func skipSQLSpaceAndCommentsBackward(source string, index int) int {
+func skipSQLSpaceAndCommentsBackward(source []byte, index int) int {
 	for index > 0 {
 		sawNewline := false
 	wsLoop:
@@ -298,8 +348,8 @@ func skipSQLSpaceAndCommentsBackward(source string, index int) int {
 				continue
 			}
 		}
-		if index >= 2 && source[index-2:index] == "*/" {
-			open := strings.LastIndex(source[:index-2], "/*")
+		if index >= 2 && source[index-2] == '*' && source[index-1] == '/' {
+			open := bytes.LastIndex(source[:index-2], []byte("/*"))
 			if open >= 0 {
 				index = open
 				continue
@@ -313,7 +363,7 @@ func skipSQLSpaceAndCommentsBackward(source string, index int) int {
 // stripTrailingLineComment returns the start offset of a `--` line comment
 // ending at index on the current line, or index when no unquoted `--` comment
 // exists on that line.
-func stripTrailingLineComment(source string, index int) int {
+func stripTrailingLineComment(source []byte, index int) int {
 	lineStart := index
 	for lineStart > 0 && source[lineStart-1] != '\n' && source[lineStart-1] != '\r' {
 		lineStart--
@@ -324,18 +374,18 @@ func stripTrailingLineComment(source string, index int) int {
 		case source[pos] == '\'' || source[pos] == '"' || source[pos] == '`':
 			pos += skipQuoted(source[pos:index], source[pos])
 		case source[pos] == '[':
-			closePos := strings.IndexByte(source[pos+1:index], ']')
+			closePos := bytes.IndexByte(source[pos+1:index], ']')
 			if closePos < 0 {
 				return index
 			}
 			pos += closePos + 2
-		case strings.HasPrefix(source[pos:index], "/*"):
-			end := strings.Index(source[pos+2:index], "*/")
+		case pos+1 < index && source[pos] == '/' && source[pos+1] == '*':
+			end := bytes.Index(source[pos+2:index], []byte("*/"))
 			if end < 0 {
 				return index
 			}
 			pos += end + 4
-		case strings.HasPrefix(source[pos:index], "--"):
+		case pos+1 < index && source[pos] == '-' && source[pos+1] == '-':
 			return pos
 		default:
 			pos++

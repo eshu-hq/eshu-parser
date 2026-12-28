@@ -393,6 +393,7 @@ func TestScanSQLIdentifierBackwardHandlesQuotesAndRejectsNonIdentifiers(t *testi
 		{name: "double-quoted escaped", src: `FROM "my""db"`, wantPart: `"my""db"`, wantStart: 5, wantOK: true},
 		{name: "backtick-quoted hyphen", src: "FROM `proj-1`", wantPart: "`proj-1`", wantStart: 5, wantOK: true},
 		{name: "bracket-quoted escaped", src: "FROM [my]]db]", wantPart: "[my]]db]", wantStart: 5, wantOK: true},
+		{name: "reject unescaped closing bracket inside brackets", src: "SELECT [a] + foo]", wantOK: false},
 		{name: "reject numeric literal", src: "SELECT 123", wantOK: false},
 		{name: "reject punctuation", src: "SELECT *", wantOK: false},
 		{name: "reject empty", src: "", wantOK: false},

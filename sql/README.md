@@ -46,8 +46,8 @@ parent directories before delegating to `parsertest.WriteFile` for the nested
 `prisma/migrations/` and `migrations/` fixtures). The SQL-only
 `assertSQLRelationship` and `assertSQLRelationshipMissing` assertions live in
 `engine_sql_test.go` because no other language asserts on the
-`sql_relationships` bucket. The 8 `package sql` test files stay white-box and
-must not import the parent.
+`sql_relationships` bucket. The in-package `package sql` test files stay
+white-box and must not import the parent.
 
 Run the engine tests from the `go/` module root with
 `go test ./internal/parser/sql -count=1`; pin a subset with
@@ -91,16 +91,41 @@ never extract SQL symbols.
 
 The grammar is dialect-agnostic at the DDL surface this package extracts.
 Dialect handling is concentrated in name normalization (`normalizeSQLName`
-strips PostgreSQL/ANSI `"quotes"`, MySQL `` `backticks` ``, and MSSQL
-`[brackets]`) and in one bounded source rewrite:
+strips PostgreSQL/ANSI `"quotes"`, MySQL/BigQuery `` `backticks` ``, and MSSQL
+`[brackets]`), 3-part identifier expansion (`expandDottedIdentifier`),
+same-length header blanking (`blankCreateOrReplaceTable` and
+`blankAlterTableCatalogPrefix`), and one bounded source rewrite
+(`rewriteProcedureSegment`):
 
+- **3-part `DB.SCHEMA.OBJECT` identifiers**: `go-sitter-forest/sql`'s
+  `object_reference` rule parses at most 2 dotted segments.
+  `expandDottedIdentifier` (`ast.go`) expands parsed `object_reference` and
+  index `identifier` spans backward and forward across contiguous dot-separated
+  SQL identifier segments directly on `[]byte` (supporting unquoted,
+  double-quoted, per-segment and BigQuery single-backtick `` `proj.ds.tbl` ``,
+  and MSSQL `[DB].[dbo].[Table]` forms) while stopping at non-dot boundaries
+  and skipping `_qualified_field` column references.
+- **Same-length header blanking**: before parsing non-procedure segments,
+  `blankCreateOrReplaceTable` replaces `OR REPLACE` in `CREATE OR REPLACE
+  [modifier...] TABLE` headers and `blankAlterTableCatalogPrefix` replaces the
+  leading catalog prefix (`DB.`) of 3+-part `ALTER TABLE [IF EXISTS] [ONLY]
+  DB.SCHEMA.TABLE` headers with same-length spaces (preserving line breaks).
+  Because byte offsets and line numbers stay identical, AST extraction reads
+  from the unblanked source buffer and recovers full 3-part names and original
+  `IndexSource` text verbatim.
 - **PostgreSQL / ANSI**: parsed directly. Dollar-quoted routine bodies
   (`$$...$$`, `$tag$...$tag$`) are recognized by the segmenter and the routine
   body walker.
+- **Snowflake / BigQuery**: 3-part `DB.SCHEMA.OBJECT` names, `CREATE OR REPLACE
+  [TRANSIENT|TEMP|...] TABLE`, `CREATE OR REPLACE MATERIALIZED VIEW`, and
+  BigQuery single-backtick or per-segment backtick names (including hyphenated
+  project/dataset/table names) are preserved through header blanking and
+  contiguous identifier expansion.
 - **MySQL**: backtick identifiers are normalized; standard DDL parses directly.
-- **MSSQL (T-SQL)**: bracket identifiers are normalized. `CREATE PROCEDURE`,
-  which the grammar does not parse, is rewritten to `CREATE FUNCTION ... RETURNS
-  void` by a bounded keyword/clause transform (`rewriteProcedureSegment`) before
+- **MSSQL (T-SQL)**: bracket identifiers (`[DB].[dbo].[Table]`) are normalized
+  and expanded across dot-separated segments. `CREATE PROCEDURE`, which the
+  grammar does not parse, is rewritten to `CREATE FUNCTION ... RETURNS void` by
+  a bounded keyword/clause transform (`rewriteProcedureSegment`) before
   parsing; the routine name, arguments, body, and `LANGUAGE` clause are
   preserved verbatim for AST extraction and the routine is flagged as a
   procedure.

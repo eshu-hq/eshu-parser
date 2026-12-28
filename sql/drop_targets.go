@@ -123,7 +123,7 @@ func scanDropTargetName(source string, index int) (string, int, int, bool) {
 
 // scanDropTargetIdentifier reads one unquoted, double-quoted, backtick-quoted,
 // or bracket-quoted SQL identifier.
-func scanDropTargetIdentifier(source string, index int) (string, int, bool) {
+func scanDropTargetIdentifier[S ~string | ~[]byte](source S, index int) (string, int, bool) {
 	if index >= len(source) {
 		return "", 0, false
 	}
@@ -140,7 +140,7 @@ func scanDropTargetIdentifier(source string, index int) (string, int, bool) {
 				next++
 				continue
 			}
-			return source[index : next+1], next + 1, true
+			return string(source[index : next+1]), next + 1, true
 		}
 		return "", 0, false
 	}
@@ -151,7 +151,7 @@ func scanDropTargetIdentifier(source string, index int) (string, int, bool) {
 	for next < len(source) && isDropTargetIdentifierPart(source[next]) {
 		next++
 	}
-	return source[index:next], next, true
+	return string(source[index:next]), next, true
 }
 
 func isDropTargetIdentifierStart(value byte) bool {
@@ -169,12 +169,12 @@ func hasDropTargetKeyword(source, keyword string) bool {
 	return len(source) == len(keyword) || !isDropTargetIdentifierPart(source[len(keyword)])
 }
 
-func skipDropTargetSpaceAndComments(source string, index int) int {
+func skipDropTargetSpaceAndComments[S ~string | ~[]byte](source S, index int) int {
 	for index < len(source) {
 		switch {
 		case source[index] == ' ' || source[index] == '\t' || source[index] == '\n' || source[index] == '\r':
 			index++
-		case strings.HasPrefix(source[index:], "--"):
+		case index+1 < len(source) && source[index] == '-' && source[index+1] == '-':
 			// A bare '\r' ends the line comment exactly as '\n' does; the
 			// whitespace case above then consumes it. Stopping only on '\n'
 			// swallowed the rest of a classic-Mac tail, losing every DROP
@@ -182,12 +182,15 @@ func skipDropTargetSpaceAndComments(source string, index int) int {
 			for index < len(source) && source[index] != '\n' && source[index] != '\r' {
 				index++
 			}
-		case strings.HasPrefix(source[index:], "/*"):
-			end := strings.Index(source[index+2:], "*/")
-			if end < 0 {
+		case index+1 < len(source) && source[index] == '/' && source[index+1] == '*':
+			end := index + 2
+			for end+1 < len(source) && (source[end] != '*' || source[end+1] != '/') {
+				end++
+			}
+			if end+1 >= len(source) {
 				return index
 			}
-			index += end + 4
+			index = end + 2
 		default:
 			return index
 		}

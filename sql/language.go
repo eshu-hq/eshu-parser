@@ -340,7 +340,10 @@ func blankAlterTableCatalogPrefix(text string) string {
 		}
 	}
 	if afterOnly, matched := matchSQLKeywordAt(text, cursor, "ONLY"); matched {
-		cursor = skipDropTargetSpaceAndComments(text, afterOnly)
+		nextCursor := skipDropTargetSpaceAndComments(text, afterOnly)
+		if nextCursor < len(text) && text[nextCursor] != '.' {
+			cursor = nextCursor
+		}
 	}
 
 	firstStart := cursor

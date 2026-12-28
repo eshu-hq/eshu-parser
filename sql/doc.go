@@ -9,10 +9,18 @@
 // triggers, indexes, relationships, and migration metadata. All symbol
 // extraction walks a tree-sitter SQL abstract syntax tree; the package holds no
 // SQL DDL regular expressions. The source is segmented into statement-sized
-// fragments so a single malformed statement cannot lose its neighbours, and
-// CREATE PROCEDURE is recovered by a bounded rewrite to CREATE FUNCTION before
-// parsing. The package keeps detection deterministic by sorting emitted buckets
-// and by deduplicating entity and relationship keys before returning.
+// fragments so a single malformed statement cannot lose its neighbours. Before
+// parsing, CREATE PROCEDURE is recovered by a bounded rewrite to CREATE
+// FUNCTION, and non-procedure headers that the grammar cannot parse cleanly
+// (CREATE OR REPLACE [modifier...] TABLE and the catalog prefix of 3+-part
+// ALTER TABLE statements) receive same-length space blanking that preserves
+// byte offsets and line breaks so AST extraction reads the unblanked source
+// verbatim. Because go-sitter-forest/sql's object_reference rule parses at most
+// 2 dotted parts, 3-part DB.SCHEMA.OBJECT identifiers (unquoted, double-quoted,
+// backtick-quoted including BigQuery single-backtick names, and bracket-quoted)
+// are expanded across contiguous dot-separated segments in source. The package
+// keeps detection deterministic by sorting emitted buckets and by deduplicating
+// entity and relationship keys before returning.
 // Constraint clauses are scanned for bounded table references without being
 // reported as column definitions.
 // Foreign-key targets and routine read/write targets are also stamped into
