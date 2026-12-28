@@ -220,7 +220,7 @@ func pythonDRFActionsByClass(root *tree_sitter.Node, source []byte) map[string][
 		if node.Kind() != "function_definition" {
 			return
 		}
-		className := pythonEnclosingClassName(node, source)
+		className := pythonDirectEnclosingClassName(node, source)
 		methodName := strings.TrimSpace(nodeText(node.ChildByFieldName("name"), source))
 		if className == "" || methodName == "" {
 			return

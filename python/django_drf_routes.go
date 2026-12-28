@@ -165,7 +165,7 @@ func pythonMethodsByClass(
 		if node.Kind() != "function_definition" {
 			return
 		}
-		className := pythonEnclosingClassName(node, source)
+		className := pythonDirectEnclosingClassName(node, source)
 		methodName := strings.TrimSpace(nodeText(node.ChildByFieldName("name"), source))
 		if className == "" || methodName == "" {
 			return
@@ -368,7 +368,7 @@ func pythonMethodsByClassGathered(
 ) map[string][]string {
 	byClass := make(map[string][]string)
 	for _, node := range gathered {
-		className := pythonEnclosingClassName(node, source)
+		className := pythonDirectEnclosingClassName(node, source)
 		methodName := nodeText(node.ChildByFieldName("name"), source)
 		if className == "" || methodName == "" {
 			continue

@@ -4,8 +4,10 @@
 package python
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/eshu-hq/eshu-parser/shared"
@@ -73,23 +75,21 @@ def status():
 	// The parse calls shared.WalkNamed for:
 	//   - embeddedShellCommandPayloads (1 tree walk: walkNamed)
 	//   - buildPythonPrimaryIndexes (1 tree walk: walkNamed)
+	//   - pythonPublicAPIRootKinds base-root pass (1 tree walk: walkNamed)
 	//   - the main declaration walk (1 tree walk: walkNamed)
-	//   - pythonPublicAPIRootKinds (inside, calls walkNamed for module-level __all__)
-	//     but its primary walk is shared with buildPythonPrimaryIndexes (already counted).
-	//     The public-API __all__ walk is scoped per file.
 	//   - gatherPythonFrameworkNodes (1 tree walk: walkNamed)
 	//   - emitValueFlowBuckets may or may not call walkNamed depending on options
 	//
-	// Without EmitDataflow, the count is the main walk + primary-index walk +
-	// gather walk + embedded-shell walk. Additional walks may come from
-	// bounded subtree scans inside firstNamedDescendant and similar helpers.
+	// Call receiver inference uses the lazy per-file pythonCallInferenceIndex
+	// (single-cursor scoped scans cached per scope/class) so decorator and
+	// member calls add zero shared.WalkNamed rescans.
 	//
 	// The critical invariant: this count does NOT include the ~20 per-framework
-	// walks the old code added. If it ever goes up, a full-tree walk was
-	// reintroduced.
-	const wantWalkNamedCalls = 8
+	// walks the old code added or per-call scope rescans. If it ever goes up, a
+	// full-tree or per-call walk was reintroduced.
+	const wantWalkNamedCalls = 5
 	if walkNamedCalls != wantWalkNamedCalls {
-		t.Fatalf("shared.WalkNamed call count = %d, want %d (main walk + primary-index walk + gather walk + embedded-shell walk + bounded subtree scans; per-framework re-walks eliminated by gather-then-resolve #4922)", walkNamedCalls, wantWalkNamedCalls)
+		t.Fatalf("shared.WalkNamed call count = %d, want %d (main walk + primary-index walk + public-API walk + gather walk + embedded-shell walk; per-framework and per-call re-walks eliminated)", walkNamedCalls, wantWalkNamedCalls)
 	}
 }
 
@@ -192,4 +192,85 @@ urlpatterns = [path("admin/", admin_view)]
 		}
 		t.Logf("positive case PASS: from django.urls import path produces route_entries: %v", entries)
 	})
+}
+
+// TestPythonLargeClassSelfAttrInferenceBoundedWalks guards against O(N^2) class
+// and scope rescans when a large class contains many methods and unresolved
+// `self.<attr>.<method>()` or local receiver calls.
+//
+// Not parallel: SetWalkNamedHookForTest installs a process-global hook.
+func TestPythonLargeClassSelfAttrInferenceBoundedWalks(t *testing.T) {
+	buildSource := func(callsPerMethod int) string {
+		var b strings.Builder
+		b.WriteString("class BigService:\n")
+		b.WriteString("    def __init__(self):\n")
+		b.WriteString("        self.cache = Cache()\n")
+		for i := range 50 {
+			fmt.Fprintf(&b, "    def method_%d(self):\n", i)
+			b.WriteString("        local = Worker()\n")
+			for j := range callsPerMethod {
+				fmt.Fprintf(&b, "        local.run(%d)\n", j)
+				fmt.Fprintf(&b, "        self.cache.get(%d)\n", j)
+				fmt.Fprintf(&b, "        self.unknown.ping(%d)\n", j)
+			}
+		}
+		return b.String()
+	}
+
+	parseAndCount := func(name, src string) (map[string]any, int) {
+		t.Helper()
+		dir := t.TempDir()
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+			t.Fatalf("WriteFile() error = %v", err)
+		}
+		parser := tree_sitter.NewParser()
+		if err := parser.SetLanguage(tree_sitter.NewLanguage(tree_sitter_python.Language())); err != nil {
+			t.Fatalf("SetLanguage(python) error = %v", err)
+		}
+		var walkNamedCalls int
+		restore := shared.SetWalkNamedHookForTest(func() { walkNamedCalls++ })
+		defer restore()
+
+		payload, err := Parse(dir, path, false, shared.Options{}, parser)
+		if err != nil {
+			t.Fatalf("Parse() error = %v", err)
+		}
+		return payload, walkNamedCalls
+	}
+
+	_, walksOneCall := parseAndCount("big_service_1.py", buildSource(1))
+	payload, walksFiveCalls := parseAndCount("big_service_5.py", buildSource(5))
+
+	// Adding 4x more member calls per method must add zero shared.WalkNamed calls.
+	if walksFiveCalls != walksOneCall {
+		t.Fatalf("shared.WalkNamed grew with call count: 1 call/method=%d, 5 calls/method=%d", walksOneCall, walksFiveCalls)
+	}
+
+	calls, ok := payload["function_calls"].([]map[string]any)
+	if !ok {
+		t.Fatalf("function_calls = %T, want []map[string]any", payload["function_calls"])
+	}
+	var cacheHits, workerHits, unknownCalls int
+	for _, call := range calls {
+		switch call["full_name"] {
+		case "self.cache.get":
+			if call["inferred_obj_type"] == "Cache" {
+				cacheHits++
+			}
+		case "local.run":
+			if call["inferred_obj_type"] == "Worker" {
+				workerHits++
+			}
+		case "self.unknown.ping":
+			if _, exists := call["inferred_obj_type"]; exists {
+				t.Fatalf("self.unknown.ping unexpectedly inferred %#v", call["inferred_obj_type"])
+			}
+			unknownCalls++
+		}
+	}
+	const wantEach = 50 * 5
+	if cacheHits != wantEach || workerHits != wantEach || unknownCalls != wantEach {
+		t.Fatalf("counts cacheHits=%d workerHits=%d unknownCalls=%d, want %d each", cacheHits, workerHits, unknownCalls, wantEach)
+	}
 }

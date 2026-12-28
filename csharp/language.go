@@ -40,6 +40,7 @@ func Parse(path string, isDependency bool, options shared.Options, parser *tree_
 	fpStats := &fpcontract.Stats{}
 	fpHasError := root.HasError()
 	facts := collectCSharpSemanticFacts(root, source)
+	callIndex := buildCSharpCallInferenceIndex(root, source)
 
 	shared.WalkNamed(root, func(node *tree_sitter.Node) {
 		switch node.Kind() {
@@ -81,10 +82,9 @@ func Parse(path string, isDependency bool, options shared.Options, parser *tree_
 				"lang":        "c_sharp",
 			})
 		case "invocation_expression":
-			functionNode := node.ChildByFieldName("function")
-			appendCall(payload, csharpCallNameNode(functionNode), source, "c_sharp")
+			appendCSharpInvocationCall(payload, node, source, callIndex)
 		case "object_creation_expression":
-			appendCall(payload, csharpObjectCreationNameNode(node), source, "c_sharp")
+			appendCSharpObjectCreationCall(payload, node, source)
 		}
 	})
 
@@ -234,16 +234,4 @@ func appendFunctionWithContext(
 	}
 	fingerprint.Attach(lang, fpHasError, node.ChildByFieldName("body"), source, item, fpStats)
 	shared.AppendBucket(payload, "functions", item)
-}
-
-func appendCall(payload map[string]any, nameNode *tree_sitter.Node, source []byte, lang string) {
-	name := shared.NodeText(nameNode, source)
-	if strings.TrimSpace(name) == "" {
-		return
-	}
-	shared.AppendBucket(payload, "function_calls", map[string]any{
-		"name":        name,
-		"line_number": shared.NodeLine(nameNode),
-		"lang":        lang,
-	})
 }

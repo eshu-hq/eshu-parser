@@ -91,26 +91,55 @@ func (l *csharpLowerer) lowerDeclaration(node *tree_sitter.Node, cur cfg.BlockID
 	})
 }
 
-// csharpDeclaratorValue returns the initializer expression of a
+// csharpDeclaratorValue returns the initializer expression node of a
 // variable_declarator, or nil when the declarator has no initializer. The name
 // identifier is the declarator's `name` field; the initializer is the first
-// remaining named child (the C# grammar emits it as a direct sibling or an
-// equals_value_clause wrapper).
+// remaining non-comment named child (the C# grammar emits it as a direct
+// sibling or an equals_value_clause wrapper).
 func csharpDeclaratorValue(declarator *tree_sitter.Node) *tree_sitter.Node {
+	if declarator == nil {
+		return nil
+	}
 	nameNode := declarator.ChildByFieldName("name")
 	cursor := declarator.Walk()
 	defer cursor.Close()
-	for _, child := range declarator.NamedChildren(cursor) {
-		child := child
-		if nameNode != nil && child.Equals(*nameNode) {
-			continue
-		}
-		if child.Kind() == "equals_value_clause" {
-			return csharpFirstNamedChild(&child)
-		}
-		return shared.CloneNode(&child)
+	if !cursor.GotoFirstChild() {
+		return nil
 	}
-	return nil
+	for {
+		child := cursor.Node()
+		if child.IsNamed() && child.Kind() != "comment" {
+			if nameNode == nil || !child.Equals(*nameNode) {
+				if child.Kind() == "equals_value_clause" {
+					return csharpFirstNonCommentNamedChild(child)
+				}
+				return shared.CloneNode(child)
+			}
+		}
+		if !cursor.GotoNextSibling() {
+			return nil
+		}
+	}
+}
+
+func csharpFirstNonCommentNamedChild(node *tree_sitter.Node) *tree_sitter.Node {
+	if node == nil {
+		return nil
+	}
+	cursor := node.Walk()
+	defer cursor.Close()
+	if !cursor.GotoFirstChild() {
+		return nil
+	}
+	for {
+		child := cursor.Node()
+		if child.IsNamed() && child.Kind() != "comment" {
+			return shared.CloneNode(child)
+		}
+		if !cursor.GotoNextSibling() {
+			return nil
+		}
+	}
 }
 
 // walkInDirectVariableDeclarations invokes visit for each variable_declarator

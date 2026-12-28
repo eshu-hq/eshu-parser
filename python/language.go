@@ -75,6 +75,7 @@ func Parse(
 		})
 	}
 
+	callIndex := newPythonCallInferenceIndex()
 	walkNamed(root, func(node *tree_sitter.Node) {
 		switch node.Kind() {
 		case "class_definition":
@@ -130,9 +131,13 @@ func Parse(
 			}
 			decorators := pythonDecorators(node, source)
 			item["decorators"] = decorators
-			classContext := pythonEnclosingClassName(node, source)
+			classContext := pythonDirectEnclosingClassName(node, source)
 			if classContext != "" {
 				item["class_context"] = classContext
+			}
+			enclosingFunction := pythonEnclosingFunctionName(node, source)
+			if enclosingFunction != "" {
+				item["enclosing_function"] = enclosingFunction
 			}
 			rootKinds := pythonDeadCodeRootKinds(decorators)
 			if scriptMainRoots[name] {
@@ -147,7 +152,7 @@ func Parse(
 			switch {
 			case classContext != "" && pythonIsClassProtocolMethod(name):
 				rootKinds = appendUniqueString(rootKinds, "python.dunder_method")
-			case classContext == "" && pythonIsModuleProtocolFunction(name):
+			case classContext == "" && enclosingFunction == "" && pythonIsModuleProtocolFunction(name):
 				rootKinds = appendUniqueString(rootKinds, "python.dunder_method")
 			case classContext == "" && pythonDunderFunctionAssignedInEnclosingScope(node, name, source):
 				rootKinds = appendUniqueString(rootKinds, "python.dunder_method")
@@ -237,7 +242,7 @@ func Parse(
 					item["call_kind"] = "constructor_call"
 				}
 			}
-			if inferredType := pythonCallInferredObjectType(node, function, source); inferredType != "" {
+			if inferredType := callIndex.inferObjectType(node, function, source); inferredType != "" {
 				item["inferred_obj_type"] = inferredType
 			}
 			appendBucket(payload, "function_calls", item)

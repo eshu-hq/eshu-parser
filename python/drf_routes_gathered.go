@@ -141,7 +141,7 @@ func pythonDRFRouterRootMountSymbolsGathered(gathered []*tree_sitter.Node, sourc
 func pythonDRFActionsByClassGathered(gathered []*tree_sitter.Node, source []byte) map[string][]pythonDRFAction {
 	byClass := make(map[string][]pythonDRFAction)
 	for _, node := range gathered {
-		className := pythonEnclosingClassName(node, source)
+		className := pythonDirectEnclosingClassName(node, source)
 		methodName := nodeText(node.ChildByFieldName("name"), source)
 		if className == "" || methodName == "" {
 			continue
