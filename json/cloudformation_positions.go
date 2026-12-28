@@ -169,7 +169,7 @@ func lastOrderedJSONEntry(entries []orderedJSONEntry, key string) *orderedJSONEn
 // overshoot a bare scalar by trailing lookahead bytes. Callers
 // resolve it through idx.lineAt to get the entity's end_line. This deliberately
 // does not extend orderedJSONEntry with a stored end offset, so the shared
-//  ordered-walk struct and its generic-JSON consumers gain no new field.
+// ordered-walk struct and its generic-JSON consumers gain no new field.
 func orderedJSONEntryEndByte(entry orderedJSONEntry) int64 {
 	return entry.valueStartByte + int64(len(entry.Value)) - 1
 }

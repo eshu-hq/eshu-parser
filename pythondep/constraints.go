@@ -27,7 +27,7 @@ func isConstraintsFile(path string) bool {
 // file into a version policy row. pip applies a constraint only when something
 // else installs the package, so the row never proves a declaration: it carries
 // central_version_declaration, the flag every consumption reader already drops
-//  (the NuGet central PackageVersion contract).
+// (the NuGet central PackageVersion contract).
 //
 // A constraints file is the one place Eshu cannot tell a harmless direct
 // reference from a credential-bearing one, because a password may contain a

@@ -306,7 +306,7 @@ func rubyIsRailsController(contextName string, registry rubyClassRegistry) bool 
 // rubyClassRegistry to the shared rubycontroller.Registry contract. Class keys
 // are the parser's simple (last-segment) class names. SuffixMatches is ALWAYS
 // empty, which makes the parser's same-file behavior provably unchanged by the
-//  P0 rev-2 identity-carrying walk: with no proper-suffix matches, the
+// P0 rev-2 identity-carrying walk: with no proper-suffix matches, the
 // suffix-only probe and ambiguity steps never fire, so a qualified base the file
 // cannot resolve exactly still lands on the F1 keep-biased floor exactly as
 // before. Each class has at most one declared superclass same-file.

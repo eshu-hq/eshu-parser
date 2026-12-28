@@ -101,7 +101,7 @@ var rejectedFrameworkBases = map[string]struct{}{
 }
 
 // Registry provides IDENTITY-CARRYING class-ancestry resolution for the walk
-//  (rev-2). The walk operates on RESOLVED CLASS IDENTITIES (class keys),
+// (rev-2). The walk operates on RESOLVED CLASS IDENTITIES (class keys),
 // never on ref strings after the first resolution, so an impostor's ancestry can
 // never masquerade as a ref's. The parser backs it with a same-file table
 // (SuffixMatches always empty, making same-file behavior provably unchanged);

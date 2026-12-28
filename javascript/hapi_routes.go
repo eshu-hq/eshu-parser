@@ -15,7 +15,7 @@ import (
 // a deeper route-shaped object. Isolating routes by AST containment keeps a
 // nested config: { handler } block attached to its owning route object and
 // prevents a wrapper function body or route array from being read as one route
-//  (correlation-truth).
+// (correlation-truth).
 func javaScriptHapiRouteObjects(root *tree_sitter.Node, source []byte) []*tree_sitter.Node {
 	if root == nil {
 		return nil

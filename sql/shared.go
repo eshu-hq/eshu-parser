@@ -217,7 +217,7 @@ func firstDropTableTargetOffset(node *tree_sitter.Node) (int, bool) {
 // SAME byte offset the update/delete clause already recorded it as a write. That
 // spurious read tag must not survive: an UPDATE/DELETE target is a write, not a
 // read, and a stamped "select" mention now materializes a READS_FROM edge
-//  — a write mislabeled as a read is wrong graph truth. A table that is
+// — a write mislabeled as a read is wrong graph truth. A table that is
 // genuinely both read and written in the same routine (e.g. INSERT INTO t SELECT
 // FROM t) keeps a distinct read offset, so its real read survives.
 func dropShadowedReads(mentions []sqlMention) []sqlMention {

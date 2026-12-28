@@ -12,7 +12,7 @@ import (
 // independent dead-code name sets annotateRubyDeadCodeRoots needs (Rails
 // callback registrations, literal method references, script-entrypoint call
 // names), every framework route buildRubyFrameworkSemantics needs, and the
-//  railsRouteAmbiguous signal. This single shared.WalkNamed pass replaces
+// railsRouteAmbiguous signal. This single shared.WalkNamed pass replaces
 // what were four independent full-tree walks per Ruby file: three dead-code
 // shared.WalkNamed passes (rubyRailsCallbackMethodNames,
 // rubyLiteralMethodReferenceNames, rubyScriptEntrypointCallNames) and a

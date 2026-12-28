@@ -61,8 +61,7 @@ func buildNewlineIndex(data []byte) *newlineIndex {
 // translates every queried offset through translate first. Use this instead
 // of buildNewlineIndex(derivedBuffer) whenever offsets being queried are
 // positions in a buffer normalizeJSONSource derived from source: the derived
-// buffer's own '\n' bytes are not a faithful stand-in for source's lines
-//
+// buffer's own '\n' bytes are not a faithful stand-in for source's lines.
 func buildTranslatedNewlineIndex(source []byte, translate offsetTranslator) *newlineIndex {
 	idx := buildNewlineIndex(source)
 	idx.translate = translate

@@ -87,7 +87,7 @@ func AnnotatePublicHeaderRoots(payload map[string]any, repoRoot string, sourcePa
 // load-bearing: when a single function accumulates root kinds from both a
 // call_expression and a declaration, the append order must match their
 // relative source position, exactly as the eliminated second walk produced
-//  (following the ordering fix landed for C++ in/).
+// (following the ordering fix landed for C++).
 func annotateCDeadCodeRoots(payload map[string]any, source []byte, gatheredResolutionNodes []*tree_sitter.Node) {
 	functions := cFunctionItemsByName(payload)
 	if len(functions) == 0 {

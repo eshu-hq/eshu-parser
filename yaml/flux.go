@@ -13,8 +13,7 @@ import (
 // a Flux Kustomization is a live cluster-reconciliation custom resource that
 // nests its declarative fields under spec (sourceRef, path,
 // targetNamespace), not a kustomization.yaml build manifest, so it needs its
-// own parser instead of reusing parseKustomization's top-level-key walk
-//
+// own parser instead of reusing parseKustomization's top-level-key walk.
 const fluxKustomizeToolkitGroup = "kustomize.toolkit.fluxcd.io/"
 
 // isFluxKustomization reports whether a document is a Flux CD Kustomization

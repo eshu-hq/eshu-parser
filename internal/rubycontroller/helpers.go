@@ -20,7 +20,7 @@ func normalizeRef(ref string) string {
 // top-level class or a same-file-registry class key (which is always simple,
 // per rubySameFileControllerRegistry), so the lexical restriction is a
 // provable no-op for both cases. This is a pure string derivation of the
-//  F3 qualified_name — it does not distinguish Ruby's nested-module-block
+// F3 qualified_name — it does not distinguish Ruby's nested-module-block
 // form (`module A; class B; end; end`, which DOES add "A" to Module.nesting)
 // from the compact colon form (`class A::B`, which does NOT) because
 // qualifiedClassName already collapses both into one qualified string; see

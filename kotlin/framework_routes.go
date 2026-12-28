@@ -12,7 +12,7 @@ import (
 
 // kotlinFrameworkSemantics detects Spring, JAX-RS, Micronaut, and Ktor route
 // evidence in one combined shared.WalkNamed pass. Before the walk-collapse fix
-//  each framework ran its own full-tree WalkNamed
+// each framework ran its own full-tree WalkNamed
 // pass over root; the four passes are independent (no shared mutable state,
 // no pass consuming another's output), so they collapse into a single
 // traversal that dispatches Spring/JAX-RS/Micronaut on "function_declaration"

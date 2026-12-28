@@ -25,8 +25,8 @@ import (
 //
 // The token set is deliberately duplicated here rather than imported: the
 // query package imports internal/parser, so importing query from this
-// package would be an import cycle. This duplication is accepted for;
-//  owns hoisting both call sites onto one shared implementation.
+// package would be an import cycle. This duplication is accepted for now
+// until both call sites are hoisted onto one shared implementation.
 // Keep any edit to the query-side list mirrored here by hand until then.
 var helmImageOverrideEnvironmentTokens = map[string]struct{}{
 	"dev":         {},
@@ -94,19 +94,19 @@ func helmValuesEnvironment(filename string) string {
 //     FILE'S OWN BASENAME as the "environment": the identical
 //     invented-environment defect class already fixed above for the
 //     values.schema.yaml filename case, just reached through the path
-//  signal instead (independent review).
+//     signal instead (independent review).
 //  2. The result is lowercased. environmentFromPath returns the segment's
 //     raw case, while helmValuesEnvironment above always returns lowercase
 //     (it works off an already-lowercased filename). Without this,
 //     "environments/Prod/values.yaml" and "values-PROD.yaml" would resolve
 //     the SAME declared environment to two different strings -- case
 //     fragmentation that would matter the moment any consumer treats this
-//  field as a graph join key ( P1, independent review; see
+//     field as a graph join key (P1, independent review; see
 //     image_overrides.go's file comment for this bucket's current,
 //     verified consumer routing -- it has no consumer yet).
 //  3. When a path contains more than one "environments" marker, the LAST
 //     one that satisfies the guards below wins -- the declaration closest
-//  to the file, not the first one encountered ( P2-1, round-2
+//     to the file, not the first one encountered (P2-1, round-2
 //     independent review). A guard-failing later marker is skipped rather
 //     than clearing an earlier valid one: it carries no information of its
 //     own, so an earlier, still-valid declaration is preferred over
@@ -114,7 +114,7 @@ func helmValuesEnvironment(filename string) string {
 //  4. The captured segment itself must be a structurally plausible
 //     environment name (isValidImageOverrideEnvironmentCapture below):
 //     non-empty, not composed solely of dots, and not the literal marker
-//  keyword "environments" ( P2 and round-4 review; the
+//     keyword "environments" (P2 and round-4 review; the
 //     keyword case is reachable, the empty/dot-only cases are defensive --
 //     see that function's doc comment for which is which). This guard uses
 //     the identical skip-don't-clear semantics as guard 3: an invalid
@@ -160,7 +160,7 @@ func imageOverrideDirectoryEnvironment(path string) string {
 //
 // This generalizes what was originally a single keyword-only check (reject
 // exactly "environments") into the broader class it is one instance of
-//  (round-4 review). The keyword case is real and reachable: two
+// (round-4 review). The keyword case is real and reachable: two
 // "environments" markers sitting back to back
 // ("environments/environments/values.yaml") make the directory guard above
 // pass only because parts[index+1] is the START of the NEXT marker, not a
