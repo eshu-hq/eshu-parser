@@ -16,7 +16,7 @@ import (
 // Each function below resolves framework route entries from call_expression
 // or method_definition nodes that were gathered (cloned via shared.CloneNode)
 // during the main declaration walk in Parse, eliminating the per-framework
-// full-tree re-walks the pre-#4925 code performed.
+// full-tree re-walks the pre- code performed.
 
 // detectExpressSemanticsFromGathered resolves Express route semantics from
 // call_expression nodes gathered during the main declaration walk.

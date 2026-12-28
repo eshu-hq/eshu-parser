@@ -30,7 +30,7 @@ deterministic payload buckets, including private Helm kubeVersion evidence. The 
 registry lookup, engine dispatch, repository path resolution, and content
 metadata inference.
 
-`image_overrides.go` builds the `image_overrides` bucket (issue #5440;
+`image_overrides.go` builds the `image_overrides` bucket (;
 `environment` field resolution split into the sibling
 `image_overrides_environment.go` to keep both files under the 500-line
 package-file cap): one row per declared container image version override,
@@ -43,11 +43,11 @@ change either existing bucket's output. Helm rows come from every nested
 own walk); Kustomize rows come from a `kustomization.yaml`'s `images[]`
 list, skipping an entry that declares only `name` with none of
 `newName`/`newTag`/`digest` -- a no-op match-target entry with no actual
-version override, so it does not get a phantom row (issue #5440 review P2).
+version override, so it does not get a phantom row (review).
 Both producers' rows are sorted deterministically by full row content
 (`sortImageOverrideRowsByContent`) before dedupe and before the caller's own
 bucket sort, so the same file always parses to the same row order (issue
-#5440 review; see Performance below for why an unsorted input would
+ review; see Performance below for why an unsorted input would
 otherwise make that order vary run to run). Both producers also dedupe
 exact-duplicate rows (`dedupeImageOverrideRows`): two declarations identical
 on every field carry no distinguishing information, so they collapse to
@@ -63,12 +63,12 @@ own is NOT a signal, only `environments/<env>/values.yaml` is), the result
 is lowercased, and when a path contains more than one `environments/`
 marker the LAST one that satisfies the directory guard wins -- the
 declaration closest to the file, not the first one encountered in the path
-(issue #5440 P1 and P2-1, independent review; a later marker that fails the
+( P1 and P2-1, independent review; a later marker that fails the
 directory guard is skipped, not treated as clearing an earlier valid one).
 A captured `<env>` segment that is itself the marker keyword
 `"environments"` (two markers back to back, e.g.
 `environments/environments/values.yaml`) is ALSO treated as guard-failing,
-never recorded as a value (issue #5440 P2, round-3 independent review) --
+never recorded as a value (round-3 independent review) --
 recording it would be worse than `""`: `helmImageOverrideEnvironment` only
 falls through to the filename inference when the path signal is empty, so a
 phantom `"environments"` path result would silently suppress a correct
@@ -85,18 +85,18 @@ an INFERENCE, not a declaration -- and IS gated behind
 non-environment suffix such as `values.schema.yaml` or `values.example.yaml`
 resolves to `""` rather than a fabricated environment. Neither signal scans
 arbitrary path segments for environment-like keywords -- broader
-environment detection is issue #5444's scope.
+environment detection is 's scope.
 
 This bucket has no consumer yet (round-4 review corrected an earlier,
-inaccurate #5441 citation here and at seven other sites -- #5441 is "iac:
+inaccurate citation here and at seven other sites -- is "iac:
 persist relationship Details and Terraform attributes at the graph write"
-and has nothing to do with image_overrides). Issue #5445 ("contract the
+and has nothing to do with image_overrides). ("contract the
 extraction surface: registry entries + typed accessors") governs the
-typed-accessor CONTRACT this bucket follows. Issue #5469 ("vuln: tiered
+typed-accessor CONTRACT this bucket follows. ("vuln: tiered
 deployed-version resolution") aims to judge a vulnerability finding's
 version from the strongest available tier, including branch-resolved
 manifest evidence -- a Helm/Kustomize declared image tag/digest is the kind
-of evidence that tier would use, though #5469 does not yet name this bucket
+of evidence that tier would use, though does not yet name this bucket
 explicitly. Graph projection of this bucket (a node label and reducer
 materialization) has no assigned issue; it is not this package's scope
 regardless.
@@ -136,7 +136,7 @@ secret values or ciphertext hex.
 kept a dedicated path rather than reusing `parseKustomization` because a Flux
 Kustomization nests its declarative fields under `spec` (`sourceRef`, `path`,
 `targetNamespace`) instead of carrying them at the document root like a
-`kustomization.yaml` build manifest (issue #5342). `flux_source.go` owns the
+`kustomization.yaml` build manifest. `flux_source.go` owns the
 Flux CD source-of-truth custom resources it reconciles against
 (`source.toolkit.fluxcd.io/*` apiVersion group: `GitRepository`,
 `OCIRepository`, `Bucket`), which previously fell through to the generic
@@ -144,7 +144,7 @@ Flux CD source-of-truth custom resources it reconciles against
 `spec.bucketName`. All four buckets (`flux_kustomizations`,
 `flux_git_repositories`, `flux_oci_repositories`, `flux_buckets`) are
 registered content entities reachable through `get_entity_context` (issue
-#5360 PR A). The `RECONCILES_FROM` correlation edge from a
+ PR A). The `RECONCILES_FROM` correlation edge from a
 `FluxKustomization` to its source CR is not materialized by this package --
 see `docs/public/languages/flux.md`.
 
@@ -160,13 +160,13 @@ owns the Flux HelmRepository custom resource
 capturing `spec.url` and `spec.type` (under `repo_type`, deliberately not the
 generic `type` key). Both new buckets (`flux_helm_releases`,
 `flux_helm_repositories`) are registered content entities reachable through
-`get_entity_context` (issue #5483 C1). The `RECONCILES_FROM` correlation edge
+`get_entity_context` (C1). The `RECONCILES_FROM` correlation edge
 extension from a `FluxHelmRelease` to its resolved source/chart CR is
 materialized in `go/internal/storage/cypher/canonical/flux/helm.go`, not
 by this package -- see `docs/public/languages/flux.md`.
 
 `path_environment.go` lists the entity buckets whose rows carry the
-path-declared `environment` (issue #12642): `k8s_resources`,
+path-declared `environment`: `k8s_resources`,
 `kustomize_overlays`, `argocd_applications`, `argocd_applicationsets`,
 `helm_charts`, `helm_values`, `crossplane_xrds`, and
 `crossplane_compositions`. `Parse` applies it once, after the document-family
@@ -215,8 +215,8 @@ collector snapshot path and parent parser engine.
 | Large (500) B/op | 5.551Mi | 8.869Mi | 5.668Mi | +2.1% | -36.1% |
 | Large (500) allocs/op | 85.97k | 152.14k | 87.44k | +1.7% | -42.5% |
 
-The reuse recovers essentially the entire #5328 regression: the residual
-~2-3% delta above the pre-#5328 baseline is the real per-entity position walk
+The reuse recovers essentially the entire regression: the residual
+~2-3% delta above the pre- baseline is the real per-entity position walk
 itself (`cloudformationPositionsFromRoot`), which is the intended feature, not
 decode overhead.
 
@@ -315,7 +315,7 @@ byte-identical input, 5 different orderings). `sortImageOverrideRowsByContent`
 using the same `imageOverrideRowFields` list dedupe compares on
 (`slices.SortFunc`). The same round also skips a Kustomize no-op
 `images[]` entry (only `name`, no `newName`/`newTag`/`digest`) rather than
-emitting a phantom override row (issue #5440 review P2) -- the 20/200-image
+emitting a phantom override row (review) -- the 20/200-image
 Kustomize fixtures below each have roughly 1-in-3 such entries by
 construction, so this round's numbers include that legitimate row-count
 reduction alongside the sort's own cost. `-count=5`, same session:
@@ -343,7 +343,7 @@ independent review found `imageOverrideDirectoryEnvironment` returned on
 the FIRST `environments` path marker that satisfied the directory guard,
 which is not necessarily the correct one --
 `modules/environments/scripts/environments/prod/values.yaml` resolved to
-`"scripts"` instead of `"prod"` (issue #5440 review P2-1). The fix scans
+`"scripts"` instead of `"prod"` (review-1). The fix scans
 every marker instead of stopping at the first, keeping the LAST
 guard-passing one. None of this package's benchmark fixtures contain an
 `environments/` path segment, so this is a pure correctness fix with no
@@ -368,7 +368,7 @@ marker keyword `"environments"` when two markers sit back to back
 (`environments/environments/values.yaml` -> `"environments"`), and that this
 phantom value silently suppressed a correct filename-inferred fallback
 (`environments/environments/values-prod.yaml` -> `"environments"` instead of
-`"prod"`) -- issue #5440 P2, round-3 independent review. The fix adds one
+`"prod"`) -- P2, round-3 independent review. The fix adds one
 more string comparison per marker occurrence (reject a captured segment
 equal to `"environments"`, case-insensitively). No benchmark fixture
 contains an `environments/` path segment, so again no cost is expected;
@@ -422,7 +422,7 @@ expected by the CloudFormation parser before template extraction.
 For a CloudFormation/SAM document, this package also walks the raw
 gopkg.in/yaml.v3 node tree to give each Parameters/Conditions/Resources/
 Outputs entity its own real line_number/end_line, instead of the single
-document-root line every entity in the document used to share (issue #5328).
+document-root line every entity in the document used to share.
 The walk is anchored strictly at the document root's own top-level section
 pairs -- never by searching for a key name anywhere in the tree -- so a
 resource's Properties block that happens to nest its own key named
@@ -433,7 +433,7 @@ unresolvable section, or an entity the walk could not attribute) degrades to
 the section header's own line rather than a fabricated per-entity guess, and
 records a `cloudformation_position_fallbacks` payload row so the collector
 layer can turn it into telemetry. The JSON adapter performs the equivalent
-ordered-entry walk for JSON CloudFormation templates (issue #5348), so JSON
+ordered-entry walk for JSON CloudFormation templates, so JSON
 CFN entities now carry the same real per-entity `line_number`/`end_line`.
 
 SanitizeTemplating is parser hygiene only. Do not treat it as a general

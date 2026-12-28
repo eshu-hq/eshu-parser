@@ -72,7 +72,7 @@
 // environment values are intentionally omitted.
 //
 // The package is split into four leaves, layered so nothing imports back into
-// this package (issue #6774). golang/symbols is the bottom layer: it resolves
+// this package. golang/symbols is the bottom layer: it resolves
 // tree-sitter nodes into receiver types, variable types, struct field types,
 // interface targets, import aliases and lexical-scope bindings, and imports
 // only internal/parser/shared and tree-sitter. golang/dataflow lowers

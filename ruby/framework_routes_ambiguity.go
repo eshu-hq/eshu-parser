@@ -22,7 +22,7 @@ import (
 // `.append`/`.prepend` block, or ONLY inside an engine's own routes file, is
 // just as real as one routed inside the main `.draw` -- treating only `.draw`
 // as route-registration context (the pre-P1-fix behavior), or gating on the
-// exact literal `Rails.application.routes` receiver (the pre-#5729 behavior),
+// exact literal `Rails.application.routes` receiver (the behavior),
 // let such an action bypass BOTH exact-route capture (rubyResolveRouteContext
 // in framework_routes.go would never resolve "rails" for it) AND the ambiguity
 // scan below (only triggered for a call this set matches), silently
@@ -126,7 +126,7 @@ func (s *rubySyntax) isRailsRoutesDraw(node *tree_sitter.Node) bool {
 
 // appendRubyRailsRouteAmbiguity stamps has_unmodeled_routes=true onto the
 // "rails" framework_semantics section, creating an (otherwise empty) section
-// when the file registered zero resolvable route_entries. The #5494 reducer
+// when the file registered zero resolvable route_entries. The reducer
 // join must see this signal for every file containing any dynamic or
 // unresolved Rails route registration, not only files that ALSO produced
 // exact routes elsewhere.
@@ -155,14 +155,14 @@ func appendRubyRailsRouteAmbiguity(semantics map[string]any) {
 // interpolated paths, and non-string `to:` targets -- every one of those
 // silently fell through BOTH the exact-route capture and the old ambiguity
 // check, so a controller routed ONLY through one of them could be
-// misclassified as genuinely dead (the exact false-positive #5494 exists to
+// misclassified as genuinely dead (the exact false-positive exists to
 // prevent). Enumerating "known problem shapes" is unbounded (any Rails engine
 // or gem can add its own routing DSL method), so the only safe rule is the
 // inverse: every call inside the draw block is ambiguous UNLESS it resolves
 // into an exact route entry (railsExactRouteEntry). This is deliberately
 // over-inclusive -- for example a stray `Rails.env.production?` guard call
 // inside the block also sets the flag -- but over-inclusive ambiguity only
-// ever biases the #5494 reducer join toward KEEP, never toward a wrong
+// ever biases the reducer join toward KEEP, never toward a wrong
 // downgrade.
 //
 // It walks only drawCall's block child (`Rails.application.routes.draw

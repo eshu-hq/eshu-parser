@@ -94,7 +94,7 @@ func reExportStatementIsTypeOnly(statement string) bool {
 // "export class X { ... }" has no source field, and scanning its text for
 // " from " matched words inside comments, strings and template literals
 // anywhere in the declaration body, minting a re-export whose module name ran
-// to the end of the file (issue #7056).
+// to the end of the file.
 func ReExportSource(node *tree_sitter.Node, source []byte) string {
 	if node == nil {
 		return ""
@@ -195,7 +195,7 @@ func ReExportSpecifiers(node *tree_sitter.Node, source []byte) []ReExportSpecifi
 		if !ok || OriginalName == "" {
 			// A specifier needs a recordable original name: the reducer reads a
 			// missing original as "the same as the exported name", which would
-			// resolve export { '' as c } to the module's c (#7461).
+			// resolve export { '' as c } to the module's c.
 			return
 		}
 		ExportedName := OriginalName
@@ -226,7 +226,7 @@ func ReExportSpecifiers(node *tree_sitter.Node, source []byte) []ReExportSpecifi
 // declaration or a default value (export class/function/const ...,
 // export default ...) rather than an export clause. Such a statement has no
 // specifiers, and its braces delimit a declaration body, so the brace-text
-// fallback must not read names out of it (issue #7056).
+// fallback must not read names out of it.
 func isDeclarationExport(node *tree_sitter.Node) bool {
 	if node == nil {
 		return false

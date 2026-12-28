@@ -3,8 +3,8 @@
 
 // Package fingerprint computes language-generic tree-sitter leaf-walk
 // fingerprints over function body nodes for the code-divergence report
-// (epic #6833, theory proof in
-// (#6834)).
+// (, theory proof in
+// ).
 //
 // A fingerprint captures four fields: the exact token stream hash
 // (comments excluded), the alpha-renamed hash (identifiers and literals
@@ -18,7 +18,7 @@
 //
 // FingerprintBodies hashes the concatenated leaf stream of several body
 // nodes in order, so a multi-equation function fingerprints as one unit
-// (issue #6865); a single body hashes exactly as FingerprintBody.
+// ; a single body hashes exactly as FingerprintBody.
 //
 // The pure-Go wire codec, entity metadata keys, Stats aggregation, Result
 // type, and token-level hashing/MinHash/LSH math live in

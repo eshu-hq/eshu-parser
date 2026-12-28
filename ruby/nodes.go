@@ -55,7 +55,7 @@ func (s *rubySyntax) constantName(node *tree_sitter.Node) string {
 	return shared.LastPathSegment(s.text(node), "::")
 }
 
-// qualifiedClassName returns the class's namespace-qualified name (#5376 F3):
+// qualifiedClassName returns the class's namespace-qualified name (F3):
 // the enclosing module/class scope prefix joined to the class's own declared
 // name. The raw name-node text is used (not the last-segment collapse) so a
 // compact "class Admin::Base" spelling keeps its qualifier. A leading "::"
@@ -132,11 +132,11 @@ func (s *rubySyntax) superclassName(node *tree_sitter.Node) string {
 // different resolution rule than the bare, relative "Base", which real Ruby
 // searches via Module.nesting outward. Collapsing both spellings to the
 // identical "Base" string would make them indistinguishable once persisted in
-// qualified_bases, which previously let the reducer's #5500
+// qualified_bases, which previously let the reducer's
 // lexical-scope-aware candidate restriction (go/internal/rubycontroller)
 // wrongly apply namespace-prefixed lexical search to an absolute reference,
 // exact-matching an unrelated in-corpus class that merely shares the
-// referencing class's own enclosing namespace and last segment (#5733 P1).
+// referencing class's own enclosing namespace and last segment.
 // rubycontroller.classNamespaceOf / normalizeBases detect and strip this
 // marker to decide whether the namespace search runs at all; they never see a
 // literal "::" survive into a Registry lookup.

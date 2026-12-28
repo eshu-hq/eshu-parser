@@ -17,7 +17,7 @@
 // the module tree can depend on it without risking an import cycle.
 //
 // go/internal/parser's go_package_interface_prescan.go worker-sizing site,
-// a deliberate temporary exception, is routed through UsableCPUs as of #4759.
+// a deliberate temporary exception, is routed through UsableCPUs as.
 // interproc/solve.go is intentionally left on runtime.GOMAXPROCS(0) (stdlib-only
 // package, already cgroup-aware) — see README.md's "Formerly deferred:
 // internal/parser" section.

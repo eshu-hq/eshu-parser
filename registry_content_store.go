@@ -11,7 +11,7 @@ import (
 )
 
 // ContentStorePolicy decides what the collector write boundary stores in the
-// content store for a file bound to a parser definition (#8812). The policy is
+// content store for a file bound to a parser definition. The policy is
 // applied before any content fact or content_files row exists, so no later
 // reader, search index, or export sees a body the policy withheld.
 type ContentStorePolicy string
@@ -31,8 +31,8 @@ const (
 )
 
 // RedactorMode names the redaction algorithm a ContentStoreRedact definition
-// uses: marker for closed-schema files (#8812) and skeleton for open-schema
-// files (#8833).
+// uses: marker for closed-schema files and skeleton for open-schema
+// files.
 type RedactorMode string
 
 const (
@@ -89,7 +89,7 @@ func (r Registry) ContentStoreForPath(path string) ContentStore {
 }
 
 // HasContentStorePolicy reports whether any definition binds a non-store
-// policy. The default registry is governed since #8978 binds .npmrc to
+// policy. The default registry is governed binds .npmrc to
 // metadata, so the collector looks up each file's policy; a registry that binds
 // only store skips the lookup entirely.
 func (r Registry) HasContentStorePolicy() bool {
@@ -197,14 +197,14 @@ func normalizeCredentialKeys(keys []string) []string {
 
 // fingerprintContentStore renders one definition's policy for Registry
 // .Fingerprint. A store policy renders empty so a registry that binds no
-// non-store policy keeps the hash it had before #8812; the first move happens
+// non-store policy keeps the hash it had before; the first move happens
 // when a definition binds metadata or redact.
 func fingerprintContentStore(store ContentStore) string {
 	if store.Policy == "" || store.Policy == ContentStoreStore {
 		return ""
 	}
 	token := fmt.Sprintf("\x00content_store=%s:%s:%s", store.Policy, store.Redactor, strings.Join(store.CredentialKeys, ","))
-	// The URL key list renders only when present, so a #8812 marker definition
+	// The URL key list renders only when present, so a marker definition
 	// keeps its exact token.
 	if len(store.URLUserinfoKeys) > 0 {
 		token += ":url_userinfo=" + strings.Join(store.URLUserinfoKeys, ",")

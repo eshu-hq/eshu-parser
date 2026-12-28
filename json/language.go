@@ -97,11 +97,11 @@ func Parse(
 
 	// See jsonFilenameNeedsOrderedEntries: only filenames that read
 	// topLevelEntries below pay for the full ordered walk; every other file
-	// gets json_metadata via the cheaper key-order-only scan (issue #4873).
+	// gets json_metadata via the cheaper key-order-only scan.
 	// sourceIndex answers offset->line lookups for offsets into
 	// normalizedBytes (the exact buffer this ordered walk decodes) but is
 	// built over source, the real on-disk bytes, with every query translated
-	// back through `translate` first (issue #5358): normalizedBytes has had
+	// back through `translate` first: normalizedBytes has had
 	// leading blank lines, a `{{ }}` banner, or (for JSONC filenames)
 	// `/* */` comments removed, each of which can drop or shift '\n' bytes
 	// relative to source, so indexing normalizedBytes directly would report
@@ -128,7 +128,7 @@ func Parse(
 		// (buildTranslatedNewlineIndex over the real on-disk source, feeding the
 		// normalized buffer) -- feeding raw bytes or an untranslated index would
 		// bake wrong lines into the CloudFormation entity's canonical identity
-		// (issue #5358, #5348).
+		//
 		sourceIndex := buildTranslatedNewlineIndex(source, translate)
 		positions, positionFallbacks := cloudformationPositionsFromDocument(normalizedBytes, sourceIndex, object)
 		for _, fallback := range positionFallbacks {
@@ -171,7 +171,7 @@ func Parse(
 	// Lockfile branches below build their own newlineIndex lazily (a cheap
 	// O(n) byte scan) rather than reusing sourceIndex: sourceIndex is only
 	// built for jsonFilenameNeedsOrderedEntries filenames, and lockfiles
-	// deliberately stay off that list (issue #4873) because their dependency
+	// deliberately stay off that list because their dependency
 	// rows are re-sorted for deterministic output, not walked in JSON source
 	// order the way package.json/composer.json/tsconfig* are.
 	switch {
@@ -236,7 +236,7 @@ func jsonBasePayload(path string, isDependency bool) map[string]any {
 }
 
 // normalizeJSONSource, identityOffsetTranslator, and mapOffset live in
-// source_normalize.go (issue #5358: normalizeJSONSource grew an
+// source_normalize.go (: normalizeJSONSource grew an
 // offsetTranslator return value to keep line_number honest, which pushed
 // this file past the 500-line cap).
 
@@ -269,7 +269,7 @@ func isJSONCConfigFilename(filename string) bool {
 // dependencyVariablesWithScope emits one row per key in document[section].
 // Row order follows the JSON source (via orderedJSONSectionKeys); line_number
 // is the section entry's real source line from idx/topLevelEntries when
-// available (issue #5329) and is omitted — never fabricated — when the
+// available and is omitted — never fabricated — when the
 // ordered walk could not be run for this file (topLevelEntries empty or idx
 // nil), which forces the sortedMapKeys(raw) fallback inside
 // orderedJSONSectionKeys.
@@ -332,7 +332,7 @@ func jsonScriptFunctions(document map[string]any, lang string, topLevelEntries [
 			// so there is no statement AST to measure. Emit 0 (unknown) instead of
 			// a fabricated 1 so complexity rankings exclude them via the existing
 			// coalesce(..., 0) > 0 filter rather than surface a misleading value.
-			// See issue #3488.
+			// See.
 			"cyclomatic_complexity": 0,
 			"source":                fmt.Sprint(raw[name]),
 			"function_kind":         "json_script",
@@ -351,7 +351,7 @@ func jsonScriptFunctions(document map[string]any, lang string, topLevelEntries [
 
 // tsconfigVariables emits rows for "extends", "references", and
 // "compilerOptions.paths". Each row's line_number is that entry's own real
-// source line (issue #5329) — a top-level entry lookup for "extends", a
+// source line — a top-level entry lookup for "extends", a
 // per-array-element walk of the "references" array's raw bytes for
 // reference rows, and a nested-object lookup under "compilerOptions" for
 // path rows — never a shared incrementing counter across the three

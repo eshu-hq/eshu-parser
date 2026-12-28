@@ -10,7 +10,7 @@
 // NpmAliasTargets, PackagePublicSourcePaths), repo-relative path
 // normalization (RelativeSlashPath, CleanPath, PathWithin), and the
 // stat-keyed cache (ScopeCache) that keeps those filesystem lookups off the
-// parser's hot path (issue #4515 P2a, issue #6771).
+// parser's hot path (P2a).
 //
 // This package is a leaf: it must not import the parent javascript package.
 // The javascript adapter calls in the other direction while walking one

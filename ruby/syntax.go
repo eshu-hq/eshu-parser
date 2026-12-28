@@ -48,7 +48,7 @@ type rubySyntax struct {
 	seenCalls     map[string]struct{}
 	classRegistry rubyClassRegistry
 	root          *tree_sitter.Node
-	// fpStats accumulates the #6833 code-divergence fingerprint outcomes
+	// fpStats accumulates the code-divergence fingerprint outcomes
 	// (exact-only tier) for collector-side telemetry. Nodes are live
 	// throughout the syntax walk.
 	fpStats *fpcontract.Stats
@@ -78,7 +78,7 @@ type rubySyntax struct {
 // both registration and lookup without threading it through the whole
 // scope/context-resolution machinery (a change that would also move the
 // pre-existing collapsed class_context semantics). Correct repo-wide,
-// namespace- and reopening-aware resolution is the reducer follow-up #5376;
+// namespace- and reopening-aware resolution is the reducer follow-up;
 // this registry stays deliberately same-file and short-name-keyed.
 type rubyClassRegistry struct {
 	// superclass maps a class's simple (last-segment) name to its declared
@@ -217,7 +217,7 @@ func (s *rubySyntax) visitClass(
 		"lang":        "ruby",
 		"type":        "class",
 	}
-	// qualified_name is the class's namespace-qualified name (#5376 F3), built
+	// qualified_name is the class's namespace-qualified name (F3), built
 	// from the enclosing module/class scope prefix plus the raw name-node text
 	// (which itself carries any compact "Admin::Base" spelling); a leading "::"
 	// marks an absolute name and ignores the enclosing path. The reducer's
@@ -237,12 +237,12 @@ func (s *rubySyntax) visitClass(
 			s.classRegistry.superclass[name] = qualified
 			// qualified_bases is the full, possibly module-qualified base
 			// (e.g. "ActionController::Base"), emitted additively next to the
-			// last-segment "bases" fact. The reducer's repo-wide #5376
+			// last-segment "bases" fact. The reducer's repo-wide
 			// code-root verdict builder needs the qualification: the persisted
 			// "bases" fact collapses "ActionController::Base" to "Base", which
 			// would make a reducer walk conflate a real controller base with an
 			// unrelated class sharing the same last segment. Kept in-memory-only
-			// before #5376; now persisted so cross-file resolution is possible.
+			// before; now persisted so cross-file resolution is possible.
 			item["qualified_bases"] = []string{qualified}
 		}
 	}

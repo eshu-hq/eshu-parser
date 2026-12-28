@@ -14,7 +14,7 @@ import (
 // field except a handful of well-known ones -- spec.url and spec.ref, the
 // fields a Flux Kustomization's sourceRef actually reconciles against, were
 // silently lost. Dedicated walkers capture them as typed evidence (issue
-// #5360).
+// ).
 const fluxSourceToolkitGroup = "source.toolkit.fluxcd.io/"
 
 // isFluxGitRepository reports whether a document is a Flux CD GitRepository

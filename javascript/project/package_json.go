@@ -96,7 +96,7 @@ func NearestPackageName(repoRoot string, path string) string {
 // under a test, tests, fixtures, testdata, or examples directory
 // (shared.FixtureDirPattern, relative to repoRoot). Such a manifest is test
 // scaffolding and publishes nothing, and the answer is "" there too, never the
-// outer manifest's name (#8244). The producer anchor applies the same pattern
+// outer manifest's name. The producer anchor applies the same pattern
 // to the stored manifest path.
 func ProducerPackageName(repoRoot string, path string) string {
 	_, producer := PackageNames(repoRoot, path)

@@ -102,7 +102,7 @@ func nugetProjectDependencyRows(project nugetProjectFile) []map[string]any {
 	for _, group := range project.ItemGroups {
 		for _, reference := range group.PackageReferences {
 			name := strings.TrimSpace(firstNonEmpty(reference.Include, reference.Update))
-			// An escaped spec is not the identity MSBuild matches (#8994):
+			// An escaped spec is not the identity MSBuild matches:
 			// skip it, as the props scanner's literalPackageName does.
 			if name == "" || hasMSBuildEscape(name) {
 				continue
@@ -157,7 +157,7 @@ func nugetProjectDependencyRow(
 	// "condition" is the pre-merged item-override (item-level Condition wins,
 	// group-level is the fallback) kept UNCHANGED for existing display/identity
 	// consumers. "condition_item" and "condition_group" additionally expose the
-	// two components separately (#5725) so the identity discriminator can keep
+	// two components separately so the identity discriminator can keep
 	// two same-name PackageReference rows distinct when they share an identical
 	// item-level Condition but sit under ItemGroups with different group-level
 	// (e.g. $(TargetFramework)) Conditions. setNuGetProjectString trims and
@@ -206,7 +206,7 @@ func resolveNuGetVersion(raw string, properties map[string]nugetProjectProperty)
 		return "", metadata
 	}
 	// MSBuild unescapes %XX before it uses a version, so escaped text is not
-	// the version as written (#8994); keep it unresolved.
+	// the version as written; keep it unresolved.
 	if hasMSBuildEscape(raw) {
 		return unresolvedPropsVersion(raw, metadata, nil)
 	}
@@ -248,7 +248,7 @@ func resolveNuGetVersion(raw string, properties map[string]nugetProjectProperty)
 			return raw, metadata
 		}
 		// A substituted property value can carry an escape the declared
-		// text did not (#8994); the result is then not a proven version.
+		// text did not; the result is then not a proven version.
 		if hasMSBuildEscape(resolved) {
 			return unresolvedPropsVersion(raw, metadata, nil)
 		}

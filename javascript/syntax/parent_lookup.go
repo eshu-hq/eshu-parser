@@ -16,7 +16,7 @@ import tree_sitter "github.com/tree-sitter/go-tree-sitter"
 // encloses a method, is a pair inside a CommonJS plugin object). On a
 // full-corpus profile of JavaScript/TypeScript parsing that pattern made
 // runtime.cgocall (driven by ts_node_parent) roughly half of all parse CPU,
-// scaling as O(n_declarations * depth) cgo crossings per file (see #3586).
+// scaling as O(n_declarations * depth) cgo crossings per file.
 //
 // Build the lookup once at the top of Parse(), then pass it to every helper
 // that previously walked Parent() in a loop. The lookup is read-only after

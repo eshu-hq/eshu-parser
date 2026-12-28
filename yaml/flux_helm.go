@@ -11,7 +11,7 @@ import (
 // helm.toolkit.fluxcd.io HelmRelease CRD. Kept in its own file (rather than
 // flux.go, which owns the kustomize.toolkit.fluxcd.io Kustomization CRD) so
 // neither file approaches the 500-line package limit as Flux coverage grows
-// (issue #5483 C1).
+//  (C1).
 const fluxHelmToolkitGroup = "helm.toolkit.fluxcd.io/"
 
 // isFluxHelmRelease reports whether a document is a Flux CD HelmRelease

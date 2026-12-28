@@ -194,12 +194,12 @@ func ClearSource(path string) {
 // the single read boundary shared by every language Parse in this tree, so
 // normalizing here is what makes a classic-Mac file parse at all: without it
 // tree-sitter reports row 0 for every node and each hand-rolled '\n' scanner
-// treats the file as one line (issue #6306). Normalization runs on the cached
+// treats the file as one line. Normalization runs on the cached
 // path too, not only the disk path -- the git collector reads the file itself
 // and primes these bytes, so a disk-only normalization would miss the entire
 // production parse path.
 //
-// ReadSource enforces the per-file read cap (#8986): a file over
+// ReadSource enforces the per-file read cap: a file over
 // SourceReadCap, read from disk or primed, returns an error wrapping
 // ErrSourceTooLarge, so it never reaches a parser.
 func ReadSource(path string) ([]byte, error) {

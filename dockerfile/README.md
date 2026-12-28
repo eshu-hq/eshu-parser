@@ -169,7 +169,7 @@ relationship packages still consume `parser.ExtractDockerfileRuntimeMetadata`.
 
 - docs/public/languages/support-maturity.md
 
-### RUN and ADD install declarations (#9303)
+### RUN and ADD install declarations
 
 `RuntimeMetadata` records recognized source declarations in `Installs` and in
 `dockerfile_installs` payload rows (`manager`, `name`, optional pinned `version`,

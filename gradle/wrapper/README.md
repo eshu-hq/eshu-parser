@@ -9,10 +9,10 @@ property; its archive name carries the version, for example
 
 ## Status
 
-The package is registered (#8822). The default registry binds the exact name
+The package is registered. The default registry binds the exact name
 `gradle-wrapper.properties` to its own `gradle_wrapper` definition, never to
 the `gradle` build-script definition, and that definition uses the `metadata`
-content-store policy of #8812. A `distributionUrl` can carry `user:password@`
+content-store policy. A `distributionUrl` can carry `user:password@`
 userinfo, so the content store keeps an empty-body row with the path and the
 source digest and never the file. `Engine.parseGradleWrapper` in
 `go/internal/parser/gradle_language.go` routes the definition here. The policy
@@ -27,7 +27,7 @@ The package owns the properties reading only. The parent parser package owns
 registry dispatch and the engine hook. The row is not a package
 dependency and the package reducer ignores it (`config_kind` is
 `gradle_distribution`, not `dependency`). It is also not a
-`runtime_declaration.version` fact: that contract (#8815) is not merged.
+`runtime_declaration.version` fact: that contract is not merged.
 
 ## Grammar
 

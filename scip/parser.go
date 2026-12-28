@@ -149,7 +149,7 @@ func appendDefinition(payload map[string]any, symbol string, line int, definitio
 		// so real McCabe complexity cannot be computed here. Emit 0 (unknown)
 		// instead of a fabricated 1: the native tree-sitter parser supplies the
 		// true value for the same file, and complexity rankings exclude 0 rather
-		// than surface a misleading constant. See issue #3488.
+		// than surface a misleading constant. See.
 		node["cyclomatic_complexity"] = 0
 		node["decorators"] = []string{}
 		node["context"] = nil

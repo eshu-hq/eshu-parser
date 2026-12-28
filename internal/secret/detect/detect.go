@@ -11,7 +11,7 @@ import (
 
 // The detector pattern is written once, as parts, so the SQL form and the RE2
 // forms below cannot drift. The parts keep the POSIX bracket classes that
-// Postgres ARE and Go RE2 both accept. Migration 235 (#8833) extends migration
+// Postgres ARE and Go RE2 both accept. Migration 235 extends migration
 // 138 with npmAuthIdent, JSON-quoted keys, URL userinfo, and HCL block openers.
 const (
 	// keyPrefixPattern matches a credential-named key, an optional closing
@@ -44,7 +44,7 @@ const SQLPattern = keyPrefixPattern + valuePattern + `|` + shapePattern + `|` + 
 // immediately preceding an AWS Secrets Manager or KMS ARN reference so
 // neutralizing the ARN clears its own key (e.g. api_key = "arn:...",
 // KmsKeySecret = "arn:...") and prevents that key from shadowing the
-// finding_kind of a real secret later on the same line (#12420).
+// finding_kind of a real secret later on the same line.
 const arnKeyPrefixPattern = `((password|passwd|pwd|api[_-]?key|apikey|token|secret|client[_-]?secret|private[_-]?key|authorization|npm[_-]?auth[_-]?ident|credential)s?['"]?[[:space:]]*[:=][[:space:]]*['"]?)?`
 
 // AWSARNReferencePattern is the case-insensitive Postgres ARE and Go RE2
@@ -56,7 +56,7 @@ const arnKeyPrefixPattern = `((password|passwd|pwd|api[_-]?key|apikey|token|secr
 // them before scanning prevents ":secret:<name>" inside the ARN and
 // assignments such as SecretArn, api_key, or KmsKeySecret from producing false
 // positives or shadowing the kind of any real hardcoded secret on the same
-// line (#12420, migration 472).
+// line (migration 472).
 const AWSARNReferencePattern = arnKeyPrefixPattern + `arn:(aws(-[a-z0-9-]+)?|\$\{[A-Za-z0-9_.:-]+\}):(secretsmanager|kms):([a-z0-9*-]*|\$\{[A-Za-z0-9_.:-]+\}):([0-9*]*|\$\{[A-Za-z0-9_.:-]+\}):(secret|key|alias)[:/][A-Za-z0-9_./+=:@*-]*`
 
 // BlockOpenerPattern is the HCL block-opener part of SQLPattern. A line that
@@ -72,7 +72,7 @@ const MarkerPattern = MarkerPrefix + `(aws_access_key|private_key|slack_token|ap
 // redactors write. Migration 235 gates a line on a case-sensitive substring
 // test for it, OR'd with SQLPattern, instead of a regex alternative: the
 // case-insensitive alternative inside the ARE gate cost 66% more derivation
-// time than the substring test (#8833 measurement).
+// time than the substring test (measurement).
 const MarkerPrefix = "REDACTED_"
 
 // SpaceClass is the whitespace class the Go-only regular expressions use where
@@ -126,7 +126,7 @@ var kindArmSources = []ArmSource{
 
 // ArmSource is one WHEN arm of the derivation CASE: its regular expression in
 // Postgres syntax, the kind it names, and whether the migration applies it
-// with the case-sensitive ~ (the marker arms, ruling-2 on #8833) instead of ~*.
+// with the case-sensitive ~ (the marker arms) instead of ~*.
 type ArmSource struct {
 	Regex         string
 	Kind          string
@@ -151,7 +151,7 @@ var (
 	spanPattern = regexp.MustCompile(goPattern(keyPrefixPattern + "(" + valuePattern + ")|" + shapePattern + "|" + userinfoPattern + "|" + blockOpenerPattern))
 	// awsARNReferencePattern matches AWS Secrets Manager and KMS ARN references
 	// (plus any immediately-preceding credential-named key assignment)
-	// neutralized before span extraction and classification (#12420).
+	// neutralized before span extraction and classification.
 	awsARNReferencePattern = regexp.MustCompile(goPattern(AWSARNReferencePattern))
 )
 
@@ -221,12 +221,12 @@ type Span struct {
 // value (with the key geometry) for a key match, the whole shape for a
 // value-shape match. AWS Secrets Manager and KMS ARN references are masked with
 // same-length inert bytes before matching so ARNs never produce spans while
-// remaining byte offsets on the line stay exact (#12420).
+// remaining byte offsets on the line stay exact.
 // The Go and Postgres engines differ in both directions: Go (?i) folds U+017F
 // and U+212A where Postgres in a C collation does not, and Postgres
 // [[:space:]] matches U+2003 and U+3000 where RE2's does not. SpaceClass makes
 // the second direction a superset; the first already is one. The engine-parity
-// corpus test in #8833 must include Unicode spaces and the fold-sensitive runes.
+// corpus test must include Unicode spaces and the fold-sensitive runes.
 func Spans(line string) []Span {
 	if !mayMatch(line) {
 		return nil

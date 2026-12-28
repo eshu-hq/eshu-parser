@@ -26,13 +26,13 @@
 // hook callbacks; broader autoload,
 // reflection, and dynamic-dispatch behavior stays non-exact.
 //
-// For the cross-repository call keys of #7601, a psr-4-autoloaded class or
+// For the cross-repository call keys, a psr-4-autoloaded class or
 // interface carries package_id (its composer.json name) and export_name (its
 // fully qualified name), a public static class method carries export_name
 // <FQCN>::<method>, and a `new X(` or `X::method(` call whose class a `use`
 // import or a fully qualified literal names carries package_export_symbol
 // package:<locked package>#<FQCN>[::<method>] when a composer.lock names the
-// package that provides it. #8280 adds a public, concrete instance method's
+// package that provides it. adds a public, concrete instance method's
 // <FQCN>-><method> (package_keys_instances.go), keyed on (new X())->m(, on
 // the PHP 8.4 unparenthesized new X()->m(, and on
 // $v->m( when the variable scope writes $v once, by new X(, and a namespaced

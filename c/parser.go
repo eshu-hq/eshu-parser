@@ -37,8 +37,8 @@ func Parse(
 	payload["macros"] = []map[string]any{}
 	payload["typedefs"] = []map[string]any{}
 	root := tree.RootNode()
-	// Fingerprint state for the #6833 code-divergence report (exact-only
-	// tier): error graphs are excluded per the #6834 verdict, and per-file
+	// Fingerprint state for the code-divergence report (exact-only
+	// tier): error graphs are excluded per the verdict, and per-file
 	// outcomes accumulate for collector-side telemetry via
 	// payload[fpcontract.StatsKey].
 	fpStats := &fpcontract.Stats{}
@@ -53,8 +53,8 @@ func Parse(
 	// interleaved visitation order of the old second walk exactly (a
 	// declaration before a call when the declaration appears earlier in
 	// source), which is load-bearing for byte-identical dead_code_root_kinds
-	// slice ordering (issue #4870, following the pattern fixed for C++ in
-	// #4844/#4924). Node pointers are cloned (shared.CloneNode) for safe
+	// slice ordering (, following the pattern fixed for C++ in
+	// /). Node pointers are cloned (shared.CloneNode) for safe
 	// retention past the walk callback.
 	var gatheredResolutionNodes []*tree_sitter.Node
 

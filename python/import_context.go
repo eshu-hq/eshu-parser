@@ -8,7 +8,7 @@ import (
 )
 
 // pythonImportContext reports whether an import statement is type-only or
-// deferred, from the statements that enclose it (issue #7344).
+// deferred, from the statements that enclose it.
 //
 // A statement is type-only when it sits in the consequence of an `if` or `elif`
 // guarded by TYPE_CHECKING: the branch never runs, so the import cannot close a

@@ -10,8 +10,8 @@ import (
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
-// This file holds the closed import-name rules: the #8280 static member rule
-// (review F10, ruling (B)) and the #8310 plain-call rule for the #7601 keys.
+// This file holds the closed import-name rules: the static member rule
+// (review F10, ruling (B)) and the plain-call rule for the keys.
 // Each rule keeps a name only when every occurrence of it is an allowed form.
 // A file with a with statement, a `\u` escape (which can spell the name), or
 // the identifier eval (a sloppy-mode eval can declare a var) keys nothing.
@@ -47,7 +47,7 @@ func closedMemberImportNames(
 }
 
 // closedPlainImportNames reports, for each local import name in names,
-// whether every occurrence of the name in the file is one the #8310 plain
+// whether every occurrence of the name in the file is one the plain
 // closed rule allows (allowedPlainImportOccurrence): the import clause or the
 // require declarator of the same module, a TypeScript type position, the
 // function of a call, the constructor of `new`, a JSX tag name, or the object
@@ -126,7 +126,7 @@ func closedImportScan(
 }
 
 // allowedPlainImportOccurrence reports whether one occurrence of an import's
-// local name keeps the #8310 plain closed rule: it sits in the import
+// local name keeps the plain closed rule: it sits in the import
 // statement or in the require declarator of the same module, in a TypeScript
 // type position, in the function of a call, the constructor of `new`, or a
 // JSX tag name, or as the object of a member read or call. A member object

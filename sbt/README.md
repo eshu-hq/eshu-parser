@@ -6,7 +6,7 @@ This package owns repository-side `build.sbt` dependency parsing. It turns each
 build definition into `content_entity`-shaped dependency rows the supply-chain
 impact reducer reads, plus the literal Scala version. It exists because the
 language ledger names `build.sbt` as the Scala manifest and the registry did
-not admit it (#8938).
+not admit it.
 
 ## Ownership boundary
 
@@ -398,11 +398,11 @@ tracked. A leading UTF-8 byte order mark is ignored.
   partial. sbt can read them through delegation, but the grammar keeps only the
   forms it can prove.
 - Sbt rows join a Maven registry identity through
-  `packageidentity.ManifestConsumptionKeys` (#8961): a `%` row by its exact
+  `packageidentity.ManifestConsumptionKeys`: a `%` row by its exact
   name, a `%%` row only by `sbt_binary_artifact`, and every other row (`%%%`,
   custom `cross`, no known binary version, a pre-release) not at all. The
   parser does not change for this: `name` stays the unsuffixed
-  `organization:name`. Rows use the section-keyed entity id (#8962): the
+  `organization:name`. Rows use the section-keyed entity id: the
   identity discriminator folds in the declared revision and the
   cross-version label, because `name` alone cannot tell `%` from `%%` and sbt
   appends repeat declarations to the sequence without de-duplicating.

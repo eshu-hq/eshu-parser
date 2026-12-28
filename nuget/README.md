@@ -4,7 +4,7 @@
 
 This package owns repository-side MSBuild project-file (`.csproj`) dependency
 parsing, plus the two shared props files `Directory.Packages.props` and
-`Directory.Build.props` (#8824). It turns each file into `content_entity`-shaped
+`Directory.Build.props`. It turns each file into `content_entity`-shaped
 dependency rows the supply-chain impact reducer can correlate against
 package-registry NuGet identities.
 
@@ -32,7 +32,7 @@ isDependency)` with a `variables` bucket carrying one row per
 `source`; no other option is read. Each row always carries:
 
 - `name`: the `Include` attribute, falling back to `Update`. A spec that holds
-  a `%XX` escape (a percent sign and two hex digits) emits no row (#8994):
+  a `%XX` escape (a percent sign and two hex digits) emits no row:
   MSBuild unescapes it before matching, so the escaped text is not the
   package identity. This is the props scanner's wildcard rule.
 - `line_number`: the row's 1-based position in emission order. It is a
@@ -53,7 +53,7 @@ isDependency)` with a `variables` bucket carrying one row per
   `project_property` (every `$(Property)` resolved), `unresolved_msbuild_property`,
   `ambiguous_msbuild_property`, or `missing_version`. A version that holds a
   `%XX` escape, as declared or after property substitution, is
-  `unresolved_msbuild_property` with the declared text in `value` (#8994).
+  `unresolved_msbuild_property` with the declared text in `value`.
 
 These are present only when the file proves them:
 
@@ -84,7 +84,7 @@ declared text so a reader sees exactly what the file said.
 `condition` is the pre-merged item-override value (item-level `Condition`
 wins, group-level is the fallback) and is preserved byte-for-byte for existing
 display and identity consumers. `condition_item` and `condition_group`
-additionally expose the two components separately (#5725) so the identity
+additionally expose the two components separately so the identity
 discriminator can keep two same-name `PackageReference` rows distinct when
 they share an item-level `Condition` but sit under `ItemGroup`s with different
 group-level conditions. Empty components are omitted, so a row with only one

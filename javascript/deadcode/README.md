@@ -28,7 +28,7 @@ import the parent `javascript` package.
 
 ## The two inverted seams
 
-Before issue #6771 these files could not be a package: they sat in a 17-file
+Before these files could not be a package: they sat in a 17-file
 mutually recursive component with the route detectors and the semantics files,
 because route registration decides roots and root detection needs to know what
 registers routes. A `go/types` census measured 24 symbol edges pointing outward.
@@ -44,7 +44,7 @@ parent:
 
 Declaring the interface in the consumer is what makes the compiled dependency
 run one way (`javascript` imports `deadcode`) while the call graph still runs
-both ways. Critically, no part of the parse seam moved: #6062 requires
+both ways. Critically, no part of the parse seam moved: requires
 `ParserFactory`/`ParserReturner` stay at the root pending the `LanguageProvider`
 decision, and they did.
 
@@ -55,7 +55,7 @@ decision, and they did.
 - `RegisteredDeadCodeRootKinds`, `MergeRegisteredRootKinds` — registration-derived
   root kinds and the merge over that map shape. These two are exported **only**
   for the parent's `walk_count_test.go`, which is a mechanism gate for the
-  #4925 gathering optimization and has to reproduce production's exact call
+   gathering optimization and has to reproduce production's exact call
   sequence to count AST walks against it. Exporting for a test is normally a
   smell; it is accepted here because the alternative is a test that measures a
   paraphrase of the production path instead of the path itself. Do not build
@@ -94,19 +94,19 @@ path live in the parent `javascript` package, which owns the parse lifecycle.
   *interface* are not alike: the first dispatches to the method, the second
   panics. Production always supplies a real implementation, but tests pass nil
   and the walk-count tests only survived because they also pass `repoRoot ""`
-  and return before the seam. `rootForFile` restores the pre-#6771 behaviour
+  and return before the seam. `rootForFile` restores the pre- behaviour
   for `SiblingSource`; `frameworkRootKinds`, `expressSemantics` and
   `isControllerMethod` do the same for `FrameworkEvidence`, which shipped in
-  #6940 without one. `sibling_test.go` and `framework_test.go` pin both, each
+   without one. `sibling_test.go` and `framework_test.go` pin both, each
   with a control that fails loudly if an earlier guard starts short-circuiting
   the probe.
 - **Never import the parent.** Go would reject the cycle, and the census behind
-  #6771 shows how readily this directory's call graph produces one. New
+   shows how readily this directory's call graph produces one. New
   framework knowledge belongs in the parent, reached through
   `FrameworkEvidence`.
 - **`Evidence.Parents` is exported for a reason.** The parent threads the same
   `syntax.ParentLookup` through its own helpers. Building a second lookup per
-  file would reintroduce the per-declaration cgo cost that #3586 removed.
+  file would reintroduce the per-declaration cgo cost that removed.
 - **The walk-count contract is measured through `shared.SetWalkNamedHookForTest`,
   not by swapping the parent's `walkNamed` alias.** The alias only sees calls
   made from the parent package, so after this split it counted zero of this

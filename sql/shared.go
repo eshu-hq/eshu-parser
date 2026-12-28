@@ -32,7 +32,7 @@ type sqlLineIndex struct {
 // recovered nodes can be stamped with their real source line. A lone '\r'
 // (classic-Mac) is a line break; in a CRLF pair only the '\n' is recorded, so
 // the pair counts once and Windows checkouts keep the line numbers they
-// always had (#6268).
+// always had.
 func newSQLLineIndex(source []byte) sqlLineIndex {
 	newlines := make([]int, 0)
 	for index := 0; index < len(source); index++ {
@@ -217,7 +217,7 @@ func firstDropTableTargetOffset(node *tree_sitter.Node) (int, bool) {
 // SAME byte offset the update/delete clause already recorded it as a write. That
 // spurious read tag must not survive: an UPDATE/DELETE target is a write, not a
 // read, and a stamped "select" mention now materializes a READS_FROM edge
-// (#5345) — a write mislabeled as a read is wrong graph truth. A table that is
+//  — a write mislabeled as a read is wrong graph truth. A table that is
 // genuinely both read and written in the same routine (e.g. INSERT INTO t SELECT
 // FROM t) keeps a distinct read offset, so its real read survives.
 func dropShadowedReads(mentions []sqlMention) []sqlMention {

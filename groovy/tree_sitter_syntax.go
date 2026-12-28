@@ -20,7 +20,7 @@ type groovySyntaxIndex struct {
 	imports   []map[string]any
 	calls     []map[string]any
 	seenCalls map[string]struct{}
-	// fpStats/fpHasError carry the #6833 code-divergence fingerprint
+	// fpStats/fpHasError carry the code-divergence fingerprint
 	// state (exact-only tier) through the collect walk, whose nodes are
 	// only live during the walk because groovySourceAndSyntax closes the
 	// tree before returning.

@@ -8,11 +8,11 @@ package json
 // absent, not an object, or source is empty. It is the shared real-line
 // lookup for lockfile producers (package-lock.json, packages.lock.json,
 // Pipfile.lock) whose dependency rows are indexed by object key rather than
-// array position (issue #5329): each producer re-sorts its rows for
+// array position: each producer re-sorts its rows for
 // deterministic output, so lines are always resolved by name, never by scan
 // position.
 //
-// This intentionally mirrors the #4873 lockfile-performance rule: it never
+// This intentionally mirrors the lockfile-performance rule: it never
 // runs the RawMessage-copying unmarshalOrderedJSONObject walk over the whole
 // document, only jsonObjectExtractKey (a single targeted RawMessage capture
 // for topKey) followed by jsonObjectKeyLines (a value-skipping flat scan),

@@ -23,7 +23,7 @@ type haskellExtractor struct {
 	lines        []string
 	isDependency bool
 	options      shared.Options
-	// fpStats/fpHasError carry the #6833 code-divergence fingerprint
+	// fpStats/fpHasError carry the code-divergence fingerprint
 	// state (exact-only tier). fpHasError is set in extract from the live
 	// root; nodes stay live for the whole extract walk.
 	fpStats       *fpcontract.Stats
@@ -43,7 +43,7 @@ type haskellExtractor struct {
 	// funcBodies collects every defining equation node per function key in
 	// walk (source) order. The post-walk applyFingerprints attaches one
 	// fingerprint per row over the concatenated equations, so edits to any
-	// equation change the row's fingerprint (issue #6865). Nodes stay live
+	// equation change the row's fingerprint. Nodes stay live
 	// for the whole extract walk; aggregation runs before the caller closes
 	// the tree.
 	funcBodies map[string][]*tree_sitter.Node
@@ -97,7 +97,7 @@ func (e *haskellExtractor) extract(root *tree_sitter.Node) {
 
 // applyFingerprints attaches one fingerprint per function row over the
 // concatenated leaf stream of every defining equation collected during the
-// walk (issue #6865). A single-equation function hashes exactly as before,
+// walk. A single-equation function hashes exactly as before,
 // since one body through the shared core is FingerprintBody. Rows with no
 // defining equation (class-signature rows) keep the no-body skip. This is one
 // record per key, collapsing the old double-record in signature+binding and
@@ -303,7 +303,7 @@ func (e *haskellExtractor) handleBinding(node *tree_sitter.Node, classContext, i
 
 	// Every defining equation feeds the post-walk fingerprint aggregation
 	// (applyFingerprints); nothing attaches here, so the first equation no
-	// longer wins (issue #6865).
+	// longer wins.
 	e.ensureFunctionItem(key, name, context, rootKinds, startLine, endLine, sourceEndLine)
 	body := *node
 	e.funcBodies[key] = append(e.funcBodies[key], &body)

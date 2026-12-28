@@ -6,7 +6,7 @@ The content package owns file content classification for the parser engine:
 what kind of artifact a file is, which template dialect it uses, and whether
 it is infrastructure-as-code relevant. It also owns the skip gate that lets
 `ParsePath` avoid the inference cost for files that cannot produce a
-non-zero classification (issue #4768).
+non-zero classification.
 
 ## Ownership boundary
 

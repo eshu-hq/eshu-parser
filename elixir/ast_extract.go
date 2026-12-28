@@ -24,7 +24,7 @@ type elixirExtractor struct {
 	facts        elixirDeadCodeFacts
 	seenCalls    map[string]struct{}
 	functions    []elixirFunctionSpan
-	// fpStats/fpHasError carry the #6833 code-divergence fingerprint
+	// fpStats/fpHasError carry the code-divergence fingerprint
 	// state (exact-only tier). fpHasError is set in extract from the live
 	// root; nodes stay live for the whole extract walk.
 	fpStats    *fpcontract.Stats

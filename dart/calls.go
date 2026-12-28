@@ -36,7 +36,7 @@ type dartCallSite struct {
 //
 // One dartCallChain is a frame-local of a single dartSyntaxIndex.collect
 // invocation (see syntax_index.go): call-site detection is folded into that
-// single declaration+call traversal (#5350) rather than run as a separate
+// single declaration+call traversal rather than run as a separate
 // second full tree walk. Each collect frame owns a fresh chain for its node's
 // own named children, since nested expressions (call arguments, lambda bodies,
 // cascade sections) form their own independent chains when collect recurses.

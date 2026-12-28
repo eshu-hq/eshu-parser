@@ -39,7 +39,7 @@ type LocalNameBinding struct {
 // CollectConstructorReturnType records the constructor return type for one
 // function_declaration node into returns, if any. It is the single-node
 // visitor used by goCollectFileLevelIndexes (the per-file merged walk in
-// Parse; see #4839) that replaced the standalone goConstructorReturnTypes
+// Parse; see) that replaced the standalone goConstructorReturnTypes
 // full-tree walk.
 func CollectConstructorReturnType(node *tree_sitter.Node, source []byte, returns map[string]string) {
 	name := strings.TrimSpace(shared.NodeText(node.ChildByFieldName("name"), source))
@@ -470,7 +470,7 @@ func goEnclosingFunctionScope(node *tree_sitter.Node, lookup *ParentLookup) *tre
 
 // NearestLexicalScope returns the smallest syntax scope that can bound a
 // local declaration without making inner-block bindings visible outside. The
-// lookup amortizes ancestor traversal to O(1) per step (see #161).
+// lookup amortizes ancestor traversal to O(1) per step.
 func NearestLexicalScope(node *tree_sitter.Node, lookup *ParentLookup) *tree_sitter.Node {
 	for current := node; current != nil; current = lookup.Parent(current) {
 		switch current.Kind() {

@@ -7,9 +7,9 @@ from the surrounding repository layout: the nearest `tsconfig.json` and its
 `baseUrl`/`paths` import-alias mappings, the nearest `package.json` and the
 entry points it declares (`main`, `module`, `bin`, `scripts`, `exports`,
 `types`), repo-relative path normalization, and the stat-keyed cache that
-keeps those filesystem lookups off the parser's hot path (issue #4515 P2a).
+keeps those filesystem lookups off the parser's hot path (P2a).
 It was split out of the `javascript` package's root as part of the
-directory-size reduction in issue #6771 (`golangci-lint`'s 40-file `dirgate`
+directory-size reduction (`golangci-lint`'s 40-file `dirgate`
 cap).
 
 ## Ownership boundary
@@ -41,14 +41,14 @@ one. It is a leaf package: nothing here may import `javascript`.
 - `ProducerPackageName(repoRoot, path) string` — the same name, except `""`
   when the nearest manifest sits under a test, tests, fixtures, testdata, or
   examples directory (`shared.FixtureDirPattern`, whole segments, any ASCII
-  letter case; #8244). It never falls through to an outer manifest. It feeds
-  `package_id` (#7601). `PackageNames` returns both from one walk.
+  letter case;). It never falls through to an outer manifest. It feeds
+  `package_id`. `PackageNames` returns both from one walk.
 - `DeclaredDependencies(repoRoot, path) map[string]struct{}` — union of the
   dependency, dev, peer, and optional dependency names of every `package.json`
-  from the file up to the repo root (#7601 consumer keys).
+  from the file up to the repo root (consumer keys).
 - `NpmAliasTargets(repoRoot, path) map[string]string` — npm-alias dependencies
   (`"alias": "npm:target@range"`) mapped to the target package the producer
-  publishes; an unparseable target maps to `""` and stays unkeyed (#7613).
+  publishes; an unparseable target maps to `""` and stays unkeyed.
 - `PackagePublicSourcePaths(repoRoot, path) []string` — absolute source paths
   exposed through the nearest `package.json`'s `exports`/`types` fields.
 - `RelativeSlashPath(repoRoot, path) (string, bool)`, `CleanPath(path) string`,
@@ -61,7 +61,7 @@ one. It is a leaf package: nothing here may import `javascript`.
   hand-rolled implementation.
 - `SetConfigScopeComputeHooksForTest` — test-only hook installer used by
   regression tests proving a shared config is read+parsed exactly once
-  across many files (issue #4515 P2a).
+  across many files (P2a).
 
 See `doc.go` for the full godoc contract.
 

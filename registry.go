@@ -137,7 +137,7 @@ func NewRegistry(definitions []Definition) (Registry, error) {
 	}, nil
 }
 
-// DefaultRegistry returns the built-in parser metadata catalog for this wave.
+// DefaultRegistry returns the built-in parser metadata catalog.
 func DefaultRegistry() Registry {
 	registry, err := NewRegistry(defaultDefinitions())
 	if err != nil {
@@ -169,7 +169,7 @@ func (r Registry) lookupPath(path string) (Definition, bool) {
 	base := strings.ToLower(filepath.Base(path))
 	// A definition that governs its content store wins over every other
 	// dispatch rule, so a name another rule also claims (Dockerfile.tfvars,
-	// a .npmrc under META-INF/services) is never stored verbatim (#8833).
+	// a .npmrc under META-INF/services) is never stored verbatim.
 	if strings.HasSuffix(base, ".tfvars") || strings.HasSuffix(base, ".tfvars.json") {
 		if definition, ok := r.byKey["tfvars"]; ok && governsContentStore(definition) {
 			return definition, true
@@ -249,7 +249,7 @@ func (r Registry) Definitions() []Definition {
 	return cloneDefinitions(r.definitions)
 }
 
-// Fingerprint returns the parser-set identity for this registry (#7986): a
+// Fingerprint returns the parser-set identity for this registry: a
 // SHA-256 over every definition's key, language, extensions, and exact and
 // prefix names. Definitions stay sorted by parser key and each binding list is
 // normalized and sorted at construction, so the digest is deterministic across

@@ -72,14 +72,14 @@ See doc.go for the godoc contract.
   the `TestKotlinComprehensiveSymbolExtractionGate` golden-fixture gate.
   `engine_kotlin_test_helpers_test.go` carries the local copies of assertion
   and fixture-write helpers these files share; `parsertest` supplies the rest.
-  Relocated from `go/internal/parser` (issue #6062) following the Elixir
-  precedent (#6335): package-owned tests move with the engine tests that
+  Relocated from `go/internal/parser` following the Elixir
+  precedent: package-owned tests move with the engine tests that
   exercise them, while a helper still shared with tests that stay at the
   parent keeps its own local copy here instead of exporting a parent-private
   helper.
 - `kotlin_dead_code_roots_test.go` / `kotlin_spring_route_semantics_test.go`
   — the dead-code root classification and Spring/JAX-RS/Micronaut/Ktor route
-  semantics regressions, relocated from `go/internal/parser` in the #6062
+  semantics regressions, relocated from `go/internal/parser` in the
   tail. Also external-package `kotlin_test` files driving the same exported
   `DefaultEngine`/`ParsePath` API; their bucket, slice, function, and
   framework-semantics assertions come from `parsertest` (top-level functions

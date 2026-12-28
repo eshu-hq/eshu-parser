@@ -17,7 +17,7 @@ import (
 // singleton blocks whose static HCL reference expressions are captured into
 // the row's attribute_references map. Cognito user pool lambda_config
 // triggers (for example `user_migration = module.user_migration_lambda.arn`)
-// are the consumer evidence #12978 needs before an AWS Cognito scan runs.
+// are the consumer evidence needs before an AWS Cognito scan runs.
 //
 // References are captured beside, never instead of, the drift walk: the same
 // paths stay in unknown_attributes so drift classification keeps its

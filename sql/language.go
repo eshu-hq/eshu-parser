@@ -112,7 +112,7 @@ func Parse(
 // grammar can parse them, and the recovered routine is flagged as a procedure.
 //
 // A segment larger than maxSQLSegmentBytes is bounded before it reaches
-// tree-sitter (#4422): an opaque dollar-quoted routine body of that size
+// tree-sitter: an opaque dollar-quoted routine body of that size
 // parses superlinearly and can hard-crash the process via a tree-sitter
 // error-recovery assertion. The interior of every dollar-quoted body in the
 // segment is elided first, which preserves the routine signature for

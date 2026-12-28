@@ -13,7 +13,7 @@ import (
 // goCollectLocalInterfaceName records the lower-cased local interface name
 // for one type_spec node into names, if any. It is the single-node visitor
 // shared by goCollectLocalMapValueTypesAndInterfaceNames (the merged walk
-// used by LocalReceiverBindings; see #4839), which replaced the former
+// used by LocalReceiverBindings; see), which replaced the former
 // standalone goLocalInterfaceNames full-tree walk.
 func goCollectLocalInterfaceName(node *tree_sitter.Node, source []byte, names map[string]struct{}) {
 	if node.Kind() != "type_spec" {

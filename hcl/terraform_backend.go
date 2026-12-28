@@ -45,7 +45,7 @@ var discoverySafeBackendAttributes = map[string]struct{}{
 // go/internal/collector/git/content/envelopes.go); reusing that name
 // here for a completely different value (the backend's own path attribute)
 // would recreate the exact class of collision this function exists to avoid
-// (issue #5594).
+//
 func backendAttributeRowKey(name string) string {
 	if name == "path" {
 		return "state_path"
@@ -231,7 +231,7 @@ var dataRemoteStateSafeConfigAttributes = map[string]struct{}{
 //   - remote_state_locator holds every allowlisted value, literal or
 //     interpolated (raw expression text), each with a "<attr>_is_literal"
 //     bool, matching parseTerraformBackends' row convention. Cross-repo
-//     resolution (issue #12701) reads it to tell an unresolved bucket from an
+//  resolution reads it to tell an unresolved bucket from an
 //     absent one.
 func enrichTerraformRemoteStateDataRow(row map[string]any, block *hclsyntax.Block, source []byte) {
 	if row == nil || block == nil || len(block.Labels) < 2 || block.Labels[0] != "terraform_remote_state" {

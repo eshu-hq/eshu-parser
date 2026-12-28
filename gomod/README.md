@@ -7,7 +7,7 @@ module-checksum files (`go.sum`), and workspace files (`go.work`) into the
 repository dependency rows the
 supply-chain consumption reducer can join to package-registry identity. The
 parser is the Git side of the Go ecosystem dependency evidence story for
-issue [#643](https://github.com/eshu-hq/eshu/issues/643): without it,
+issue: without it,
 Go repositories appear as `missing_evidence: ["owned_packages"]` on the
 supply-chain impact readiness envelope even when registry data is present.
 
@@ -28,7 +28,7 @@ This package owns:
   `go.sum` records every module version any tool has verified, not the
   currently selected version.
 - `go.work` parsing via `modfile.ParseWork` (issue
-  [#8823](https://github.com/eshu-hq/eshu/issues/8823)): one
+  ): one
   `config_kind=workspace_use` row per `use` entry, section `use`. `value` is
   the raw path, untrimmed. `name` is the raw path too, except that a path
   blank after trimming (`use ""`, which the go command resolves to the

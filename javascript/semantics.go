@@ -310,7 +310,7 @@ func detectExpressSemantics(root *tree_sitter.Node, source []byte) (map[string]a
 		// A route registered exactly once has an unambiguous handler. A route
 		// registered more than once (e.g. an inline and a named callback, or two
 		// routers) is ambiguous about which handler serves it, so it stays
-		// unbound rather than attach a handler to the wrong entry (#2721).
+		// unbound rather than attach a handler to the wrong entry.
 		if routeRegistrations[key] == 1 {
 			handler = route.handler
 		}
@@ -388,7 +388,7 @@ func javaScriptHasHapiRouteSignal(source string) bool {
 // routeEntry is the parser-owned wire shape consumed by query read models. The
 // handler symbol is included only when an exact route↔handler binding was
 // observed; an empty handler is omitted so consumers never read a fabricated
-// binding for an inline or middleware-wrapped route (#2721).
+// binding for an inline or middleware-wrapped route.
 func routeEntry(method string, path string, handler string) map[string]string {
 	entry := map[string]string{
 		"method": strings.ToUpper(strings.TrimSpace(method)),

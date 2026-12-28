@@ -11,13 +11,13 @@
 // golang, golang/dataflow, golang/deadcode, or golang/prescan: a package-level
 // symbol census over the pre-split package showed those packages import each
 // other in a cycle unless the shared tree-sitter-node vocabulary lives in one
-// leaf every sibling can depend on (see #6774). It imports only
+// leaf every sibling can depend on. It imports only
 // internal/parser/shared and tree-sitter.
 //
 // ParentLookup, VariableTypeIndex, and ImportedVariableTypeIndex each amortize
 // a full-tree pass so callers resolving many nodes in one file build the
 // index once instead of re-walking the tree, or re-entering tree-sitter's
-// O(depth) Node.Parent(), once per query node (#161). Every resolution
+// O(depth) Node.Parent, once per query node. Every resolution
 // function here is pure and deterministic given the same parsed tree, source
 // bytes, and caller-supplied context (import aliases, struct/interface name
 // sets, constructor-return types); scoped queries go through one of the

@@ -38,8 +38,8 @@ func Parse(
 	payload["traits"] = []map[string]any{}
 	payload["type_aliases"] = []map[string]any{}
 	root := tree.RootNode()
-	// Fingerprint state for the #6833 code-divergence report (exact-only
-	// tier): error graphs are excluded per the #6834 verdict, and per-file
+	// Fingerprint state for the code-divergence report (exact-only
+	// tier): error graphs are excluded per the verdict, and per-file
 	// outcomes accumulate for collector-side telemetry via
 	// payload[fpcontract.StatsKey].
 	fpStats := &fpcontract.Stats{}

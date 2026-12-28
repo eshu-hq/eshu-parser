@@ -22,7 +22,7 @@
 // constraint methods, and dependency-injection callback arguments.
 //
 // This package never imports internal/parser/golang — that back-edge is the
-// import cycle issue #6774 removes. Anything it needs from the old flat
+// import cycle removes. Anything it needs from the old flat
 // package lives in internal/parser/golang/symbols; the golang parser's
 // Parse (language.go) is deadcode's only caller, via Evidence and RootKinds.
 package deadcode

@@ -62,6 +62,6 @@ telemetry.
 
 ## Related docs
 
-- Epic #2705, issue #2826. Callers: `internal/parser/golang`,
+-. Callers: `internal/parser/golang`,
   `internal/parser/python`, and `internal/parser/javascript` (all `cfg_emit.go`)
   render the buckets through this package.

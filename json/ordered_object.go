@@ -241,7 +241,7 @@ func unmarshalOrderedJSONArrayLines(data []byte, baseOffset int64, idx *newlineI
 // json.Unmarshaler topLevelJSONKeyOrder uses). Use this for large flat
 // sections — package-lock.json's "packages"/"dependencies", pipfile.lock's
 // "default"/"develop", a nuget target-framework's package map — where only a
-// name->line lookup is needed and the #4873 lockfile-performance rule against
+// name->line lookup is needed and the lockfile-performance rule against
 // copying every value into a json.RawMessage still applies.
 func jsonObjectKeyLines(data []byte, baseOffset int64, idx *newlineIndex) (map[string]int, error) {
 	decoder := json.NewDecoder(bytes.NewReader(data))

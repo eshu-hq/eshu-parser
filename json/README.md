@@ -105,7 +105,7 @@ binary-search lookup) rather than a synthetic per-section counter. The same
 mechanism backs the lockfile producers (`package-lock.json`,
 `packages.lock.json`, `composer.lock`, `Pipfile.lock`, `Package.resolved`)
 through the shared helpers in `lockfile_lines.go`, which stay off the
-`jsonFilenameNeedsOrderedEntries` full-decode path (issue #4873) and instead
+`jsonFilenameNeedsOrderedEntries` full-decode path and instead
 run one targeted key extraction plus a value-skipping flat scan. Rows whose
 row summarizes a derived/synthesized record rather than pointing at one JSON
 source token (the `data_intelligence.go` and `governance.go` replay-fixture
@@ -113,7 +113,7 @@ rows) carry `line_number: 1` as a documented positional placeholder, not a
 real source line — these rows describe an external system's state (a
 warehouse table, a BI dashboard, a data-governance assignment), not a JSON
 key/value token in the replay document, so no real source line exists to
-report. #5329 tried omitting `line_number` for these rows instead of stating
+report. tried omitting `line_number` for these rows instead of stating
 the placeholder, on the theory that this would leave the materialized entity
 with no real source line. That theory did not hold: `entityBucketsFromParsed`
 defaults an absent `line_number` to `0`, and `shape.indexedEntity.lineNumber()`
@@ -122,7 +122,7 @@ coerces any value below `1` back to `1` before it is hashed into
 materialized entity ends up at line `1` whether the parser omits
 `line_number` or states it explicitly. `line_number` therefore states the
 value honestly instead of relying on that coercion while claiming otherwise.
-See issue #5358 for the follow-up correctness finding and issue #5329 for the
+See for the follow-up correctness finding and for the
 original real-line-number work these rows are a documented exception to.
 
 `composer.lock` rows likewise represent exact PHP package versions

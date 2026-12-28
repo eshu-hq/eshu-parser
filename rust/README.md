@@ -164,14 +164,14 @@ Every Cargo decode goes through `decodeCargoTOML`, which runs the shared
 `github.com/eshu-hq/eshu-sdk/parsercontract/toml/bounds` guard at depth 64 (`cargoMaxNesting`)
 before `toml.Unmarshal`. go-toml v2.3.1 has no depth bound: about 885,000
 nested `[`, 483,000 inline tables, or a million dotted-key segments overflow
-the goroutine stack and kill the process (#8985). A too-deep `Cargo.toml` or
+the goroutine stack and kill the process. A too-deep `Cargo.toml` or
 `Cargo.lock` returns an error wrapping `bounds.ErrTooDeep` (or
 `bounds.ErrUnterminatedString`), so the collector skips that one file and
 keeps indexing the repository. A too-deep ancestor workspace manifest is
 skipped like any other unreadable one, and the member still parses. Real
 Cargo files nest about four levels.
 
-The same call bounds the decoder's quadratic key lookup (#8991): go-toml
+The same call bounds the decoder's quadratic key lookup: go-toml
 scans a linked list per table, so 100,000 keys in one `[dependencies]` table
 took 18.5 s. `cargoMaxKeyWork` (25,000,000) caps the tracker's key-lookup
 steps, and a file over it returns an error wrapping `bounds.ErrTooManyKeys`.
@@ -198,10 +198,10 @@ feature solving, manifest-to-lockfile feature resolution, and cross-crate
 semantic module resolution are still not modeled. Add package-local tests before
 widening either claim.
 
-### Regex disposition (issues #3540, #3572)
+### Regex disposition
 
 Lifetime extraction and the macro-definition name read now use tree-sitter AST
-nodes instead of regex (#3572). The remaining Rust regexes either operate on the
+nodes instead of regex. The remaining Rust regexes either operate on the
 text of an already-located AST node, validate a token, or read a macro body the
 grammar deliberately leaves unparsed; none performs primary symbol extraction by
 scanning raw source, so all stay documented exceptions rather than conversions:

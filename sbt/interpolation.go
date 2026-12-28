@@ -7,7 +7,7 @@ package sbt
 // `s"""..."""` and any other identifier glued to a quote). An interpolation
 // hole `${...}` holds Scala code, so its braces belong to the bracket depth
 // only when they really open and close, and the strings nested inside it may
-// hold unbalanced brackets (issue #8980). The scanner consumes each hole with
+// hold unbalanced brackets. The scanner consumes each hole with
 // brace depth and skips the strings, character literals, and comments inside
 // it, so no bracket that is string content ever reaches the lexer's bracket
 // stack. A hole the scanner cannot close ends the string at the line (or at

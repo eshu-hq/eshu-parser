@@ -119,7 +119,7 @@ Terraform block path.
 
 A `terraform_resources` row carries `environment` when its file sits under a
 directory that declares one, such as `environments/retail-qa/main.tf` (issue
-#12642). The value is the directory name after `environment.Canonical`, so
+). The value is the directory name after `environment.Canonical`, so
 `platform-qa` and `retail-qa` stay distinct and `staging` becomes `stage`. A resource in
 `modules/` or at a root with no such directory has no `environment` key, and
 the infrastructure inventory counts it as `unknown`. The directory is read
@@ -143,7 +143,7 @@ observe walker failures rather than infer them from missing rows.
 The walker reads every file it visits -- the starting `terragrunt.hcl` and
 each parent it follows -- with its own `os.ReadFile`, so it bypasses
 `shared.ReadSource` and normalizes line endings itself with
-`shared.NormalizeLineEndings` (`include_chain.go:141`, #6306). This is not
+`shared.NormalizeLineEndings` (`include_chain.go:141`). This is not
 cosmetic. `hclsyntax` recognises only `\n` and `\r\n` as a newline (its
 scanner defines `Newline = '\r' ? '\n'` and ends a `#` or `//` comment at
 end-of-line), so on a classic-Mac file one leading comment swallows the rest
@@ -165,7 +165,7 @@ neither value silently overwrites the other (`terragrunt_remote_state.go:54`).
 the other way round: `row["path"]` was already the parser-side source file
 path before backends had a `path` attribute of their own, so the local
 backend's `path` attribute is captured under `row["state_path"]` instead
-(`backendAttributeRowKey`, issue #5594) — not `row["local_path"]`, because the
+ (`backendAttributeRowKey`) — not `row["local_path"]`, because the
 durable `repository` fact already has an established `local_path` field
 meaning the repo checkout root, and reusing that name here would recreate the
 exact collision this split exists to avoid. A bare `backend "local" {}` with

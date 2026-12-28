@@ -80,7 +80,7 @@ func AliasesForImportPath(index map[string][]string, importPath string) []string
 // alias. Sorting keeps ambiguous aliases (two paths sharing one alias, as in
 // uncompilable or intermediate sources) deterministic: every caller that
 // resolves an alias to a path must pick from this list instead of ranging the
-// index map, whose iteration order is random per process (issue #6947).
+// index map, whose iteration order is random per process.
 func ImportPathsForAlias(alias string, index map[string][]string) []string {
 	trimmed := strings.TrimSpace(alias)
 	if trimmed == "" {

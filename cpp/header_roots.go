@@ -78,7 +78,7 @@ func AnnotatePublicHeaderRoots(payload map[string]any, repoRoot string, sourcePa
 		// It needs its own: cppLineCommentPattern is `(?m)//.*$`, and on a
 		// classic-Mac header `(?m)$` matches only at EOF, so the first `//`
 		// comment strips the rest of the file and the header yields zero
-		// public declarations (issue #6306).
+		// public declarations.
 		for _, declaration := range cppHeaderPublicDeclarations(string(lineending.NormalizeLineEndings(source))) {
 			for _, function := range functions[declaration] {
 				appendCPPDeadCodeRootKind(function, cppPublicHeaderAPIRoot)

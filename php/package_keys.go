@@ -11,7 +11,7 @@ import (
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
-// This file stamps the PHP half of the #7601 cross-repository call keys. A
+// This file stamps the PHP half of the cross-repository call keys. A
 // producer class or interface that composer autoloads through psr-4 carries
 // package_id (its composer.json name) and export_name (its fully qualified
 // name), and a public static method of such a class carries export_name
@@ -22,7 +22,7 @@ import (
 // definition carries it, so each rule here leaves a key off rather than name a
 // symbol it cannot prove.
 
-// phpPackageKeys holds the per-file state of the #7601 key rules.
+// phpPackageKeys holds the per-file state of the key rules.
 type phpPackageKeys struct {
 	repoRoot string
 	path     string
@@ -39,7 +39,7 @@ type phpPackageKeys struct {
 	// publicStaticMethods are the class methods eligible for a producer key.
 	publicStaticMethods []phpStaticMethod
 	// publicInstanceMethods are the concrete public instance methods eligible
-	// for a #8280 instance key.
+	// for a instance key.
 	publicInstanceMethods []phpStaticMethod
 	// scopes holds the variable summary of each scope root by node ID and
 	// newAssigned the variables some `new` of a locked class writes; both are
@@ -52,7 +52,7 @@ type phpPackageKeys struct {
 	locksRead bool
 	// lockedPackages memoizes locks.Package per fully qualified class name.
 	lockedPackages map[string]string
-	// functions are the free functions eligible for a #8280 function key.
+	// functions are the free functions eligible for a function key.
 	functions []phpFunctionDeclaration
 	// functionTargets maps each local function name a `use function` clause
 	// binds to its fully qualified name; blockedFunctions holds names bound to
@@ -116,7 +116,7 @@ func (k *phpPackageKeys) recordUse(fqcn string, alias string) {
 // key. Only a top-level declaration (a child of the file or of a braced
 // namespace body) is staged: a class declared inside a condition, such as the
 // `if (!class_exists(...))` polyfill pattern, may never be the class composer
-// loads (#8280).
+// loads.
 func (k *phpPackageKeys) recordType(node *tree_sitter.Node, parents *phpParentLookup, name string, isClass bool, item map[string]any) {
 	if k == nil || !phpDeclaredAtTopLevel(node, parents) {
 		return
@@ -125,8 +125,8 @@ func (k *phpPackageKeys) recordType(node *tree_sitter.Node, parents *phpParentLo
 }
 
 // recordMethod stages a public class method for the producer key: a static
-// one for Class::method() (#7601), and a concrete, non-magic instance one for
-// $object->method() (#8280).
+// one for Class::method, and a concrete, non-magic instance one for
+// $object->method.
 func (k *phpPackageKeys) recordMethod(node *tree_sitter.Node, typeName string, typeKind string, isPublic bool, item map[string]any) {
 	if k == nil {
 		return

@@ -11,7 +11,7 @@ import (
 // nugetPackagesLockDependencyVariables converts one packages.lock.json
 // document into dependency rows keyed by target framework then package name.
 // line_number is each package key's real source line under
-// "dependencies"[targetFramework] (issue #5329), omitted when source is
+// "dependencies"[targetFramework], omitted when source is
 // unavailable or the line lookup fails.
 func nugetPackagesLockDependencyVariables(document map[string]any, source []byte, lang string) []map[string]any {
 	targets, ok := document["dependencies"].(map[string]any)

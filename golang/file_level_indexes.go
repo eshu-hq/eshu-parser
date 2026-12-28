@@ -14,7 +14,7 @@ import (
 // file in a single shared.WalkNamed pass over root, instead of the three
 // independent full-tree walks that symbols.ImportAliasIndex, the former
 // goConstructorReturnTypes, and the former goLocalNameBindings each used to
-// perform separately for the same Parse call (see #4839). Every node kind
+// perform separately for the same Parse call. Every node kind
 // dispatches to the exact single-node visitor its former standalone walk
 // used, so the combined output is unchanged; only the walk itself is merged.
 //

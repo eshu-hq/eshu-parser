@@ -5,7 +5,7 @@
 `jsdataflow` lowers a TypeScript or JavaScript function into a control-flow graph
 and resolves reaching definitions over it, reusing the language-neutral
 `github.com/eshu-hq/eshu-sdk/parsercontract/analysis/cfg` engine. It is the TS/JS counterpart of the Go lowering and
-the first step toward TS/JS value-flow taint (epic #2705, issue #2826).
+the first step toward TS/JS value-flow taint.
 
 ## Ownership boundary
 
@@ -47,7 +47,7 @@ See `doc.go` for the godoc contract. The surface is:
   `github.com/eshu-hq/eshu-sdk/parsercontract/analysis/summary`, `github.com/eshu-hq/eshu-sdk/parsercontract/analysis/valueflow`, `github.com/eshu-hq/eshu-sdk/parsercontract/analysis/interproc`
   (the value-flow engines), `internal/parser/shared` (node helpers),
   `internal/parser/javascript/syntax` (`ModuleExportName`, so a quoted import
-  specifier name reads as its value, #7461), and
+  specifier name reads as its value), and
   `github.com/tree-sitter/go-tree-sitter`.
 
 ## Telemetry
@@ -58,8 +58,8 @@ telemetry.
 ## Field-sensitive precision (`accesspaths.go`)
 
 Mirrors the Go template (`internal/parser/golang/dataflow/access_paths.go`, issues
-#2999/#3000) so taint that flows through a field, container element, or reference
-alias is no longer a whole-binding false negative (#3252):
+/) so taint that flows through a field, container element, or reference
+alias is no longer a whole-binding false negative:
 
 - **Field-sensitive access paths**: a member target `obj.field = x` defines the
   binding `obj.field`; a member read `obj.field` uses `obj.field` plus the base
@@ -113,5 +113,5 @@ A function literal that is **not** invoked is still not descended into.
 
 ## Related docs
 
-- Epic #2705, issue #2826 (TS/JS + Python lowering). Mirrors the Go lowering in
+- (TS/JS + Python lowering). Mirrors the Go lowering in
   `internal/parser/golang` (`cfg_lower.go`, `cfg_bindings.go`).

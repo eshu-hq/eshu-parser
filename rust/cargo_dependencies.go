@@ -29,7 +29,7 @@ const cargoMaxNesting = 64
 // cargoMaxKeyWork bounds the decoder's key-lookup work before it runs (see
 // bounds.Bounds.KeyWork). go-toml v2.3.1 finds a key by scanning a linked
 // list, so a table of n keys costs about n squared over two: 100,000 keys in
-// one [dependencies] table hold a parse worker for about 18 seconds (#8991).
+// one [dependencies] table hold a parse worker for about 18 seconds.
 // The corpus of 290 real Cargo.toml and Cargo.lock files tops out at 16,919
 // (a 190 KB lockfile; the widest table is 45 keys). 25,000,000 is about
 // 1,480 times that, admits one table of 7,069 keys, and passes a lockfile of

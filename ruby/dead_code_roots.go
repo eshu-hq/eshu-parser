@@ -288,7 +288,7 @@ func rubyCollectScriptBodyNames(syntax *rubySyntax, body *tree_sitter.Node, name
 //
 // The decision itself — accepted-base set, suffix fallbacks, and the
 // keep-biased asymmetries — lives in the shared rubycontroller package so the
-// reducer's repo-wide code-root verdict builder (#5376) re-runs the identical
+// reducer's repo-wide code-root verdict builder re-runs the identical
 // logic and can never drift from the parser. This function only adapts the
 // same-file rubyClassRegistry to the shared rubycontroller.Registry contract;
 // see rubycontroller.Decide for the documented outcomes.
@@ -297,7 +297,7 @@ func rubyCollectScriptBodyNames(syntax *rubySyntax, body *tree_sitter.Node, name
 // two same-file classes whose short names collide across namespaces share one
 // registry entry and the last one registered wins; see rubyClassRegistry's doc
 // for why the qualified name is not keyed here and why repo-wide resolution is
-// deferred to #5376.
+// deferred.
 func rubyIsRailsController(contextName string, registry rubyClassRegistry) bool {
 	return rubycontroller.IsRailsController(contextName, rubySameFileControllerRegistry{registry: registry})
 }
@@ -306,7 +306,7 @@ func rubyIsRailsController(contextName string, registry rubyClassRegistry) bool 
 // rubyClassRegistry to the shared rubycontroller.Registry contract. Class keys
 // are the parser's simple (last-segment) class names. SuffixMatches is ALWAYS
 // empty, which makes the parser's same-file behavior provably unchanged by the
-// #5376 P0 rev-2 identity-carrying walk: with no proper-suffix matches, the
+//  P0 rev-2 identity-carrying walk: with no proper-suffix matches, the
 // suffix-only probe and ambiguity steps never fire, so a qualified base the file
 // cannot resolve exactly still lands on the F1 keep-biased floor exactly as
 // before. Each class has at most one declared superclass same-file.

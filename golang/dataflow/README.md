@@ -6,7 +6,7 @@
 control-flow graph and resolves reaching definitions over it, reusing the
 language-neutral `github.com/eshu-hq/eshu-sdk/parsercontract/analysis/cfg` engine. It is the Go counterpart of
 `internal/parser/javascript/jsdataflow`, extracted from `internal/parser/golang`
-(issue #6774) so the root `golang` package stops importing everything it needs
+ so the root `golang` package stops importing everything it needs
 from one flat, cycle-prone file set.
 
 ## Ownership boundary
@@ -17,7 +17,7 @@ It does NOT own the dataflow algorithm (that is `github.com/eshu-hq/eshu-sdk/par
 semantics or the solver (`github.com/eshu-hq/eshu-sdk/parsercontract/analysis/taint`, `github.com/eshu-hq/eshu-sdk/parsercontract/analysis/interproc`),
 or symbol/parent-lookup/receiver-context helpers shared across the `golang`
 parser (those live in `internal/parser/golang/symbols`). It never imports
-`internal/parser/golang` — that back-edge is exactly the cycle #6774 removes.
+`internal/parser/golang` — that back-edge is exactly the cycle removes.
 
 ## Exported surface
 
@@ -78,7 +78,7 @@ pipeline owns telemetry for the stage that calls it.
 
 ## Related docs
 
-- Issue #6774 (parser/golang leaf split); the Go template this package was
+- (parser/golang leaf split); the Go template this package was
   extracted from is documented by its former home,
   `internal/parser/golang/README.md`.
 - `internal/parser/javascript/jsdataflow/README.md` — the TS/JS sibling this

@@ -8,7 +8,7 @@ deterministic symbol names for the import map (`PreScan`), and the per-file
 interface/method-call evidence a package-level pass aggregates across every
 file in a package before feeding it back into per-file parse options
 (`PreScanFileEvidence` and its per-evidence functions). Extracted from
-`internal/parser/golang` (issue #6774) so the root package stops importing
+`internal/parser/golang` so the root package stops importing
 everything it needs from one flat, cycle-prone file set.
 
 ## Ownership boundary
@@ -21,7 +21,7 @@ root evidence (`internal/parser/golang/deadcode`), which run only after a
 package's prescan evidence is available. It does not own the symbol/parent-
 lookup/type-index helpers shared across the `golang` parser (those live in
 `internal/parser/golang/symbols`). It never imports `internal/parser/golang`
-— that back-edge is exactly the cycle #6774 removes.
+— that back-edge is exactly the cycle removes.
 
 ## Exported surface
 
@@ -72,7 +72,7 @@ stage that drives the prescan pass owns telemetry.
 - **`PreScan` must stay cheap** (`prescan.go`): it collects only function,
   struct, and interface names directly from the tree — never dead-code root
   evidence or other `Parse`-only work, which doubled per-file cost on
-  repo-scale dogfood inputs before this constraint was established (#161).
+  repo-scale dogfood inputs before this constraint was established.
 - **`PreScanFileEvidence` mirrors, not calls, the single-evidence functions**
   (`package_evidence.go`'s `extract*` helpers vs. `package_interface.go`'s
   exported functions): the two are kept behaviorally identical by design, but
@@ -94,7 +94,7 @@ stage that drives the prescan pass owns telemetry.
 
 ## Related docs
 
-- Issue #6774 (parser/golang leaf split).
+- (parser/golang leaf split).
 - `internal/parser/golang/README.md` and `compat_prescan.go` — the root
   package this one was extracted from and its compatibility surface.
 - `internal/parser/go_package_interface_prescan.go` — the package-level

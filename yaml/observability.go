@@ -127,7 +127,7 @@ func appendGrafanaObservabilityFromDocument(
 // evidence from one Helm values file. documents is the caller's
 // already-decoded DecodeDocuments result for the file source; callers share
 // one decode between this and parseHelmValues rather than each decoding the
-// source independently (issue #4847). An empty documents slice — whether
+// source independently. An empty documents slice — whether
 // from a decode error or an empty file — is a no-op, matching the prior
 // per-call swallow-and-return behavior.
 func appendHelmGrafanaObservability(payload map[string]any, path string, documents []any) {

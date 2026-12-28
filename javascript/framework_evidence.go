@@ -15,7 +15,7 @@ import (
 //
 // Route detection and dead-code root detection call into each other: a route
 // registration makes a handler a root, and root detection needs to know which
-// calls register routes. Before issue #6771 both lived in one package and the
+// calls register routes. Before both lived in one package and the
 // mutual recursion was invisible; splitting dead-code analysis out made it an
 // import cycle. deadcode declares the interface and this type satisfies it, so
 // the compiled dependency runs one way (javascript -> deadcode) while the call

@@ -50,7 +50,7 @@ without giving child production code a reverse dependency.
 ## Subpackages
 
 Three leaf packages sit under this one, and none may import it back -- that
-would be an import cycle, which the symbol census behind issue #6771 showed
+would be an import cycle, which the symbol census behind showed
 this directory's call graph produces readily. Each has its own README.
 
 - `project/` -- a source file's project context from the repository layout:
@@ -120,7 +120,7 @@ source scanner, and each is a documented within-string-content exception:
 - `staticComputedMemberNameRe` (unexported, `syntax/names.go`) validates that
   an already-unquoted computed-property string value looks like a static member
   path or numeric literal. It checks within-string content, not source layout.
-  It moved with its owning symbol under issue #6771; see `syntax/README.md` for
+  It moved with its owning symbol; see `syntax/README.md` for
   the full residual-regex rationale and `syntax/names_test.go` for its
   characterization tests.
 - `javaScriptAWSClientServiceRe` / `javaScriptGCPServiceRe`
@@ -158,15 +158,15 @@ parent parser engine and runtime instrumentation. It emits two structured
 `slog.Warn` lines, both with `component=parser.javascript`:
 
 - `javascript-family parse file bounded` (`action=file_skipped`) when a file
-  exceeds the 1 MiB parse cap (`language_helpers.go`, #4766).
+  exceeds the 1 MiB parse cap (`language_helpers.go`).
 - `javascript-family import source exceeds bound` (`action=import_dropped`,
   with `path`, `import_type`, `line_number`, `source_bytes`) when an
   imports-bucket row's module specifier exceeds 1024 bytes and is dropped
-  (`import_bound.go`, #7056).
+   (`import_bound.go`).
 
 ## Gotchas / invariants
 
-Cross-repository call keys (`package_keys.go`, #7601; static member keys in `package_keys_members.go` and `package_keys_closed.go`, #8280) must never name a symbol
+Cross-repository call keys (`package_keys.go`,; static member keys in `package_keys_members.go` and `package_keys_closed.go`) must never name a symbol
 they cannot prove; a bare import is keyed only when a manifest declares it. See
 `doc.go` for the stamped fields and unkeyed shapes; the `engine_package_*` tests pin each.
 
@@ -205,7 +205,7 @@ callbacks, TypeScript interface implementation methods, module-contract exports,
 and public API re-exports must remain grounded in syntax or bounded repository
 files. A re-export row needs the grammar's string-literal `source` field, and
 `import_bound.go` drops (and logs) any imports-bucket row whose specifier is
-over 1024 bytes before it can become a `Module` node name (#7056).
+over 1024 bytes before it can become a `Module` node name.
 Receiver type metadata is likewise bounded to local syntax: constructor
 assignments, typed fields, typed parameters, and simple typed function returns.
 Function values passed as call or constructor arguments are emitted as
@@ -230,7 +230,7 @@ and `syntax` subpackages carry their own in-package suites instead of sharing
 this one: `project/scope_cache_test.go`, `project/tsconfig_test.go`, and
 `project/package_json_test.go` (`package project`), and `syntax/names_test.go`
 (`package syntax` -- five of the ten residual-regex tests that used to live in
-this package's own residual-regex file before issue #6771 moved
+this package's own residual-regex file before moved
 `staticComputedMemberNameRe` into `syntax/names.go`; the other five, for the
 two regexes that stayed here, remain in `residual_regex_characterization_test.go`).
 
@@ -312,7 +312,7 @@ each package that needs one carries its own. Relocating them left
 were deleted in the same change.
 
 The parent's `assertBoolFieldValue` outlived that sweep because the NuGet
-dependency tests were still at root and still called it. #6503 then gave the
+dependency tests were still at root and still called it. then gave the
 NuGet project parser its own package, with its own copy in
 `nuget/test_helpers_test.go`, which took the parent's last caller away. Neither
 change is wrong alone and neither conflicts with the other in git, so the
@@ -323,9 +323,9 @@ The external test package may import `internal/parser`; the non-test package
 must not. Go compiles `javascript_test` separately, so this keeps the
 black-box coverage without making the package depend on the parent dispatcher.
 
-A final #6062 relocation moved the parent-level `equivalence_dump_test.go`
+A final relocation moved the parent-level `equivalence_dump_test.go`
 here as external `javascript_test` coverage. `TestDumpJSParseCorpus` is a
-guarded, env-gated 0/0-equivalence harness for issue #4868 (JS/TS in-file
+guarded, env-gated 0/0-equivalence harness (JS/TS in-file
 multi-walk consolidation): it is a no-op skip unless `JSTS_PARSE_DUMP` names
 an output file, in which case it parses every `.ts`/`.tsx`/`.js`/`.jsx` file
 under `JSTS_PARSE_CORPUS` (default `../../../../tests/fixtures`, one level

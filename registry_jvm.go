@@ -42,7 +42,7 @@ func jvmDefinitions() []Definition {
 			// gradle-wrapper.properties pins the Gradle distribution, and its
 			// distributionUrl can carry user:password@ userinfo. It is its own
 			// exact-name definition, never bound to the gradle definition above,
-			// and it binds the metadata content-store policy (#8822): the row
+			// and it binds the metadata content-store policy: the row
 			// keeps the path and the source digest with an empty body, and the
 			// wrapper parser emits only the version and the distribution type.
 			// Parser output is not governed by the policy, so the parser, not

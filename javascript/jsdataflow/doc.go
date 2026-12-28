@@ -4,8 +4,8 @@
 // Package jsdataflow lowers a TypeScript or JavaScript function into a
 // control-flow graph and resolves reaching definitions over it, reusing the
 // language-neutral github.com/eshu-hq/eshu-sdk/parsercontract/analysis/cfg engine. It is the TS/JS counterpart of the
-// Go lowering and the first step of TS/JS value-flow taint (epic #2705, issue
-// #2826).
+// Go lowering and the first step of TS/JS value-flow taint (, issue
+// ).
 //
 // Control flow is lowered precisely for blocks, if/else, for, for-in/of, and
 // while; constructs not modeled precisely yet contribute their identifier uses

@@ -42,7 +42,7 @@ func Parse(
 	root := tree.RootNode()
 	// Build the parent-lookup once per file so every helper that walks
 	// ancestors does so in amortized O(1) per step instead of paying
-	// tree-sitter's O(depth) Node.Parent() cost on each call (#161).
+	// tree-sitter's O(depth) Node.Parent cost on each call.
 	lookup := symbols.BuildParentLookup(root)
 	importAliases, constructorReturns, localNameBindings := goCollectFileLevelIndexes(root, source, lookup)
 	localReceiverBindings := symbols.LocalReceiverBindings(root, source, constructorReturns, lookup)
@@ -61,7 +61,7 @@ func Parse(
 	// Skip the parent-lookup build and full-tree walk in
 	// goHTTPFrameworkSemantics entirely when the file imports none of
 	// net/http or a goRouteFrameworkConstructors framework package: it can
-	// only ever return (nil, false) for such a file (issue #5219). Profiling
+	// only ever return (nil, false) for such a file. Profiling
 	// on the kubernetes corpus (17,490 files) showed this gate skips the
 	// walk for 94.7% of files, output-identical.
 	fileFramework := ""
@@ -74,14 +74,14 @@ func Parse(
 	scope := options.NormalizedVariableScope()
 	packageImportPath := strings.TrimSpace(options.GoPackageImportPath)
 	if packageImportPath != "" {
-		// The file's own package import path (#7347). The projector reads
+		// The file's own package import path. The projector reads
 		// this back out of parsed_file_data to place the file in its Go
 		// package for package-level import cycles. Absent without package
 		// identity, so those payloads stay byte-identical.
 		payload["package_import_path"] = packageImportPath
 	}
-	// Fingerprint state for the #6833 code-divergence report: error graphs
-	// are excluded per the #6834 verdict, and per-file outcomes accumulate
+	// Fingerprint state for the code-divergence report: error graphs
+	// are excluded per the verdict, and per-file outcomes accumulate
 	// for collector-side telemetry via payload[fpcontract.StatsKey].
 	fpStats := &fpcontract.Stats{}
 	fpHasError := root.HasError()
@@ -173,7 +173,7 @@ func Parse(
 				"lang":        "go",
 			}
 			// The alias is recorded verbatim, including the blank ("_") and
-			// dot (".") bindings: delta derivation (#10301) must tell a
+			// dot (".") bindings: delta derivation must tell a
 			// file whose bare names may come from a dot-imported package
 			// apart from one whose bare names are provably same-package.
 			// The in-memory import-alias index still ignores those two

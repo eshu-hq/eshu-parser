@@ -166,7 +166,7 @@ func FingerprintBody(lang string, body *tree_sitter.Node, src []byte) *fpcontrac
 }
 
 // FingerprintBodies fingerprints the concatenated leaf stream of several
-// body nodes in order (issue #6865: every defining equation of a Haskell
+// body nodes in order (: every defining equation of a Haskell
 // function feeds one fingerprint). A single body hashes exactly as
 // FingerprintBody: both funnel into this one core, so single-equation output
 // is byte-identical. Nil bodies are skipped; an all-nil or empty list yields

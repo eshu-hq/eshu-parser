@@ -11,7 +11,7 @@ import (
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
-// This file stamps the #8280 PHP function keys. A namespaced free function
+// This file stamps the PHP function keys. A namespaced free function
 // that composer loads through autoload.files carries export_name
 // function:<FQN>: PHP keeps functions and classes in separate tables, so a bare
 // <FQN> could collide with a class of the same name. A consumer keys a bare

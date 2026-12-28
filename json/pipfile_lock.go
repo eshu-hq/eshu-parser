@@ -24,7 +24,7 @@ func pipfileLockDependencyVariables(document map[string]any, source []byte) []ma
 
 // pipfileLockSectionRows converts one Pipfile.lock section ("default" or
 // "develop") into rows. line_number is each package key's real source line
-// within that section (issue #5329), omitted when source is unavailable or
+// within that section, omitted when source is unavailable or
 // the line lookup fails.
 func pipfileLockSectionRows(document map[string]any, source []byte, section string, dev bool) []map[string]any {
 	raw, ok := document[section].(map[string]any)

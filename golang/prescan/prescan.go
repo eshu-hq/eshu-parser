@@ -17,7 +17,7 @@ import (
 // must stay cheap: collect function, struct, and interface names directly
 // from the tree-sitter tree without running the semantic dead-code roots or
 // other Parse-only payload work, which earlier doubled per-file parse cost on
-// repo-scale dogfood inputs (see #161).
+// repo-scale dogfood inputs.
 func PreScan(parser *tree_sitter.Parser, path string) ([]string, error) {
 	source, err := shared.ReadSource(path)
 	if err != nil {

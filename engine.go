@@ -131,7 +131,7 @@ type PreScanFileStat struct {
 
 // PreScanRepositoryPathsWithWorkersStats is the stats-returning counterpart to
 // PreScanRepositoryPathsWithWorkers, used by collectors that need to attribute
-// pre_scan wall time per language (#4767). It performs the identical scan —
+// pre_scan wall time per language. It performs the identical scan —
 // same worker pool, same merge and sort behavior, same import-map contract —
 // and additionally returns one PreScanFileStat per file that actually
 // dispatched to a language pre-scanner, so an operator-facing summary reflects
@@ -288,7 +288,7 @@ func (e *Engine) parseDefinition(
 	case "cabal":
 		// Metadata-only: the cabal sub-package owns the tested-with reader;
 		// the single call stays inline so the capped parser directory grows
-		// by no file (#9308).
+		// by no file.
 		return cabalparser.Parse(resolvedPath, isDependency, shared.Options{
 			IndexSource:   options.IndexSource,
 			VariableScope: options.VariableScope,

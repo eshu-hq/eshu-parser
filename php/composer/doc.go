@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 eshu-hq
 
 // Package composer reads the Composer manifests the PHP adapter needs to key
-// cross-repository calls (#7601): the nearest composer.json for the producer
+// cross-repository calls: the nearest composer.json for the producer
 // half (ProducerPackage) and every composer.lock up to the repository root
 // for the consumer half (LocksFor, Locks.Package). Package-name validation
 // and manifest name extraction delegate to
@@ -15,7 +15,7 @@
 // (ValidPackageName) and an autoload psr-4 prefix maps the class to exactly
 // the file that declares it. A consumer class is keyed only when a
 // composer.lock names the package that provides it through the longest
-// covering psr-4 prefix. A producer free function (#8280,
+// covering psr-4 prefix. A producer free function (,
 // ProducerFunctionPackage) is keyed only when the nearest composer.json lists
 // its file in autoload.files and a psr-4 prefix of that manifest covers it.
 // Every rule returns "" whenever the answer is not proven, so the reducer's unique-or-unresolved rule never sees a guessed key.

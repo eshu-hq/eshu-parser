@@ -360,7 +360,7 @@ func (l *lexer) scanString(interpolated bool) (tokenKind, string) {
 	if interpolated {
 		// An interpolated string holds `${...}` holes with nested strings
 		// inside; scanInterp consumes them with brace depth so no bracket
-		// that is string content reaches the bracket stack (issue #8980).
+		// that is string content reaches the bracket stack.
 		// The value is computed at build time, so the token stays opaque.
 		l.scanInterp()
 		return kindOpaque, boundOpaque(l.src[start:l.pos])

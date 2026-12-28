@@ -49,8 +49,8 @@ func Parse(
 		evidence.Digest = pythondep.PythonRuntimeDigest(original)
 		payload["python_runtime_evidence"] = evidence
 	}
-	// Fingerprint state for the #6833 code-divergence report: error graphs
-	// are excluded per the #6834 verdict, and per-file outcomes accumulate
+	// Fingerprint state for the code-divergence report: error graphs
+	// are excluded per the verdict, and per-file outcomes accumulate
 	// for collector-side telemetry via payload[fpcontract.StatsKey].
 	fpStats := &fpcontract.Stats{}
 	fpHasError := root.HasError()

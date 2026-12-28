@@ -36,8 +36,8 @@ type SectionPositions struct {
 
 // Positions groups per-section SectionPositions for one CloudFormation
 // document. Both adapters populate it with real per-entity positions: the
-// YAML adapter via a gopkg.in/yaml.v3 node walk (issue #5328) and the JSON
-// adapter via the ordered-entry JSON walk (issue #5348). A caller with no
+// YAML adapter via a gopkg.in/yaml.v3 node walk and the JSON
+// adapter via the ordered-entry JSON walk. A caller with no
 // position evidence passes a zero Positions (what Parse does), which keeps the
 // single-document-root-line behavior for line_number and omits end_line
 // entirely, unchanged from before this type existed.
@@ -58,7 +58,7 @@ type Positions struct {
 // which happens for a caller that passes a zero Positions (Parse) or a
 // document-level walk failure in either adapter (the YAML root node
 // unavailable, or the JSON ordered walk failing on bytes stdjson already
-// accepted -- issue #5348). ParseWithPositions uses known to decide whether to
+// accepted --). ParseWithPositions uses known to decide whether to
 // emit an end_line field at all: Parse's zero-Positions callers must keep
 // their original line_number-only row shape verbatim, and a total-failure
 // fallback must not fabricate a same-as-start end_line that would collapse

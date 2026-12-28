@@ -14,7 +14,7 @@ import (
 // matches the repository-relative paths a non-store content-store policy
 // governs: each governed definition's exact names, extensions, prefix names,
 // and path dispatches (including `*` and `**/` globs). It returns "" when no
-// definition is governed. The eshu_dp_content_policy_raw_rows gauge (#8833) runs
+// definition is governed. The eshu_dp_content_policy_raw_rows gauge runs
 // it in SQL. A path a higher-precedence dispatch claims first
 // (META-INF/services/x.tfvars) still matches; the gauge over-counts such a
 // path, never under-counts.

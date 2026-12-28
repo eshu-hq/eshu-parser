@@ -67,7 +67,7 @@ func collectPHPTraitDeclaration(state *phpParseState, node *tree_sitter.Node) {
 
 // collectPHPEnumDeclaration emits a PHP 8.1 enum row, records interface
 // implementations, and walks declared enum methods. Package keys are
-// intentionally omitted per #7601.
+// intentionally omitted.
 func collectPHPEnumDeclaration(state *phpParseState, node *tree_sitter.Node) {
 	name := phpDeclarationName(node, state.source)
 	if name == "" {

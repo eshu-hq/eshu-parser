@@ -8,7 +8,7 @@ concrete signals that a declaration is a reachability root even though
 nothing in the file calls it directly (an HTTP handler registered by name, a
 cobra command's `Run`/`RunE`, an interface implementation satisfied only
 through a variable of the interface type, and similar framework or
-type-system wiring). Extracted from `internal/parser/golang` (issue #6774) so
+type-system wiring). Extracted from `internal/parser/golang` so
 the root package stops importing everything it needs from one flat,
 cycle-prone file set.
 
@@ -22,7 +22,7 @@ analysis or graph traversal itself — that happens downstream of the parser,
 over the fact this package emits. It does not own symbol/parent-lookup/
 receiver-context helpers shared across the `golang` parser (those live in
 `internal/parser/golang/symbols`). It never imports `internal/parser/golang`
-— that back-edge is exactly the cycle #6774 removes.
+— that back-edge is exactly the cycle removes.
 
 ## Exported surface
 
@@ -87,7 +87,7 @@ pipeline owns telemetry for the stage that calls it.
 
 ## Related docs
 
-- Issue #6774 (parser/golang leaf split).
+- (parser/golang leaf split).
 - `internal/parser/golang/deadcode/semantic/README.md` — the semantic
   evidence pass this package composes with registration and signature roots.
 - `internal/parser/golang/README.md` — the parser this package's evidence

@@ -9,7 +9,7 @@ import (
 )
 
 // This file builds the image_overrides parsed_file_data bucket (issue
-// #5440): per-image container tag/digest version truth for Helm values
+// ): per-image container tag/digest version truth for Helm values
 // "image:" blocks and Kustomize kustomization.yaml "images:" lists. Both
 // existing producers deliberately discard this information from their own
 // buckets -- helm_values[].image_repositories strips tag/digest
@@ -22,23 +22,23 @@ import (
 // The `environment` field's resolution logic (helmImageOverrideEnvironment,
 // imageOverrideDirectoryEnvironment, helmValuesEnvironment, and the token
 // allowlist) lives in image_overrides_environment.go, split out to keep
-// both files under the repo's 500-line package-file cap (issue #5440
+// both files under the repo's 500-line package-file cap (
 // round-3 review).
 //
 // Consumer routing (verified against live issue bodies, round-4 review; an
-// earlier round of this work cited issue #5441 here and at seven other
-// sites -- #5441 is "iac: persist relationship Details and Terraform
+// earlier round of this work cited here and at seven other
+// sites -- is "iac: persist relationship Details and Terraform
 // attributes at the graph write" and has nothing to do with this bucket, a
 // misattribution corrected across all eight sites in the same commit as
-// this comment): this bucket has no consumer yet. Issue #5445 ("contract
+// this comment): this bucket has no consumer yet. ("contract
 // the extraction surface: registry entries + typed accessors") governs the
 // typed-accessor CONTRACT this bucket follows -- registering Helm/
 // Kustomize/Terraform/ArgoCD parsed_file_data shapes behind typed
-// accessors instead of raw map reads. Issue #5469 ("vuln: tiered
+// accessors instead of raw map reads. ("vuln: tiered
 // deployed-version resolution") aims to judge a vulnerability finding's
 // version from the strongest available tier, including branch-resolved
 // manifest evidence; a Helm/Kustomize declared image tag/digest (this
-// bucket's data) is the kind of evidence that tier would use, though #5469
+// bucket's data) is the kind of evidence that tier would use, though
 // does not yet name this bucket explicitly -- do not read that as a
 // commitment. Graph projection of this bucket (a node label and reducer
 // materialization) has no assigned issue.
@@ -126,7 +126,7 @@ func helmImageOverrideRow(image map[string]any, path string, environment string)
 // so the two functions agree on where the repository identity ends, but is
 // intentionally independent -- neither function calls the other -- so a
 // future change to one can never silently change the other's pinned output.
-// image_repositories must stay byte-identical (issue #5440).
+// image_repositories must stay byte-identical.
 func parseInlineImageVersion(raw string) (tag string, digest string) {
 	trimmed := strings.TrimSpace(raw)
 	trimmed = strings.Trim(trimmed, `"`)
@@ -154,7 +154,7 @@ func parseInlineImageVersion(raw string) (tag string, digest string) {
 // no-op match-target declaration -- Kustomize itself performs no image
 // substitution for it -- so it is skipped rather than emitting a row that
 // would tell a consumer "yes, a version override is declared" when the
-// honest answer is "no version was declared" (issue #5440 review).
+// honest answer is "no version was declared" (review).
 //
 // This function's own build order follows the source images[] list order
 // (a real list, not a randomized map walk like the Helm producer), but
@@ -258,7 +258,7 @@ func compareImageOverrideRows(a, b map[string]any) int {
 // pure function of ROW CONTENT (via compareImageOverrideRows) rather than of
 // however they arrived from their producer -- specifically, Go's
 // `for key, item := range typed` map walk in collectHelmImageOverrides,
-// whose iteration order Go deliberately randomizes per call (issue #5440
+// whose iteration order Go deliberately randomizes per call (
 // review: 300 parses of the byte-identical Helm input produced 5 different
 // row orderings before this fix).
 //
@@ -281,7 +281,7 @@ func sortImageOverrideRowsByContent(rows []map[string]any) {
 
 // dedupeImageOverrideRows removes exact-duplicate image_overrides rows --
 // identical on every field -- while preserving the first occurrence's
-// position, and is applied by both producers above (issue #5440 review).
+// position, and is applied by both producers above (review).
 //
 // A row that is byte-for-byte identical to another carries zero
 // distinguishing information: image_overrides has no "declared under"
@@ -295,7 +295,7 @@ func sortImageOverrideRowsByContent(rows []map[string]any) {
 // distinct declaration and is kept.
 //
 // This scans deduped-so-far linearly for each row rather than hashing into a
-// map (issue #5440 review, second pass). The first version built a
+// map (review, second pass). The first version built a
 // fmt.Sprintf string key (reflection-based, allocates every call); the
 // second version replaced it with a flat 9-field comparable struct key --
 // but that struct measured 136 bytes, over the Go runtime's 128-byte

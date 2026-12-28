@@ -13,7 +13,7 @@ import (
 )
 
 // GoModulePath reports the module path declared by the go.mod in repoRoot,
-// or "" when no readable go.mod names a module. See issue #6306 for the
+// or "" when no readable go.mod names a module. See for the
 // bare-CR normalization this read depends on.
 func GoModulePath(repoRoot string) string {
 	body, err := shared.ReadFileCapped(filepath.Join(repoRoot, "go.mod")) // #nosec G304 -- reads go.mod at a path derived from the scan target repo root; capped at shared.SourceReadCap (#8986)
@@ -25,7 +25,7 @@ func GoModulePath(repoRoot string) string {
 	// classic-Mac go.mod would otherwise collapse into one line, Fields would
 	// see far more than two, and the module path would come back empty --
 	// silently costing every Go package in the module its import path
-	// (issue #6306).
+	//
 	for _, line := range strings.Split(string(lineending.NormalizeLineEndings(body)), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) == 2 && fields[0] == "module" {

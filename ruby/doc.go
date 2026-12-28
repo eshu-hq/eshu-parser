@@ -37,7 +37,7 @@
 // `resources`/`resource` DSL macro, or an explicit `to:` target that does not
 // parse into a clean unqualified controller#action -- and stamps
 // framework_semantics.rails.has_unmodeled_routes so a downstream consumer
-// (the #5494 reducer route-liveness join) can treat the repo's route surface
+//  (the reducer route-liveness join) can treat the repo's route surface
 // as ambiguous rather than silently reading a macro-covered action as
 // unrouted.
 package ruby

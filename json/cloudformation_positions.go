@@ -14,7 +14,7 @@ import (
 // contain a nested "Resources" or "Outputs" key (for example
 // AWS::CloudFormation::Stack's nested template body) is never mistaken for a
 // template section. This is the JSON twin of the YAML adapter's
-// cloudformationSections (issue #5348 mirrors issue #5328).
+// cloudformationSections (mirrors).
 var cloudformationSections = []string{"Parameters", "Conditions", "Resources", "Outputs"}
 
 // cloudformationPositionFallback records one degraded-position event: a
@@ -22,7 +22,7 @@ var cloudformationSections = []string{"Parameters", "Conditions", "Resources", "
 // line_number/end_line the ordered JSON walk could not resolve, so
 // cloudformation.ParseWithPositions fell back to the section header line or the
 // document-root line instead. The collector layer turns these into the shared
-// CloudFormationPositionFallbacks counter (issue #5328); the entity itself is
+// CloudFormationPositionFallbacks counter; the entity itself is
 // never dropped -- only its precision degrades. It is the JSON twin of the YAML
 // adapter's identically named type.
 type cloudformationPositionFallback struct {
@@ -39,7 +39,7 @@ type cloudformationPositionFallback struct {
 // BOM/banner/leading-blank-line-stripped output of normalizeJSONSource), and
 // idx MUST be the matching translated newline index built via
 // buildTranslatedNewlineIndex(source, translate) over the real on-disk source.
-// That pairing is load-bearing (issue #5358, #5348): feeding raw on-disk bytes
+// That pairing is load-bearing: feeding raw on-disk bytes
 // would fail to decode a BOM/banner file and silently degrade every entity to
 // the document-root line, and feeding an untranslated index would bake a wrong
 // on-disk line into every entity after a stripped prefix -- worse than an
@@ -166,10 +166,10 @@ func lastOrderedJSONEntry(entries []orderedJSONEntry, key string) *orderedJSONEn
 // entry's value -- the closing brace/bracket for an object/array, or the last
 // character of a scalar token. It is derived from the verbatim raw value bytes
 // (valueStartByte + len(Value) - 1) rather than a decoder end offset, which can
-// overshoot a bare scalar by trailing lookahead bytes (issue #5348). Callers
+// overshoot a bare scalar by trailing lookahead bytes. Callers
 // resolve it through idx.lineAt to get the entity's end_line. This deliberately
 // does not extend orderedJSONEntry with a stored end offset, so the shared
-// #5329 ordered-walk struct and its generic-JSON consumers gain no new field.
+//  ordered-walk struct and its generic-JSON consumers gain no new field.
 func orderedJSONEntryEndByte(entry orderedJSONEntry) int64 {
 	return entry.valueStartByte + int64(len(entry.Value)) - 1
 }

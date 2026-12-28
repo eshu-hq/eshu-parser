@@ -49,7 +49,7 @@ func importEntries(node *tree_sitter.Node, source []byte, lang string) []map[str
 	if strings.TrimSpace(moduleSource) == "" {
 		// TypeScript import-equals (`import x = require("./x")`) carries
 		// its specifier on the import_require_clause child instead of the
-		// statement's source field (issue #7059).
+		// statement's source field.
 		return importEqualsEntries(node, source, lang)
 	}
 

@@ -4,7 +4,7 @@
 package json
 
 // nugetCentralCoverage returns the coverage entries for the central NuGet
-// declaration files (#8824). They live apart from DependencyCoverage so the
+// declaration files. They live apart from DependencyCoverage so the
 // matrix file stays under the file cap; DependencyCoverage appends them before
 // it sorts.
 func nugetCentralCoverage() []DependencyCoverageEntry {

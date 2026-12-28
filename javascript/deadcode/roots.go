@@ -16,7 +16,7 @@ import (
 
 // Evidence is the per-file dead-code root evidence gathered once per parse.
 // RootKinds answers per declaration from it, so the filesystem and AST work
-// behind these fields happens once rather than per declaration (#4925).
+// behind these fields happens once rather than per declaration.
 //
 // Callers outside this package must obtain one from RootEvidence rather than
 // composing a literal: the framework seam it carries is unexported, and a
@@ -30,7 +30,7 @@ type Evidence struct {
 	hapiPluginFile      bool
 	// Parents amortizes ancestor traversal so dead-code helpers consult a Go
 	// map instead of re-entering cgo via ts_node_parent per declaration node
-	// (see #3586). It is built once per Parse() over the file's own tree and
+	// . It is built once per Parse over the file's own tree and
 	// is exported because the parent package threads the same lookup through
 	// its own helpers.
 	Parents *syntax.ParentLookup

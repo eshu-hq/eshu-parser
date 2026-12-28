@@ -16,7 +16,7 @@ import (
 // can exceed it, and tree-sitter parses such an opaque body superlinearly: a
 // ~1MB dollar-quoted plpgsql body measured >90s to parse and can hard-crash
 // the process via a tree-sitter error-recovery assertion
-// (`stack_node_retain`, SIGABRT) (#4422). 256 KiB is generous headroom above
+// (`stack_node_retain`, SIGABRT). 256 KiB is generous headroom above
 // any observed legitimate single statement while remaining small enough that
 // even a pathological segment parses in well under a second.
 const maxSQLSegmentBytes = 256 * 1024
@@ -220,7 +220,7 @@ func startsStatementBoundary(source string, offset int, depth int) bool {
 // not horizontal whitespace: treating it as whitespace made every statement
 // in a classic-Mac file look mid-line, so the unbalanced-paren recovery
 // boundary was never taken and a malformed statement swallowed its successors
-// (#6268). In a CRLF pair the '\n' is reached first, so nothing changes there.
+// . In a CRLF pair the '\n' is reached first, so nothing changes there.
 func atLineStart(source string, offset int) bool {
 	for index := offset - 1; index >= 0; index-- {
 		switch source[index] {
@@ -267,7 +267,7 @@ func startsKeyword(source string, offset int) bool {
 // occupies, including its terminator. A bare '\r' ends the comment exactly as
 // '\n' does: a classic-Mac migration carries no '\n' at all, so a scan that
 // stopped only on '\n' ran to EOF and swallowed every statement after the
-// first comment before tree-sitter ever saw it (#6268). In a CRLF ending the
+// first comment before tree-sitter ever saw it. In a CRLF ending the
 // '\r' terminates and the following '\n' falls through the caller's normal
 // path, so the bytes each caller emits are unchanged.
 func skipLineComment(rest string) int {

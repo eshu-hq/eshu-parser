@@ -119,7 +119,7 @@ func defaultDefinitions() []Definition {
 		},
 		// tfvars binds *.tfvars (and, by path dispatch, *.tfvars.json) apart
 		// from hcl so a content-store policy on variable-value files never
-		// governs every .tf and .hcl body (#8833). It parses with the hcl engine
+		// governs every .tf and .hcl body. It parses with the hcl engine
 		// and keeps the hcl language.
 		{
 			ParserKey:  "tfvars",
@@ -160,7 +160,7 @@ func defaultDefinitions() []Definition {
 			Ecosystem:  "csharp",
 			Admission:  AdmissionStructuredFact,
 			Extensions: []string{".csproj"},
-			// Exact names only (#8824): .props is no registered extension, so a
+			// Exact names only: .props is no registered extension, so a
 			// stray Common.props or Build.props stays unadmitted.
 			ExactNames: []string{"Directory.Packages.props", "Directory.Build.props"},
 		},
@@ -222,9 +222,9 @@ func defaultDefinitions() []Definition {
 			// admitted name is reviewed. Files that can carry credentials or
 			// literal environment values (.pypirc, .netrc, .env*, mise.toml) stay
 			// out: the content store has no write-time redaction. .npmrc is the
-			// one admitted name, through its own npmrc definition (#8978).
+			// one admitted name, through its own npmrc definition.
 			//
-			// The universal build and tool configuration names (#8814) are
+			// The universal build and tool configuration names are
 			// likewise an explicit list, never an extension rule: .ini, .toml, .xml and
 			// .properties stay unadmitted. Taskfile.yml is not listed because the
 			// .yml extension already admits it as structured YAML, and an exact
@@ -302,7 +302,7 @@ func defaultDefinitions() []Definition {
 			// .npmrc holds registry URLs next to credentials. It is its own
 			// exact-name definition, never bound to the hcl, yaml, or raw_text
 			// definitions, and it binds the metadata content-store policy
-			// (#8978): the row keeps the path and the source digest with an empty
+			// : the row keeps the path and the source digest with an empty
 			// body, and the npmrc parser emits only credential-free registry
 			// URLs. Parser output is not governed by the policy, so the parser,
 			// not the policy, keeps credentials out of facts.
@@ -323,7 +323,7 @@ func defaultDefinitions() []Definition {
 		},
 		// yarnrc binds .yarnrc.yml apart from yaml so a content-store policy on
 		// Yarn's credential-bearing settings file never governs every .yaml and
-		// .yml body (#8833). It parses with the yaml engine and keeps the yaml
+		// .yml body. It parses with the yaml engine and keeps the yaml
 		// language.
 		{
 			ParserKey:  "yarnrc",

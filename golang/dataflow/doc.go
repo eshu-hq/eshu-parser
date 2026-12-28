@@ -44,7 +44,7 @@
 // "interproc_findings", "dataflow_summaries", and "dataflow_sources".
 //
 // This package never imports internal/parser/golang — that back-edge is the
-// import cycle issue #6774 removes. A symbol shared with the sibling
+// import cycle removes. A symbol shared with the sibling
 // internal/parser/golang/symbols package is imported from there rather than
 // duplicated.
 package dataflow

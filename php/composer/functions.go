@@ -12,7 +12,7 @@ import (
 
 // ProducerFunctionPackage returns the composer package that publishes the
 // namespaced free function fqn declared in the file at path, or "" when no
-// consumer can be shown to load it (#8280). psr-4 never loads a function, so
+// consumer can be shown to load it. psr-4 never loads a function, so
 // the nearest composer.json between the file and repoRoot must list the file
 // in autoload.files, which composer requires on every autoload, and one of its
 // autoload psr-4 prefixes must cover fqn, so a consumer's composer.lock maps

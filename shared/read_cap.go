@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 )
 
-// MaxSourceBytes is the per-file read cap for parser input (#8986). A file
+// MaxSourceBytes is the per-file read cap for parser input. A file
 // larger than this never reaches a parser: ReadFileCapped and ReadSource
 // return ErrSourceTooLarge instead of its bytes, and the git collector skips
 // the file at discovery from its recorded size.

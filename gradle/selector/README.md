@@ -17,7 +17,7 @@ None of those texts is an installed version. Nor is text with a `:`, the
 string-notation separator: a version never holds one, so a `:` means a
 classifier or other notation text leaked into the version. A row that marks one resolved
 lets the reducer use `1.+` as the observed version for package matching and
-security-alert comparison (issue #8988). `Exact` rejects all of them and any
+security-alert comparison. `Exact` rejects all of them and any
 text outside a printable-ASCII floor, so a reader marks the row unresolved.
 
 Sources: the Gradle user manual pages "Declaring Versions and Ranges" and

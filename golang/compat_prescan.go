@@ -4,16 +4,16 @@
 package golang
 
 // This file is the golang root's compatibility surface for the prescan
-// family (issue #6774): the pre-parse Go package/file evidence collection
+// family: the pre-parse Go package/file evidence collection
 // moved to internal/parser/golang/prescan, and this stanza keeps every
-// symbol internal/parser (outside this module tree's edit scope for #6774)
+// symbol internal/parser (outside this module tree's edit scope for)
 // still calls compiling unchanged. Each entry is a thin forwarder or type
 // alias with no behavior change; delete an entry once its last external
 // caller has moved to call the prescan package directly.
 //
 // A family move adds a stanza here rather than creating a second
 // compat_*.go file, matching the reducer root's compat_*.go convention
-// (see #6061).
+//
 //
 // Stanzas merged here:
 //   - prescan family (PreScan, PreScanFileEvidence,

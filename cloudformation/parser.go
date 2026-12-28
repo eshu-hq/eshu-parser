@@ -69,7 +69,7 @@ func IsTemplate(document map[string]any) bool {
 // lineNumber (end_line is omitted) because Parse has no per-entity position
 // evidence. It is ParseWithPositions called with a zero Positions, kept for
 // callers that cannot supply real positions. Both the YAML adapter (issue
-// #5328) and the JSON adapter (issue #5348) now measure real per-entity
+// ) and the JSON adapter now measure real per-entity
 // positions and call ParseWithPositions instead; Parse remains the
 // zero-Positions fallback shape.
 func Parse(

@@ -12,13 +12,13 @@
 // ExpressHandlerNames, IdentifierName), parameter counts (ParameterCount),
 // and a parent-pointer index for a parsed tree (ParentLookup,
 // BuildParentLookup) that amortizes tree-sitter's per-call cgo cost of
-// Node.Parent() (issue #3586).
+// Node.Parent.
 //
 // It answers "what does this node say", never "what does this framework
 // mean" — recognizing an Express route, a NestJS controller, or a CommonJS
 // export shape is the parent javascript package's job, built on these
 // primitives. This package is a leaf, split out of the javascript package's
-// root as part of the directory-size reduction in issue #6771
+// root as part of the directory-size reduction
 // (golangci-lint's 40-file dirgate cap): it must not import the parent
 // javascript package.
 //
@@ -28,7 +28,7 @@
 // are read through ModuleExportName, which unquotes a string-literal name) and
 // `new`-expression receiver typing
 // (CollectNewExpressionVariableType, FunctionReturnTypes,
-// CallInferredObjectType). Those moved here for issue #6771 so the
+// CallInferredObjectType). Those moved here so the
 // dead-code analysis could become its own package: they were the edges that
 // made dead-code detection and the parse root mutually recursive.
 //

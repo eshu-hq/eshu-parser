@@ -103,7 +103,7 @@ func (x *sqlExtractor) parseTable(node *tree_sitter.Node, src []byte) {
 	}
 	if targets := boundedSQLTargetNames(referencedTables); len(targets) > 0 {
 		// referenced_tables is the durable parser-to-reducer bridge for FK
-		// table-to-table REFERENCES_TABLE edges (#5410).
+		// table-to-table REFERENCES_TABLE edges.
 		item["referenced_tables"] = targets
 	}
 	x.appendEntity("sql_tables", name, item, node, src)
@@ -170,7 +170,7 @@ func (x *sqlExtractor) parseView(node *tree_sitter.Node, src []byte, kind string
 	if sourceTables := selectReadTargets(mentions); len(sourceTables) > 0 {
 		// source_tables bridges the parser to the reducer's view/function
 		// READS_FROM derivation, which keys on entity_metadata.source_tables
-		// (#5345). Without this stamp the edge dies between parser and
+		// . Without this stamp the edge dies between parser and
 		// reducer even though the READS_FROM relationship below is emitted.
 		item["source_tables"] = sourceTables
 	}
@@ -212,7 +212,7 @@ func (x *sqlExtractor) parseRoutine(node *tree_sitter.Node, src []byte) {
 	}
 	if sourceTables := selectReadTargets(mentions); len(sourceTables) > 0 {
 		// See the matching comment in parseView: this stamp is the bridge the
-		// reducer's READS_FROM derivation reads (#5345).
+		// reducer's READS_FROM derivation reads.
 		item["source_tables"] = sourceTables
 	}
 	if writeTables := routineWriteTargets(mentions); len(writeTables) > 0 {
@@ -240,7 +240,7 @@ func (x *sqlExtractor) parseRoutine(node *tree_sitter.Node, src []byte) {
 // selectReadTargets returns the deduplicated, sorted, capped set of names
 // mentioned as "select" (read) targets. Used to stamp view/function entity
 // metadata with source_tables so the reducer can derive READS_FROM edges
-// without re-parsing SQL (#5345).
+// without re-parsing SQL.
 func selectReadTargets(mentions []sqlMention) []string {
 	var names []string
 	for _, mention := range mentions {

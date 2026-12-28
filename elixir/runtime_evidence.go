@@ -14,7 +14,7 @@ import (
 )
 
 // mixRuntimeSourceKind names the mix.exs elixir: requirement evidence. It is
-// the only mix.exs version field this package declares (#9308 Others row).
+// the only mix.exs version field this package declares (Others row).
 const mixRuntimeSourceKind = "mix_exs_elixir"
 
 // mixElixirKeyPattern finds an elixir: keyword outside a larger word. A

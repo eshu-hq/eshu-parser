@@ -15,7 +15,7 @@ import (
 // a deeper route-shaped object. Isolating routes by AST containment keeps a
 // nested config: { handler } block attached to its owning route object and
 // prevents a wrapper function body or route array from being read as one route
-// (correlation-truth, #2788).
+//  (correlation-truth).
 func javaScriptHapiRouteObjects(root *tree_sitter.Node, source []byte) []*tree_sitter.Node {
 	if root == nil {
 		return nil
@@ -66,7 +66,7 @@ func javaScriptHapiContainsNestedRoute(candidate *tree_sitter.Node, shaped []*tr
 // handler. Each route object is isolated by AST containment, so a handler is
 // only ever read from the same object that owns the method/path. A handler from
 // a neighbouring route object can never be mis-attached (correlation-truth,
-// #2788).
+// ).
 func javaScriptHapiRouteEntries(root *tree_sitter.Node, source []byte) []map[string]string {
 	objects := javaScriptHapiRouteObjects(root, source)
 	entries := make([]map[string]string, 0, len(objects))
@@ -123,7 +123,7 @@ func javaScriptHapiObjectMethodPath(object *tree_sitter.Node, source []byte) (st
 // or "" when the handler is inline, absent, or otherwise not a single named
 // reference. The handler pair may sit directly on the route object or inside its
 // nested config object; both are searched, but a deeper route-shaped object is
-// never descended into so a sibling route's handler cannot leak in (#2788).
+// never descended into so a sibling route's handler cannot leak in.
 func javaScriptHapiObjectHandler(object *tree_sitter.Node, source []byte) string {
 	if object == nil {
 		return ""

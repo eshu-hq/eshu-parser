@@ -63,7 +63,7 @@
 // of kind) and the local backend's own "path" attribute is stored under
 // row["state_path"] instead, because row["path"] here was already the
 // provenance field before backends carried a path attribute of their own
-// (issue #5594). "state_path", not "local_path", because the durable
+// . "state_path", not "local_path", because the durable
 // `repository` fact already has an established "local_path" payload field
 // meaning the repo checkout root; reusing that name for the backend's path
 // attribute would recreate the exact collision this split exists to avoid.

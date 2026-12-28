@@ -58,7 +58,7 @@ type rowBuilder struct {
 	Raw            string
 
 	// CentralVersionDeclaration marks a row that only limits a version, such as
-	// a pip constraints pin, and never declares the dependency (#8821).
+	// a pip constraints pin, and never declares the dependency.
 	CentralVersionDeclaration bool
 	// SourceCacheWithheld asks the content shaper to drop the entity's
 	// file-range source_cache, because that snippet is the raw source line.

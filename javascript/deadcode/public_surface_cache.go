@@ -16,7 +16,7 @@ import (
 // facts the public-surface reexport/type-reference BFS walks need from one
 // source file node in the reexport graph. Only plain data is retained (no
 // tree-sitter tree or node), so the cache stays memory-bounded regardless of
-// how many packages a long-running scan visits (issue #4765).
+// how many packages a long-running scan visits.
 type typeScriptPublicSurfaceNodeFacts struct {
 	// reexports lists every static re-export edge this file emits (named,
 	// star, and imported-export-clause forms). Identical for every caller
@@ -44,7 +44,7 @@ type typeScriptPublicSurfaceNodeFacts struct {
 // TypeScript dead-code reexport/type-reference BFS walks, keyed by
 // (package root, file path) so the identical closure is computed once per
 // package and reused across every file in that package instead of being
-// re-walked (and every node re-parsed) once per file (issue #4765). It reuses
+// re-walked (and every node re-parsed) once per file. It reuses
 // project.ScopeCache's generation-safe single-flight-coalesced bounded-LRU
 // implementation (see project/scope_cache.go) instead of hand-rolling a
 // second unbounded cache: entries are invalidated by the file's own (mtime,

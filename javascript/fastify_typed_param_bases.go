@@ -89,7 +89,7 @@ func javaScriptCollectFunctionParameterNames(node *tree_sitter.Node, source []by
 // (`async (fastify, opts) => ...`); the remaining parameters (e.g. the
 // plugin `opts`) are NOT Fastify instances, so treating them as registration
 // bases would falsely parse `opts.get("/x", handler)` as a route and emit
-// bogus route_entries / HANDLES_ROUTE truth (#4940 review). Name extraction
+// bogus route_entries / HANDLES_ROUTE truth (review). Name extraction
 // works for both typed parameters (fastify: FastifyInstance) and
 // untyped/inferred parameters (fastify) by trying ChildByFieldName("pattern")
 // first, then falling back to syntax.TypedBindingName.

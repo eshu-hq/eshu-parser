@@ -71,7 +71,7 @@ layered one-way:
 This exists because the four leaves originally formed an import cycle through
 the root: each needed identifier, scope, receiver, and variable-type helpers
 that the others also needed, and those helpers lived in root files. The fix
-was relocating that shared surface down into `symbols/` (issue #6774's
+was relocating that shared surface down into `symbols/` ('s
 43-symbol relocation), not a redesign of any type. A change that needs a
 leaf-to-leaf import is a sign the shared piece belongs in `symbols/` instead.
 
@@ -256,7 +256,7 @@ selector calls can produce imported receiver roots or fmt Stringer roots. Do
 not re-introduce per-call full-tree walks in `deadcode/semantic/roots.go` or
 `prescan/package_interface.go`.
 
-Before the amortization landed (#161), `engine.PreScanGoPackageSemanticRoots`
+Before the amortization landed, `engine.PreScanGoPackageSemanticRoots`
 saturated CPU for 80+ minutes on Terraform's 1927-file checkout without
 emitting any fact_records. After: the same checkout's snapshot pipeline
 (discovery + per-language pre_scan + parse + materialize) completes in ~20s
@@ -274,7 +274,7 @@ or a qualified same-repo package contract proves the root. Functions also
 carry `framework` when the file's route semantics name exactly one
 framework; multi-framework files stay untagged and the dead-code
 no-root-model notice fires for observed frameworks without a root model
-(gin/echo/fiber), while net_http and chi are modeled (#7712).
+(gin/echo/fiber), while net_http and chi are modeled.
 
 `ImportedInterfaceParamMethods` is file-local by design. The parent `Engine`
 groups those rows by package directory before passing them back through
@@ -303,14 +303,14 @@ golang_test` (black-box) file stays at this package root and pins the payload
 contract only through `parser.DefaultEngine().ParsePath`, the way a caller
 would: the `go_*_test.go` family, `engine_go_rich_semantics_test.go`, and
 `engine_data_carriage_return_test.go` (which pins the Go raw-string
-carriage-return case, issue #6306, and needs no package-local helper since it
+carriage-return case,, and needs no package-local helper since it
 reaches only the root's exported `DefaultEngine`/`Options`/`Engine.ParsePath`
 surface through `parsertest`). They may import `internal/parser` because Go
 compiles them only for tests; keep that exception limited to black-box tests
 of the public parent engine (`parser.DefaultEngine`, `parser.Options`,
 `parser.Engine`) and never reach parent internals. File and test-function
 counts for this family are 26 files / 96 test functions
-as of the leaf split (issue #6774) -- do not carry forward the pre-split
+as of the leaf split -- do not carry forward the pre-split
 figures (25 files, 93 `go_*`-family test functions, 136 functions across every
 root test file) as still current; the split changed what "every test file in
 the package" means, since white-box tests below no longer share this

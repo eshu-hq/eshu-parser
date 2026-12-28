@@ -12,7 +12,7 @@
 // PreScan collects function, struct, and interface names directly from the
 // tree-sitter tree without running dead-code root evidence or other
 // Parse-only payload work; a package-level import-map prescan runs once per
-// file before the real parse, so it must stay cheap (issue #161).
+// file before the real parse, so it must stay cheap.
 //
 // PreScanFileEvidence reads, parses, and walks a file once to populate every
 // evidence type internal/parser's PreScanGoPackageSemanticRoots loop needs:
@@ -28,7 +28,7 @@
 // single-evidence public API PreScanFileEvidence's per-file walk mirrors.
 //
 // This package never imports internal/parser/golang — that back-edge is the
-// import cycle issue #6774 removes. Anything it needs from the old flat
+// import cycle removes. Anything it needs from the old flat
 // package lives in internal/parser/golang/symbols. The golang root package
 // (internal/parser/golang) keeps thin compatibility forwarders
 // (compat_prescan.go) for the symbols internal/parser/go_language.go and

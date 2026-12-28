@@ -58,7 +58,7 @@ func PipelineMetadata(sourceText string) Metadata {
 		// calls; regexp.FindStringSubmatch's fixed per-call overhead
 		// dominates over that shape, and this cheap precondition avoids it
 		// for the (common) commands that mention no Ansible playbook at
-		// all. Measured win recorded on issue #4845 (epic #4831); see
+		// all. Measured win recorded; see
 		// docs/public/languages/groovy.md#parser-performance.
 		if !strings.Contains(command, "ansible-playbook") {
 			continue

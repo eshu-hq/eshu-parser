@@ -218,7 +218,7 @@ of unique 64-segment headers allocated 271.6 MB and parsed before, and is now
 of 150,000 keys allocates 150.2 MB, 127 MB of it the streaming parse (254.5 MB
 before). A byte-level guard that counts dotted segments before the parser
 would remove the streaming-parse cost; it is a follow-up to the shared nesting
-guard in [#8992](https://github.com/eshu-hq/eshu/pull/8992).
+guard in.
 
 ## What this parser never does
 

@@ -54,7 +54,7 @@ plugin loading, and runtime symbol lookup stay unclaimed. Downstream
 `HANDLES_ROUTE` projection still depends on the reducer resolving the handler
 name to one Function entity.
 
-### Regex disposition (issue #3540)
+### Regex disposition
 
 Three whole-source or node-text regex scans were converted to AST walks and
 removed:
@@ -69,7 +69,7 @@ removed:
   `call_expression` nodes, matches the callee identifier against
   `cppNodeAddonMacros`, and reads the initializer from the second call argument.
 - `cppQualifiedFunctionPattern` (node-text scan for `Class::method`) was removed
-  in issue #3574 and replaced by `cppQualifiedFunctionNameAndClassFromNode` in
+  in and replaced by `cppQualifiedFunctionNameAndClassFromNode` in
   `qualified_method.go`. The extractor reads the `function_definition`
   declarator fields (`function_declarator` -> `qualified_identifier` ->
   `scope` / `name`), descends nested qualifiers to the innermost scope, unwraps

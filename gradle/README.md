@@ -53,7 +53,7 @@ selector names no single version: the prefix form `1.+`, `latest.release`,
 a Maven-style range `[1.0,2.0)`, the strict short-hand `1.0!!`, and the
 artifact-only suffix `1.0@jar`. Such a row is `unresolved` and keeps the
 version text as written in `value`, so the reducer sees the requested range
-and never an observed version (issue #8988). The rule fails closed: an
+and never an observed version. The rule fails closed: an
 interior `+` (`1.0.0+build.1`) or text outside printable ASCII also stays
 unresolved. Every notation goes through the same check: Groovy string and
 map, Kotlin string and named arguments, `kotlin()`, `platform()`, and an

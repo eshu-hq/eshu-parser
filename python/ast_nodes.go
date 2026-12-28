@@ -28,7 +28,7 @@ func pythonDecoratorCall(decorator *tree_sitter.Node) *tree_sitter.Node {
 // The handler is the function_definition sibling inside the same
 // decorated_definition. An orphaned decorator (parked under an ERROR node when
 // no def follows) has no decorated_definition parent, so it stays unbound and
-// "" is returned, matching the correlation-truth contract (#2788).
+// "" is returned, matching the correlation-truth contract.
 func pythonDecoratorHandlerName(decorator *tree_sitter.Node, source []byte) string {
 	parent := decorator.Parent()
 	if parent == nil || parent.Kind() != "decorated_definition" {

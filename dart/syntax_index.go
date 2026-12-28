@@ -30,7 +30,7 @@ type dartFunctionSpan struct {
 	source       string
 	startLine    int
 	endLine      int
-	// Fingerprint keys for the #6833 code-divergence report (exact-only
+	// Fingerprint keys for the code-divergence report (exact-only
 	// tier), computed while the tree is live. fingerprinted is false when
 	// the body was skipped (below floor, error graph, or no body).
 	fpExact       string
@@ -54,7 +54,7 @@ type dartSyntaxIndex struct {
 	variables []dartNamedSpan
 	imports   []dartNamedSpan
 	calls     []dartCallSite
-	// fpStats/fpHasError carry the #6833 code-divergence fingerprint
+	// fpStats/fpHasError carry the code-divergence fingerprint
 	// state (exact-only tier) through the collect walk, whose nodes are
 	// only live during the walk because dartSourceAndSyntax closes the
 	// tree before returning.
@@ -85,8 +85,8 @@ func dartSourceAndSyntax(path string, parser *tree_sitter.Parser) ([]byte, dartS
 	// One TreeCursor is created here and reused for the entire traversal
 	// (GotoFirstChild/GotoNextSibling/GotoParent), so collect allocates a single
 	// cgo cursor total instead of one node.Walk() plus a NamedChildren []Node
-	// materialization at every node (#5332 mechanism, applied to the merged
-	// #5350 pass).
+	// materialization at every node ( mechanism, applied to the merged
+	//  pass).
 	cursor := root.Walk()
 	defer cursor.Close()
 	index.collect(cursor, source, lines, dartTypeSpan{}, false)
@@ -95,7 +95,7 @@ func dartSourceAndSyntax(path string, parser *tree_sitter.Parser) ([]byte, dartS
 
 // collect walks the Dart syntax tree once, populating both the declaration
 // buckets (imports, types, functions, variables) and i.calls. Call-site
-// detection is folded into this single traversal (#5350) rather than run as a
+// detection is folded into this single traversal rather than run as a
 // separate second full tree walk: for each named child, a dartCallChain
 // observes the child (emitting a call site when a chain closes) BEFORE collect
 // recurses into it, so i.calls order matches a pre-order full-tree walk and
@@ -159,7 +159,7 @@ func (i *dartSyntaxIndex) collect(cursor *tree_sitter.TreeCursor, source []byte,
 			if fn := i.dartFunctionFromNode(node, source, lines, scope); fn.name != "" {
 				i.functions = append(i.functions, fn)
 			}
-			// Calls-only descent into the signature subtree: the pre-#5350
+			// Calls-only descent into the signature subtree: the pre-
 			// two-pass code returned here, dropping default-value and
 			// parameter-annotation call sites; those are now recovered without
 			// re-running the declaration switch on parameter nodes.

@@ -21,7 +21,7 @@ func isTFVarsJSONPath(path string) bool {
 }
 
 // parseTFVarsJSONBody parses a *.tfvars.json body with HCL's JSON syntax
-// (#9048) and projects its top-level variables onto an hclsyntax body, so the
+//  and projects its top-level variables onto an hclsyntax body, so the
 // block, declaration, and backend walks see the same shape as the equivalent
 // *.tfvars body: no blocks, one attribute per variable. Scalar values land as
 // literal expressions, which the value readers consume without source text;

@@ -15,7 +15,7 @@ import (
 //
 // It intentionally does NOT match on a bare "kustomize" apiVersion prefix.
 // That used to also capture Flux's "kustomize.toolkit.fluxcd.io/*"
-// Kustomization CRs (issue #5342), misrouting them into this generic
+// Kustomization CRs, misrouting them into this generic
 // top-level-key parser even though a Flux Kustomization nests its
 // declarative fields under spec (sourceRef, path, targetNamespace) instead
 // of carrying them at the document root. See isFluxKustomization for the
@@ -220,7 +220,7 @@ func collectKustomizeStringValues(value any) []string {
 // "git@github.com:owner/repo//someSubdir" and go-getter's "git::" forced
 // protocol. Testing only for "://" filed every one of those under bases, so the
 // graph claimed another repository was a directory in this one and the typed
-// DEPLOYS_FROM path never saw it (#5609).
+// DEPLOYS_FROM path never saw it.
 //
 // The general case is the last rule: a first path segment that looks like a
 // host. "Carries a dot" is not enough of a test on its own, because a directory
@@ -251,7 +251,7 @@ func isRemoteKustomizeRef(value string) bool {
 	// is an ordinary local directory whose name happens to end in letters after
 	// a dot, and treating it as remote loses its EXTENDS_BASE edge and offers
 	// the string to the fuzzy catalog matcher, where it can invent a
-	// DEPLOYS_FROM (#5609 review, codex). Kustomize's scheme-less remote form
+	// DEPLOYS_FROM (review, codex). Kustomize's scheme-less remote form
 	// always names a repository — host/org/repo — so require the third segment.
 	return strings.Count(trimmed, "/") >= 2
 }

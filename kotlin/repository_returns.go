@@ -138,7 +138,7 @@ func kotlinCollectFunctionReturnTypesFromFile(path string, packageName string, p
 	source, err := shared.ReadSource(path)
 	if errors.Is(err, shared.ErrSourceTooLarge) {
 		// A sibling over the read cap adds no return types. It is not an
-		// error of the file being parsed (#8986), the same as the JavaScript
+		// error of the file being parsed, the same as the JavaScript
 		// sibling parser leaving an oversize sibling out.
 		return nil, nil
 	}
