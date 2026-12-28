@@ -202,9 +202,50 @@ func csharpNormalizedExprName(node *tree_sitter.Node, source []byte) string {
 			return cond
 		}
 		return cond + "." + name
+	case "member_binding_expression":
+		name, _ := csharpMemberLeafName(node.ChildByFieldName("name"), source)
+		cond := ""
+		if owner := csharpOwningConditionalAccess(node); owner != nil {
+			cond = csharpNormalizedExprName(owner.ChildByFieldName("condition"), source)
+		}
+		if cond == "" {
+			return name
+		}
+		if name == "" {
+			return cond
+		}
+		return cond + "." + name
 	default:
 		return strings.TrimSpace(shared.NodeText(node, source))
 	}
+}
+
+// csharpOwningConditionalAccess finds the nearest enclosing
+// conditional_access_expression whose non-condition branch owns node, walking
+// only through postfix/member chain nodes so malformed code cannot capture an
+// unrelated outer conditional access.
+func csharpOwningConditionalAccess(node *tree_sitter.Node) *tree_sitter.Node {
+	for cur := node; cur != nil; cur = cur.Parent() {
+		parent := cur.Parent()
+		if parent == nil {
+			return nil
+		}
+		if parent.Kind() == "conditional_access_expression" {
+			cond := parent.ChildByFieldName("condition")
+			if cond != nil && cond.StartByte() == cur.StartByte() && cond.EndByte() == cur.EndByte() {
+				continue
+			}
+			return parent
+		}
+		switch parent.Kind() {
+		case "member_access_expression", "invocation_expression", "element_access_expression",
+			"parenthesized_expression", "postfix_unary_expression", "member_binding_expression":
+			continue
+		default:
+			return nil
+		}
+	}
+	return nil
 }
 
 func csharpUnwrapParens(node *tree_sitter.Node) *tree_sitter.Node {

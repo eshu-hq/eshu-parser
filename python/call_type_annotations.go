@@ -102,9 +102,10 @@ func pythonTypeFromGenericAnnotation(node *tree_sitter.Node, source []byte) stri
 
 func pythonTypeFromUnionAnnotation(node *tree_sitter.Node, source []byte) string {
 	var branches []*tree_sitter.Node
+	invalid := false
 	var collect func(*tree_sitter.Node)
 	collect = func(cur *tree_sitter.Node) {
-		if cur == nil {
+		if cur == nil || invalid {
 			return
 		}
 		switch cur.Kind() {
@@ -112,7 +113,8 @@ func pythonTypeFromUnionAnnotation(node *tree_sitter.Node, source []byte) string
 			collect(pythonFirstNamedChild(cur))
 		case "binary_operator":
 			op := cur.ChildByFieldName("operator")
-			if op != nil && strings.TrimSpace(nodeText(op, source)) != "|" {
+			if op == nil || strings.TrimSpace(nodeText(op, source)) != "|" {
+				invalid = true
 				return
 			}
 			collect(cur.ChildByFieldName("left"))
@@ -126,6 +128,9 @@ func pythonTypeFromUnionAnnotation(node *tree_sitter.Node, source []byte) string
 		}
 	}
 	collect(node)
+	if invalid {
+		return ""
+	}
 	return pythonUniqueNonNoneType(branches, source)
 }
 

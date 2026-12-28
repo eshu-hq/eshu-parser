@@ -4,11 +4,12 @@ This package owns C# language extraction that can run without importing the
 parent `internal/parser` package. The parent engine still owns registry
 dispatch and tree-sitter runtime setup.
 
-`language.go` owns payload assembly. `call_extraction.go` and
-`call_inference.go` preserve dotted `full_name` on C# invocations (including
-conditional-access `?.` normalization) and attach `inferred_obj_type` from
-statically declared fields, properties, parameters, locals, and `this`
-(leaving `base.<Method>()` unqualified by subclass type). `dead_code_roots.go`
+`language.go` owns payload assembly. `call_extraction.go`,
+`call_inference.go`, and `call_scope_inference.go` preserve dotted `full_name`
+on C# invocations (including conditional-access `?.` normalization) and attach
+`inferred_obj_type` from statically declared fields, properties, parameters,
+lexically scoped locals, and `this` (leaving `base.<Method>()` unqualified by
+subclass type). `dead_code_roots.go`
 owns the bounded root model used by dead-code analysis. `dead_code_syntax.go`
 keeps syntax helpers for attributes, modifiers, type names, base lists, and C#
 `Main` signatures. Same-file interface evidence records method arity and
@@ -60,12 +61,13 @@ The `dataflow_*.go` files own the opt-in value-flow/taint subsystem, gated on
 
 ## Engine test surface
 
-`csharp_call_semantics_test.go`, `csharp_cfg_dataflow_test.go`,
-`csharp_dead_code_roots_test.go`, `csharp_route_semantics_test.go`, and
-`engine_csharp_taint_test.go` (external package `csharp_test`, relocated from
-the parent) drive `parser.DefaultEngine().ParsePath` against inline and
-`tests/fixtures/deadcode` C# fixtures: 23 test functions, from
-`rg --no-filename -o '^func Test' csharp_call_semantics_test.go csharp_cfg_dataflow_test.go csharp_dead_code_roots_test.go csharp_route_semantics_test.go engine_csharp_taint_test.go | wc -l`.
+`csharp_call_semantics_test.go`, `csharp_call_inference_edge_test.go`,
+`csharp_cfg_dataflow_test.go`, `csharp_dead_code_roots_test.go`,
+`csharp_route_semantics_test.go`, and `engine_csharp_taint_test.go` (external
+package `csharp_test`, relocated from the parent) drive
+`parser.DefaultEngine().ParsePath` against inline and `tests/fixtures/deadcode`
+C# fixtures: 26 test functions, from
+`rg --no-filename -o '^func Test' csharp_call_semantics_test.go csharp_call_inference_edge_test.go csharp_cfg_dataflow_test.go csharp_dead_code_roots_test.go csharp_route_semantics_test.go engine_csharp_taint_test.go | wc -l`.
 They may import `internal/parser` because they sit in the external
 `csharp_test` package: an external test package is compiled separately from
 `internal/parser` itself, so the import does not close the cycle that

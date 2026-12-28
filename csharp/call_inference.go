@@ -17,12 +17,13 @@ type csharpNodeKey struct {
 }
 
 // csharpCallInferenceIndex indexes declared member types (fields, properties,
-// and primary-constructor parameters) per enclosing type declaration so
-// invocation_expression extraction can resolve receiver types without re-walking
-// class bodies per call.
+// and primary-constructor parameters) per enclosing type declaration and
+// lazily caches lexically scoped callable bindings so invocation extraction
+// avoids O(M^2) body rescans and sibling-block leakage.
 type csharpCallInferenceIndex struct {
 	membersByTypeNode      map[csharpNodeKey]map[string]string
 	membersByQualifiedType map[string]map[string]string
+	callables              map[csharpNodeKey]*csharpCallableBindings
 }
 
 func csharpKeyForNode(node *tree_sitter.Node) csharpNodeKey {
@@ -40,26 +41,16 @@ func buildCSharpCallInferenceIndex(root *tree_sitter.Node, source []byte) *cshar
 	idx := &csharpCallInferenceIndex{
 		membersByTypeNode:      make(map[csharpNodeKey]map[string]string),
 		membersByQualifiedType: make(map[string]map[string]string),
+		callables:              make(map[csharpNodeKey]*csharpCallableBindings),
 	}
 	if root == nil {
 		return idx
 	}
-	var visit func(*tree_sitter.Node)
-	visit = func(node *tree_sitter.Node) {
-		if node == nil {
-			return
-		}
+	shared.WalkNamed(root, func(node *tree_sitter.Node) {
 		if csharpIsTypeDeclarationKind(node.Kind()) {
 			idx.indexTypeDeclaration(node, source)
 		}
-		cursor := node.Walk()
-		defer cursor.Close()
-		for _, child := range node.NamedChildren(cursor) {
-			child := child
-			visit(&child)
-		}
-	}
-	visit(root)
+	})
 	return idx
 }
 
@@ -81,7 +72,7 @@ func (idx *csharpCallInferenceIndex) indexTypeDeclaration(typeNode *tree_sitter.
 	}
 
 	// Primary constructor parameters (e.g. `class Service(Cache cache)` or `record Foo(Bar B)`).
-	walkDirectNamed(typeNode, func(child *tree_sitter.Node) {
+	csharpWalkDirectChildren(typeNode, func(child *tree_sitter.Node) {
 		if child.Kind() != "parameter_list" {
 			return
 		}
@@ -90,12 +81,12 @@ func (idx *csharpCallInferenceIndex) indexTypeDeclaration(typeNode *tree_sitter.
 
 	// Direct fields and properties in the type's declaration_list body.
 	if body := typeNode.ChildByFieldName("body"); body != nil {
-		walkDirectNamed(body, func(member *tree_sitter.Node) {
+		csharpWalkDirectChildren(body, func(member *tree_sitter.Node) {
 			switch member.Kind() {
 			case "field_declaration":
-				walkDirectNamed(member, func(decl *tree_sitter.Node) {
+				csharpWalkDirectChildren(member, func(decl *tree_sitter.Node) {
 					if decl.Kind() == "variable_declaration" {
-						csharpCollectVariableDeclarationTypes(decl, source, members, false)
+						csharpCollectFieldDeclarationTypes(decl, source, members)
 					}
 				})
 			case "property_declaration":
@@ -185,12 +176,11 @@ func (idx *csharpCallInferenceIndex) resolveIdentifierType(
 	ident string,
 	source []byte,
 ) string {
-	callLine := shared.NodeLine(callNode)
 	for current := callNode.Parent(); current != nil; current = current.Parent() {
 		switch current.Kind() {
 		case "local_function_statement", "lambda_expression", "anonymous_method_expression",
 			"method_declaration", "constructor_declaration", "accessor_declaration", "operator_declaration":
-			if typeName, found := csharpLookupInCallableScope(current, ident, callLine, source); found {
+			if typeName, found := idx.lookupInCallableScope(current, ident, callNode, source); found {
 				return typeName
 			}
 		case "class_declaration", "struct_declaration", "record_declaration", "interface_declaration":
@@ -231,101 +221,11 @@ func csharpEnclosingTypeName(node *tree_sitter.Node, source []byte) string {
 	return ""
 }
 
-// csharpLookupInCallableScope resolves an identifier against parameters and
-// local declarations visible inside one callable scope (stopping at nested
-// callables). Returns found=true even when an implicit `var` local has an
-// unknown initializer so it shadows outer fields instead of leaking their type.
-func csharpLookupInCallableScope(
-	scope *tree_sitter.Node,
-	ident string,
-	callLine int,
-	source []byte,
-) (string, bool) {
-	if scope == nil || ident == "" {
-		return "", false
-	}
-
-	locals := make(map[string]string)
-	var visit func(*tree_sitter.Node)
-	visit = func(node *tree_sitter.Node) {
-		if node == nil {
-			return
-		}
-		if node != scope && csharpIsNestedCallable(node.Kind()) {
-			return
-		}
-		if shared.NodeLine(node) > callLine {
-			return
-		}
-		switch node.Kind() {
-		case "variable_declaration":
-			csharpCollectVariableDeclarationTypes(node, source, locals, true)
-		case "foreach_statement":
-			left := node.ChildByFieldName("left")
-			if left != nil && left.Kind() == "identifier" {
-				name := strings.TrimSpace(shared.NodeText(left, source))
-				if name != "" {
-					locals[name] = csharpNominalTypeName(node.ChildByFieldName("type"), source)
-				}
-			}
-		case "catch_declaration":
-			name := strings.TrimSpace(shared.NodeText(node.ChildByFieldName("name"), source))
-			if name != "" {
-				locals[name] = csharpNominalTypeName(node.ChildByFieldName("type"), source)
-			}
-		case "declaration_expression":
-			name := strings.TrimSpace(shared.NodeText(node.ChildByFieldName("name"), source))
-			if name != "" {
-				locals[name] = csharpNominalTypeName(node.ChildByFieldName("type"), source)
-			}
-		}
-		cursor := node.Walk()
-		defer cursor.Close()
-		for _, child := range node.NamedChildren(cursor) {
-			child := child
-			visit(&child)
-		}
-	}
-	if body := scope.ChildByFieldName("body"); body != nil {
-		visit(body)
-	} else {
-		visit(scope)
-	}
-	if typeName, exists := locals[ident]; exists {
-		return typeName, true
-	}
-
-	params := make(map[string]string)
-	if paramList := scope.ChildByFieldName("parameters"); paramList != nil {
-		csharpCollectParameterListTypes(paramList, source, params)
-	} else {
-		walkDirectNamed(scope, func(child *tree_sitter.Node) {
-			if child.Kind() == "parameter_list" {
-				csharpCollectParameterListTypes(child, source, params)
-			}
-		})
-	}
-	if typeName, exists := params[ident]; exists {
-		return typeName, true
-	}
-	return "", false
-}
-
-func csharpIsNestedCallable(kind string) bool {
-	switch kind {
-	case "local_function_statement", "lambda_expression", "anonymous_method_expression",
-		"class_declaration", "struct_declaration", "record_declaration", "interface_declaration":
-		return true
-	default:
-		return false
-	}
-}
-
 func csharpCollectParameterListTypes(paramList *tree_sitter.Node, source []byte, out map[string]string) {
 	if paramList == nil {
 		return
 	}
-	walkDirectNamed(paramList, func(child *tree_sitter.Node) {
+	csharpWalkDirectChildren(paramList, func(child *tree_sitter.Node) {
 		if child.Kind() != "parameter" {
 			return
 		}
@@ -337,12 +237,15 @@ func csharpCollectParameterListTypes(paramList *tree_sitter.Node, source []byte,
 	})
 }
 
-func csharpCollectVariableDeclarationTypes(
-	decl *tree_sitter.Node,
-	source []byte,
-	out map[string]string,
-	recordUnknown bool,
-) {
+func csharpCollectFieldDeclarationTypes(decl *tree_sitter.Node, source []byte, out map[string]string) {
+	csharpVisitVariableDeclarators(decl, source, func(name string, resolved string) {
+		if resolved != "" {
+			out[name] = resolved
+		}
+	})
+}
+
+func csharpVisitVariableDeclarators(decl *tree_sitter.Node, source []byte, visit func(name, resolved string)) {
 	if decl == nil {
 		return
 	}
@@ -350,7 +253,7 @@ func csharpCollectVariableDeclarationTypes(
 	explicitType := csharpNominalTypeName(typeNode, source)
 	isImplicit := typeNode != nil && typeNode.Kind() == "implicit_type"
 
-	walkDirectNamed(decl, func(child *tree_sitter.Node) {
+	csharpWalkDirectChildren(decl, func(child *tree_sitter.Node) {
 		if child.Kind() != "variable_declarator" {
 			return
 		}
@@ -362,28 +265,12 @@ func csharpCollectVariableDeclarationTypes(
 		if resolved == "" && isImplicit {
 			resolved = csharpDeclaratorInitializerType(child, source)
 		}
-		if resolved != "" || recordUnknown {
-			out[name] = resolved
-		}
+		visit(name, resolved)
 	})
 }
 
 func csharpDeclaratorInitializerType(declarator *tree_sitter.Node, source []byte) string {
-	if declarator == nil {
-		return ""
-	}
-	nameNode := declarator.ChildByFieldName("name")
-	var initExpr *tree_sitter.Node
-	walkDirectNamed(declarator, func(child *tree_sitter.Node) {
-		if initExpr != nil {
-			return
-		}
-		if nameNode != nil && child.StartByte() == nameNode.StartByte() && child.EndByte() == nameNode.EndByte() {
-			return
-		}
-		initExpr = shared.CloneNode(child)
-	})
-	initExpr = csharpUnwrapParens(initExpr)
+	initExpr := csharpUnwrapParens(csharpDeclaratorValue(declarator))
 	if initExpr == nil || initExpr.Kind() != "object_creation_expression" {
 		return ""
 	}
@@ -417,6 +304,9 @@ func csharpNominalTypeName(typeNode *tree_sitter.Node, source []byte) string {
 		}
 		return csharpLastTypeSegment(shared.NodeText(typeNode, source))
 	case "qualified_name", "alias_qualified_name":
+		if nameNode := typeNode.ChildByFieldName("name"); nameNode != nil {
+			return csharpNominalTypeName(nameNode, source)
+		}
 		return csharpLastTypeSegment(shared.NodeText(typeNode, source))
 	default:
 		return ""

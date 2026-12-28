@@ -75,6 +75,7 @@ func Parse(
 		})
 	}
 
+	callIndex := newPythonCallInferenceIndex()
 	walkNamed(root, func(node *tree_sitter.Node) {
 		switch node.Kind() {
 		case "class_definition":
@@ -241,7 +242,7 @@ func Parse(
 					item["call_kind"] = "constructor_call"
 				}
 			}
-			if inferredType := pythonCallInferredObjectType(node, function, source); inferredType != "" {
+			if inferredType := callIndex.inferObjectType(node, function, source); inferredType != "" {
 				item["inferred_obj_type"] = inferredType
 			}
 			appendBucket(payload, "function_calls", item)

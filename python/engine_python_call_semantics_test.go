@@ -293,6 +293,9 @@ def handle(cache: Cache):
 		if _, ok := call["class_context"]; ok {
 			t.Fatalf("python function_calls entry unexpectedly has class_context: %#v", call)
 		}
+		if _, ok := call["enclosing_class_contexts"]; ok {
+			t.Fatalf("python function_calls entry unexpectedly has enclosing_class_contexts: %#v", call)
+		}
 	}
 }
 

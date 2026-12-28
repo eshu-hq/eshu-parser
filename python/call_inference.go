@@ -4,18 +4,61 @@
 package python
 
 import (
+	"sort"
 	"strings"
 
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
-// pythonCallInferredObjectType tracks bounded receiver types for member calls:
+type pythonNodeKey struct {
+	start uint
+	end   uint
+	kind  string
+}
+
+type pythonLineTypeBinding struct {
+	line     int
+	typeName string
+}
+
+type pythonScopeBindings struct {
+	firstParam string
+	byVar      map[string][]pythonLineTypeBinding
+}
+
+// pythonCallInferenceIndex lazily indexes scope-local variable bindings and
+// enclosing class attribute bindings per parsed Python file so member-call
+// receiver inference scans each scope and class body at most once.
+type pythonCallInferenceIndex struct {
+	scopes  map[pythonNodeKey]*pythonScopeBindings
+	classes map[pythonNodeKey]*pythonClassAttrIndex
+}
+
+func newPythonCallInferenceIndex() *pythonCallInferenceIndex {
+	return &pythonCallInferenceIndex{
+		scopes:  make(map[pythonNodeKey]*pythonScopeBindings),
+		classes: make(map[pythonNodeKey]*pythonClassAttrIndex),
+	}
+}
+
+func pythonKeyForNode(node *tree_sitter.Node) pythonNodeKey {
+	if node == nil {
+		return pythonNodeKey{}
+	}
+	return pythonNodeKey{
+		start: node.StartByte(),
+		end:   node.EndByte(),
+		kind:  node.Kind(),
+	}
+}
+
+// inferObjectType tracks bounded receiver types for member calls:
 //   - `self.<method>()` -> enclosing class name (walking past nested defs)
 //   - `self.<attr>.<method>()` -> inferred from current method, __init__/__new__/__post_init__,
 //     class-level annotations/assignments, and other direct methods of the enclosing class
 //   - `<ident>.<method>()` -> inferred from local constructor assignments, typed
 //     assignments, and parameter annotations in the enclosing scope
-func pythonCallInferredObjectType(
+func (idx *pythonCallInferenceIndex) inferObjectType(
 	callNode *tree_sitter.Node,
 	functionNode *tree_sitter.Node,
 	source []byte,
@@ -28,7 +71,7 @@ func pythonCallInferredObjectType(
 		return ""
 	}
 	if attrName, ok := pythonSelfAttributeName(objectNode, source); ok {
-		return pythonInferSelfAttributeType(callNode, attrName, source)
+		return idx.inferSelfAttributeType(callNode, attrName, source)
 	}
 	if objectNode.Kind() != "identifier" {
 		return ""
@@ -44,11 +87,11 @@ func pythonCallInferredObjectType(
 	if scope == nil {
 		return ""
 	}
-	typesByVariable := pythonScopeVariableTypesBefore(scope, source, nodeLine(callNode))
-	if inferred := typesByVariable[receiver]; inferred != "" {
+	bindings := idx.scopeBindings(scope, source)
+	if inferred, found := pythonLookupLineBindingBefore(bindings.byVar[receiver], nodeLine(callNode)); found {
 		return inferred
 	}
-	if receiver == "cls" && pythonScopeFirstParamIs(scope, "cls", source) {
+	if receiver == "cls" && bindings.firstParam == "cls" {
 		return pythonEnclosingClassName(callNode, source)
 	}
 	return ""
@@ -80,25 +123,37 @@ func pythonCallInferenceScope(node *tree_sitter.Node) *tree_sitter.Node {
 	return nil
 }
 
-func pythonScopeFirstParamIs(scope *tree_sitter.Node, want string, source []byte) bool {
-	if scope == nil || scope.Kind() != "function_definition" {
-		return false
-	}
-	params := pythonParameterNames(scope.ChildByFieldName("parameters"), source)
-	return len(params) > 0 && params[0] == want
-}
-
-func pythonScopeVariableTypesBefore(
+func (idx *pythonCallInferenceIndex) scopeBindings(
 	scope *tree_sitter.Node,
 	source []byte,
-	beforeLine int,
-) map[string]string {
-	typesByVariable := make(map[string]string)
-	if scope.Kind() == "function_definition" {
-		pythonCollectParameterTypes(scope, source, typesByVariable)
+) *pythonScopeBindings {
+	key := pythonKeyForNode(scope)
+	if cached, ok := idx.scopes[key]; ok {
+		return cached
 	}
-	walkNamed(scope, func(node *tree_sitter.Node) {
-		if node.Kind() != "assignment" || nodeLine(node) >= beforeLine {
+
+	bindings := &pythonScopeBindings{
+		byVar: make(map[string][]pythonLineTypeBinding),
+	}
+	runningLocals := make(map[string]string)
+	scanRoot := scope
+	if scope.Kind() == "function_definition" {
+		params := pythonParameterNames(scope.ChildByFieldName("parameters"), source)
+		if len(params) > 0 {
+			bindings.firstParam = params[0]
+		}
+		pythonCollectParameterTypes(scope, source, runningLocals)
+		for name, typeName := range runningLocals {
+			bindings.byVar[name] = append(bindings.byVar[name], pythonLineTypeBinding{
+				line:     0,
+				typeName: typeName,
+			})
+		}
+		scanRoot = scope.ChildByFieldName("body")
+	}
+
+	pythonWalkScopeSubtree(scanRoot, func(node *tree_sitter.Node) {
+		if node.Kind() != "assignment" {
 			return
 		}
 		left := node.ChildByFieldName("left")
@@ -109,11 +164,26 @@ func pythonScopeVariableTypesBefore(
 		if variableName == "" {
 			return
 		}
-		if typeName := pythonInferredAssignmentType(node, source, typesByVariable); typeName != "" {
-			typesByVariable[variableName] = typeName
-		}
+		typeName := pythonInferredAssignmentType(node, source, runningLocals)
+		runningLocals[variableName] = typeName
+		bindings.byVar[variableName] = append(bindings.byVar[variableName], pythonLineTypeBinding{
+			line:     nodeLine(node),
+			typeName: typeName,
+		})
 	})
-	return typesByVariable
+
+	idx.scopes[key] = bindings
+	return bindings
+}
+
+func pythonLookupLineBindingBefore(bindings []pythonLineTypeBinding, beforeLine int) (string, bool) {
+	pos := sort.Search(len(bindings), func(i int) bool {
+		return bindings[i].line >= beforeLine
+	})
+	if pos == 0 {
+		return "", false
+	}
+	return bindings[pos-1].typeName, true
 }
 
 func pythonCollectParameterTypes(fnNode *tree_sitter.Node, source []byte, out map[string]string) {
@@ -121,23 +191,20 @@ func pythonCollectParameterTypes(fnNode *tree_sitter.Node, source []byte, out ma
 	if parameters == nil {
 		return
 	}
-	cursor := parameters.Walk()
-	defer cursor.Close()
-	for _, child := range parameters.NamedChildren(cursor) {
-		child := child
+	pythonWalkDirectChildren(parameters, func(child *tree_sitter.Node) {
 		switch child.Kind() {
 		case "typed_parameter", "typed_default_parameter":
 		default:
-			continue
+			return
 		}
-		name := pythonParameterIdentifier(pythonTypedParameterName(&child), source)
+		name := pythonParameterIdentifier(pythonTypedParameterName(child), source)
 		if name == "" {
-			continue
+			return
 		}
 		if typeName := pythonTypeFromAnnotation(child.ChildByFieldName("type"), source); typeName != "" {
 			out[name] = typeName
 		}
-	}
+	})
 }
 
 func pythonInferredAssignmentType(
@@ -172,178 +239,59 @@ func pythonInferredAssignmentType(
 	return ""
 }
 
-func pythonInferSelfAttributeType(callNode *tree_sitter.Node, attrName string, source []byte) string {
-	classNode := pythonEnclosingClassNode(callNode)
-	if classNode == nil || attrName == "" {
-		return ""
+// pythonWalkDirectChildren streams immediate named children of node through a
+// single cursor without allocating a child slice.
+func pythonWalkDirectChildren(node *tree_sitter.Node, visit func(*tree_sitter.Node)) {
+	if node == nil {
+		return
 	}
-	body := classNode.ChildByFieldName("body")
-	if body == nil {
-		return ""
+	cursor := node.Walk()
+	defer cursor.Close()
+	if !cursor.GotoFirstChild() {
+		return
 	}
-
-	callLine := nodeLine(callNode)
-	enclosingMethod := pythonEnclosingDirectMethodOfClass(callNode, classNode)
-	if enclosingMethod != nil {
-		if inferred := pythonSelfAttrTypeInMethod(enclosingMethod, attrName, source, callLine); inferred != "" {
-			return inferred
+	for {
+		child := cursor.Node()
+		if child.IsNamed() {
+			visit(child)
 		}
-	}
-
-	var initMethods []*tree_sitter.Node
-	var otherMethods []*tree_sitter.Node
-	classAttrType := ""
-
-	for _, stmt := range pythonNamedChildren(body) {
-		switch stmt.Kind() {
-		case "expression_statement":
-			assign := pythonClassBodyAssignment(stmt)
-			if assign == nil {
-				continue
-			}
-			left := assign.ChildByFieldName("left")
-			if left != nil && left.Kind() == "identifier" && strings.TrimSpace(nodeText(left, source)) == attrName {
-				if inferred := pythonInferredAssignmentType(assign, source, nil); inferred != "" {
-					classAttrType = inferred
-				}
-			}
-		case "function_definition":
-			methodName := strings.TrimSpace(nodeText(stmt.ChildByFieldName("name"), source))
-			if pythonIsInitMethodName(methodName) {
-				initMethods = append(initMethods, stmt)
-			} else if enclosingMethod == nil || stmt.StartByte() != enclosingMethod.StartByte() {
-				otherMethods = append(otherMethods, stmt)
-			}
-		case "decorated_definition":
-			if fn := pythonDecoratedFunction(stmt); fn != nil {
-				methodName := strings.TrimSpace(nodeText(fn.ChildByFieldName("name"), source))
-				if pythonIsInitMethodName(methodName) {
-					initMethods = append(initMethods, fn)
-				} else if enclosingMethod == nil || fn.StartByte() != enclosingMethod.StartByte() {
-					otherMethods = append(otherMethods, fn)
-				}
-			}
-		}
-	}
-
-	for _, fn := range initMethods {
-		if inferred := pythonSelfAttrTypeInMethod(fn, attrName, source, 0); inferred != "" {
-			return inferred
-		}
-	}
-	if classAttrType != "" {
-		return classAttrType
-	}
-	for _, fn := range otherMethods {
-		if inferred := pythonSelfAttrTypeInMethod(fn, attrName, source, 0); inferred != "" {
-			return inferred
-		}
-	}
-	return ""
-}
-
-func pythonIsInitMethodName(name string) bool {
-	switch name {
-	case "__init__", "__new__", "__post_init__":
-		return true
-	default:
-		return false
-	}
-}
-
-func pythonDecoratedFunction(node *tree_sitter.Node) *tree_sitter.Node {
-	if node == nil || node.Kind() != "decorated_definition" {
-		return nil
-	}
-	if def := node.ChildByFieldName("definition"); def != nil && def.Kind() == "function_definition" {
-		return def
-	}
-	for _, child := range pythonNamedChildren(node) {
-		if child.Kind() == "function_definition" {
-			return child
-		}
-	}
-	return nil
-}
-
-func pythonEnclosingDirectMethodOfClass(node *tree_sitter.Node, classNode *tree_sitter.Node) *tree_sitter.Node {
-	if node == nil || classNode == nil {
-		return nil
-	}
-	var candidate *tree_sitter.Node
-	for current := node.Parent(); current != nil; current = current.Parent() {
-		if current.StartByte() == classNode.StartByte() && current.EndByte() == classNode.EndByte() && current.Kind() == "class_definition" {
-			return candidate
-		}
-		if current.Kind() == "function_definition" {
-			candidate = current
-		}
-	}
-	return nil
-}
-
-// pythonSelfAttrTypeInMethod walks a method body without descending into nested
-// class_definition or function_definition scopes and resolves assignments to
-// `self.<attrName>`. When beforeLine > 0, only assignments strictly before that
-// line are considered.
-func pythonSelfAttrTypeInMethod(
-	fnNode *tree_sitter.Node,
-	attrName string,
-	source []byte,
-	beforeLine int,
-) string {
-	if fnNode == nil {
-		return ""
-	}
-	body := fnNode.ChildByFieldName("body")
-	if body == nil {
-		return ""
-	}
-	locals := make(map[string]string)
-	pythonCollectParameterTypes(fnNode, source, locals)
-
-	resolved := ""
-	var visit func(*tree_sitter.Node)
-	visit = func(node *tree_sitter.Node) {
-		if node == nil {
+		if !cursor.GotoNextSibling() {
 			return
 		}
-		switch node.Kind() {
-		case "class_definition", "function_definition", "lambda":
-			return
-		case "assignment":
-			if beforeLine > 0 && nodeLine(node) >= beforeLine {
-				return
-			}
-			left := node.ChildByFieldName("left")
-			if left == nil {
-				return
-			}
-			if left.Kind() == "identifier" {
-				varName := strings.TrimSpace(nodeText(left, source))
-				if varName != "" {
-					if inferred := pythonInferredAssignmentType(node, source, locals); inferred != "" {
-						locals[varName] = inferred
-					}
-				}
-				return
-			}
-			if targetAttr, ok := pythonSelfAttributeName(left, source); ok && targetAttr == attrName {
-				if inferred := pythonInferredAssignmentType(node, source, locals); inferred != "" {
-					resolved = inferred
-				}
-				return
+	}
+}
+
+// pythonWalkScopeSubtree streams named descendants of root in source order
+// through one cursor while pruning nested class_definition,
+// function_definition, and lambda scopes.
+func pythonWalkScopeSubtree(root *tree_sitter.Node, visit func(*tree_sitter.Node)) {
+	if root == nil {
+		return
+	}
+	cursor := root.Walk()
+	defer cursor.Close()
+	pythonWalkScopeChildren(cursor, visit)
+}
+
+func pythonWalkScopeChildren(cursor *tree_sitter.TreeCursor, visit func(*tree_sitter.Node)) {
+	if !cursor.GotoFirstChild() {
+		return
+	}
+	defer cursor.GotoParent()
+	for {
+		child := cursor.Node()
+		if child.IsNamed() {
+			switch child.Kind() {
+			case "class_definition", "function_definition", "lambda":
+			default:
+				visit(child)
+				pythonWalkScopeChildren(cursor, visit)
 			}
 		}
-		cursor := node.Walk()
-		defer cursor.Close()
-		for _, child := range node.NamedChildren(cursor) {
-			child := child
-			visit(&child)
+		if !cursor.GotoNextSibling() {
+			return
 		}
 	}
-	visit(body)
-	return resolved
 }
 
 func pythonClassReferenceCallItem(

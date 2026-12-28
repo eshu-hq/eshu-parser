@@ -156,9 +156,11 @@ internals:
 
 - `engine_python_semantics_test.go` covers FastAPI/Flask semantics, ORM
   mappings, decorator metadata, async flags, and type-annotation buckets.
-- `engine_python_call_semantics_test.go` covers dotted call metadata, method
-  context (`class_context` vs nested `enclosing_function`), and `self` /
-  `self.<attr>` receiver type inference.
+- `engine_python_call_semantics_test.go` and
+  `engine_python_call_inference_edge_test.go` cover dotted call metadata,
+  method context (`class_context` vs nested `enclosing_function`), `self` /
+  `self.<attr>` receiver type inference, scope isolation, opaque reassignment,
+  union annotation rejection, and malformed-AST smoke coverage.
 - `engine_python_dead_code_semantics_test.go` covers constructor, property, and
   class-reference dead-code evidence.
 - `engine_python_ast_parity_test.go` covers multiline class headers, splat
