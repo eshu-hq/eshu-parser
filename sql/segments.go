@@ -286,7 +286,7 @@ func skipBlockComment(rest string) int {
 
 // skipQuoted advances past a quoted span, treating a doubled quote character as
 // an escaped literal quote rather than a terminator.
-func skipQuoted(rest string, quote byte) int {
+func skipQuoted[S ~string | ~[]byte](rest S, quote byte) int {
 	index := 1
 	for index < len(rest) {
 		if rest[index] == quote {

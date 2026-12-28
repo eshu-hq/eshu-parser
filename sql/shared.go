@@ -104,7 +104,8 @@ func collectMentionsFromNode(node *tree_sitter.Node, source []byte, includeReads
 		if ref == nil {
 			return
 		}
-		addName(objectReferenceName(ref, source), operation, int(ref.StartByte()))
+		name, start := objectReferenceNameAndStart(ref, source)
+		addName(name, operation, start)
 	}
 	visit = func(n *tree_sitter.Node, operation string) {
 		switch n.GrammarName() {
@@ -159,7 +160,7 @@ func collectDropTableTargets(
 	add func(ref *tree_sitter.Node, operation string),
 	addName func(name, operation string, offset int),
 ) {
-	start, ok := firstDropTableTargetOffset(node)
+	start, ok := firstDropTableTargetOffset(node, source)
 	if !ok || !isCompleteDropTargetListFrom(start, source) {
 		return
 	}
@@ -183,14 +184,14 @@ func collectDropTableTargets(
 // grammar associated with one DROP TABLE node, including a direct ERROR child.
 // Starting validation at the reference instead of the ERROR byte span avoids
 // treating recovery punctuation or keywords as identifier text.
-func firstDropTableTargetOffset(node *tree_sitter.Node) (int, bool) {
+func firstDropTableTargetOffset(node *tree_sitter.Node, source []byte) (int, bool) {
 	start := 0
 	found := false
 	consider := func(ref *tree_sitter.Node) {
 		if ref == nil {
 			return
 		}
-		offset := int(ref.StartByte())
+		_, offset := objectReferenceNameAndStart(ref, source)
 		if !found || offset < start {
 			start = offset
 			found = true
