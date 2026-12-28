@@ -175,3 +175,53 @@ func TestDefaultEngineParsePathPythonMalformedASTCallInferenceSmoke(t *testing.T
 		}
 	}
 }
+
+func TestDefaultEngineParsePathPythonSelfAttrOpaqueReassignmentInvalidatesInference(t *testing.T) {
+	t.Parallel()
+
+	repoRoot := t.TempDir()
+	filePath := filepath.Join(repoRoot, "self_rebind.py")
+	writeTestFile(
+		t,
+		filePath,
+		`class Worker:
+    store: Store = None
+
+    def __init__(self):
+        self.cache = Cache()
+        self.store = Store()
+        self.store = get_unknown_store()
+
+    def run(self):
+        self.cache.before_opaque()
+        self.cache = get_unknown_cache()
+        self.cache.after_opaque()
+        self.cache = RedisCache()
+        self.cache.after_rebind()
+        self.store.after_init_opaque()
+`,
+	)
+
+	engine, err := parser.DefaultEngine()
+	if err != nil {
+		t.Fatalf("DefaultEngine() error = %v, want nil", err)
+	}
+
+	got, err := engine.ParsePath(repoRoot, filePath, false, parser.Options{})
+	if err != nil {
+		t.Fatalf("ParsePath() error = %v, want nil", err)
+	}
+
+	beforeCall := assertBucketItemByFieldValue(t, got, "function_calls", "full_name", "self.cache.before_opaque")
+	parsertest.AssertStringFieldValue(t, beforeCall, "inferred_obj_type", "Cache")
+
+	rebindCall := assertBucketItemByFieldValue(t, got, "function_calls", "full_name", "self.cache.after_rebind")
+	parsertest.AssertStringFieldValue(t, rebindCall, "inferred_obj_type", "RedisCache")
+
+	for _, fullName := range []string{"self.cache.after_opaque", "self.store.after_init_opaque"} {
+		call := assertBucketItemByFieldValue(t, got, "function_calls", "full_name", fullName)
+		if _, ok := call["inferred_obj_type"]; ok {
+			t.Fatalf("%s inferred_obj_type = %#v, want absent after opaque reassignment", fullName, call["inferred_obj_type"])
+		}
+	}
+}

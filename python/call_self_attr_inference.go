@@ -36,12 +36,12 @@ func (idx *pythonCallInferenceIndex) inferSelfAttributeType(
 	if enclosingMethod != nil {
 		enclosingKey = pythonKeyForNode(enclosingMethod)
 		if methodAttrs := classInfo.methodSelfAttrs[enclosingKey]; methodAttrs != nil {
-			if inferred, _ := pythonLookupLineBindingBefore(methodAttrs[attrName], nodeLine(callNode)); inferred != "" {
+			if inferred, found := pythonLookupLineBindingBefore(methodAttrs[attrName], nodeLine(callNode)); found {
 				return inferred
 			}
 		}
 	}
-	if inferred := classInfo.initAttrTypes[attrName]; inferred != "" {
+	if inferred, ok := classInfo.initAttrTypes[attrName]; ok {
 		return inferred
 	}
 	if inferred := classInfo.classAttrTypes[attrName]; inferred != "" {
@@ -138,16 +138,15 @@ func (info *pythonClassAttrIndex) indexDirectMethod(fnNode *tree_sitter.Node, so
 			return
 		}
 		if targetAttr, ok := pythonSelfAttributeName(left, source); ok {
-			if inferred := pythonInferredAssignmentType(node, source, locals); inferred != "" {
-				if methodBindings == nil {
-					methodBindings = make(map[string][]pythonLineTypeBinding)
-				}
-				methodBindings[targetAttr] = append(methodBindings[targetAttr], pythonLineTypeBinding{
-					line:     nodeLine(node),
-					typeName: inferred,
-				})
-				lastByAttr[targetAttr] = inferred
+			inferred := pythonInferredAssignmentType(node, source, locals)
+			if methodBindings == nil {
+				methodBindings = make(map[string][]pythonLineTypeBinding)
 			}
+			methodBindings[targetAttr] = append(methodBindings[targetAttr], pythonLineTypeBinding{
+				line:     nodeLine(node),
+				typeName: inferred,
+			})
+			lastByAttr[targetAttr] = inferred
 		}
 	})
 
@@ -159,6 +158,9 @@ func (info *pythonClassAttrIndex) indexDirectMethod(fnNode *tree_sitter.Node, so
 			if _, exists := info.initAttrTypes[attrName]; !exists {
 				info.initAttrTypes[attrName] = inferred
 			}
+			continue
+		}
+		if inferred == "" {
 			continue
 		}
 		// Keep at most two distinct non-init methods per attribute so
