@@ -12,7 +12,7 @@ import (
 // independent dead-code name sets annotateRubyDeadCodeRoots needs (Rails
 // callback registrations, literal method references, script-entrypoint call
 // names), every framework route buildRubyFrameworkSemantics needs, and the
-// #5494 railsRouteAmbiguous signal. This single shared.WalkNamed pass replaces
+// railsRouteAmbiguous signal. This single shared.WalkNamed pass replaces
 // what were four independent full-tree walks per Ruby file: three dead-code
 // shared.WalkNamed passes (rubyRailsCallbackMethodNames,
 // rubyLiteralMethodReferenceNames, rubyScriptEntrypointCallNames) and a
@@ -30,7 +30,7 @@ import (
 // default-to-ambiguous scan (rubyScanRailsDrawBlockForAmbiguity, see
 // framework_routes_ambiguity.go), not an allow-list of specific problem
 // shapes. It is a file-scoped OR: one unresolved route call taints the whole
-// file, matching the #5494 reducer join's repo-wide keep-biased use of the
+// file, matching the reducer join's repo-wide keep-biased use of the
 // signal.
 func rubyCollectSemantics(syntax *rubySyntax) (rubyDeadCodeNames, map[string][]rubyRoute, bool) {
 	names := rubyDeadCodeNames{

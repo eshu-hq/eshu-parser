@@ -22,7 +22,7 @@ type astWalker struct {
 	payload     map[string]any
 	packageName string
 	indexSource bool
-	// fpStats/fpHasError carry the #6833 code-divergence fingerprint
+	// fpStats/fpHasError carry the code-divergence fingerprint
 	// state (exact-only tier). Nodes stay live through both walk passes
 	// because the tree closes after the walk returns.
 	fpStats    *fingerprint.Stats

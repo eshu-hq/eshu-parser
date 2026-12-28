@@ -6,7 +6,7 @@
 // registry) and the reducer code-root verdict builder (repo-wide, multimap
 // registry). Keeping one copy of the decision — accepted-base set, suffix
 // fallbacks, and keep-biased asymmetries — is a hard requirement of issue
-// #5376: the reducer downgrade rule must re-run the identical decision the
+// : the reducer downgrade rule must re-run the identical decision the
 // parser used to root a controller action, only with fuller ancestry, so the
 // two can never drift into disagreeing about what a Rails controller is.
 //

@@ -15,7 +15,7 @@ import (
 // ScopeCache memoizes the parsed content of one repository config file
 // (tsconfig.json or package.json) keyed by its resolved absolute path, so
 // every source file that shares the same nearest config reuses one read and
-// one parse instead of repeating both per file (issue #4515 P2a).
+// one parse instead of repeating both per file (P2a).
 //
 // The cache is intentionally scoped to the resolved CONFIG FILE PATH, not the
 // repository root: nearestTSConfig and nearestPackageJSON walk up from each

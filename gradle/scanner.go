@@ -25,7 +25,7 @@ var (
 //
 // "Newline" here means '\n' or a bare '\r'. A classic-Mac source carries no
 // '\n' at all, so a scan that stopped only on '\n' ran to EOF and erased
-// every declaration after the first comment or unclosed string (#6268).
+// every declaration after the first comment or unclosed string.
 func stripCommentsAndStringInteriorsKept(source string) string {
 	var builder strings.Builder
 	builder.Grow(len(source))
@@ -39,7 +39,7 @@ func stripCommentsAndStringInteriorsKept(source string) string {
 		if current == '/' && next == '/' {
 			// A bare '\r' ends the line comment exactly as '\n' does, so a
 			// classic-Mac build script does not lose every declaration after
-			// its first comment (#6268). The terminator stays in source and
+			// its first comment. The terminator stays in source and
 			// is copied by the main loop.
 			for index < len(source) && source[index] != '\n' && source[index] != '\r' {
 				index++

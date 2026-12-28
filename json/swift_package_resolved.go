@@ -10,7 +10,7 @@ import (
 
 // swiftPackageResolvedDependencyVariables converts one Package.resolved (v2/v3)
 // document into dependency rows in "pins" array order. line_number is each
-// pin's real source line (issue #5329), correlated by loop index i since
+// pin's real source line, correlated by loop index i since
 // "pins" is a JSON array (no object key to look up by name) and rows are
 // emitted in the same order the array is walked; it is omitted when source
 // is unavailable or the line lookup fails.

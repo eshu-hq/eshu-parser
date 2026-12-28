@@ -19,7 +19,7 @@ import (
 //
 // Like SiblingSource, this interface is declared in the consumer so the
 // dependency points from the parent into this package rather than back out of
-// it. Both directions existed before issue #6771 -- that mutual recursion is
+// it. Both directions existed before -- that mutual recursion is
 // exactly why the ten dead_code_*.go files could not be a package -- and
 // inverting these two seams is what broke it.
 type FrameworkEvidence interface {
@@ -47,7 +47,7 @@ type FrameworkEvidence interface {
 // than as a programming error.
 //
 // They exist for the same reason rootForFile does, and were added by the same
-// oversight being corrected twice: issue #6771 replaced direct calls to the
+// oversight being corrected twice: replaced direct calls to the
 // parent package's helpers with this interface, and a nil interface panics
 // where the direct call could not. SiblingSource got its wrapper in the first
 // pass; this seam did not, even though RegisteredDeadCodeRootKinds is exported

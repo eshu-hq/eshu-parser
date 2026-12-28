@@ -132,7 +132,7 @@ type javaScriptExpressRoute struct {
 // whose property is an HTTP verb, with a string-literal first argument as the
 // path. The handler binds only when the call has exactly two arguments and the
 // second is a bare identifier, matching the prior single-named-reference rule so
-// inline callbacks and middleware chains stay unbound (#2721). Routes are
+// inline callbacks and middleware chains stay unbound. Routes are
 // returned in source order.
 func javaScriptExpressRouteCalls(root *tree_sitter.Node, source []byte) []javaScriptExpressRoute {
 	routes := make([]javaScriptExpressRoute, 0)

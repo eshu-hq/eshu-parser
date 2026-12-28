@@ -110,7 +110,7 @@ func emitPHPMemberCall(state *phpParseState, node *tree_sitter.Node) {
 }
 
 // emitPHPScopedCall emits a call row for static and self/parent/static method
-// calls of the form Receiver::method(...), and stamps the #7601 package key
+// calls of the form Receiver::method(...), and stamps the package key
 // when Receiver is an imported or fully qualified class a composer.lock
 // provides.
 func emitPHPScopedCall(state *phpParseState, node *tree_sitter.Node) {
@@ -150,7 +150,7 @@ func emitPHPScopedCall(state *phpParseState, node *tree_sitter.Node) {
 }
 
 // emitPHPObjectCreation emits a call row for `new Type(...)` expressions and
-// stamps the #7601 package key when the type is an imported or fully
+// stamps the package key when the type is an imported or fully
 // qualified class a composer.lock provides.
 func emitPHPObjectCreation(state *phpParseState, node *tree_sitter.Node) {
 	classNode := phpObjectCreationTypeNode(node)

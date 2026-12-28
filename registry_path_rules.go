@@ -10,7 +10,7 @@ import (
 
 // isPipConstraintsName reports whether a lower-cased base name is a pip
 // constraints file: constraints.txt, constraints-*.txt, or constraints_*.txt
-// (#8821). It is a path rule, not a PrefixNames entry, because a prefix
+// . It is a path rule, not a PrefixNames entry, because a prefix
 // matches before the extension index and would take constraints-*.yaml
 // policy files (Gatekeeper constraints, for one) away from the YAML parser.
 // The .txt suffix keeps the family to pip input.

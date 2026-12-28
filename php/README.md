@@ -23,13 +23,13 @@ route handlers, Symfony route attributes, and WordPress hook callbacks.
 Functions also carry `framework` when exactly one framework's evidence
 touches them (a Symfony Route attribute, a WordPress hook callback name, or
 a ZF1 controller action); ambiguous functions stay untagged so the dead-code
-no-root-model notice never fires on a misattribution (#7712).
+no-root-model notice never fires on a misattribution.
 
 The engine-level PHP regressions live in this directory as the `php_*_test.go`
 family (18 files in the external `php_test` package: 16 test files, the
 `php_parse_bench_test.go` benchmark, and `php_test_helpers_test.go`), carrying
 55 test functions and `BenchmarkParsePathPHPRouteHeavy`. They were relocated
-from `go/internal/parser` by #6062, following the Elixir precedent (#6335), and
+from `go/internal/parser`, following the Elixir precedent, and
 still drive `parser.DefaultEngine().ParsePath` from outside the implementation
 so they prove the exported contract rather than internals. Coverage spans
 declarations, imports, grouped `use`, magic-method classification, variable and
@@ -65,7 +65,7 @@ exception: they import the parent parser only to reach `DefaultEngine` and
 `Options`, and `internal/parser/parsertest` for the bucket and field assertions
 shared with the other language packages.
 
-## Cross-repository package keys (#7601)
+## Cross-repository package keys
 
 `package_keys.go` writes both halves of the `package:<package_id>#<export_name>`
 key the reducer already resolves:
@@ -86,7 +86,7 @@ key the reducer already resolves:
   use binds no class.
   Not keyed: `self`/`static`/`parent`, `$var::`, `new $var`, relative qualified
   names, `use const`, type references, `X::class`, and constants.
-- #8280 (`package_keys_instances.go`, `package_keys_scopes.go`, `package_keys_functions.go`): a public, concrete, non-magic instance
+- (`package_keys_instances.go`, `package_keys_scopes.go`, `package_keys_functions.go`): a public, concrete, non-magic instance
   method gets `export_name = <FQCN>-><method>`, keyed on `(new X())->m(`, on the
   PHP 8.4 unparenthesized `new X()->m(`, and on
   `$v->m(` when the scope writes `$v` once, by `new X(`, and reads it only as a
@@ -98,8 +98,8 @@ key the reducer already resolves:
   interface, trait, and inherited methods stay unkeyed, and a class declared
   inside a condition (`if (!class_exists(...))`) gets no key of any kind.
 
-See `composer/README.md`, (#7601), and
-(#8280).
+See `composer/README.md`,, and
+.
 
 ## Telemetry
 

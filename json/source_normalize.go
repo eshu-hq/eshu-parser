@@ -13,7 +13,7 @@ import (
 // filenames such as tsconfig*.json) removes `/* */`/`//` comments and
 // trailing commas so encoding/json can decode the result. It also returns an
 // offsetTranslator that maps a byte offset in the returned buffer back to the
-// corresponding real on-disk offset in source (issue #5358): every
+// corresponding real on-disk offset in source: every
 // transformation above can remove or shift '\n' bytes relative to source (a
 // trimmed blank line, a skipped banner line, or a stripped block comment all
 // consume real newlines that never reach the returned buffer), so a

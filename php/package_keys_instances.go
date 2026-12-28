@@ -10,7 +10,7 @@ import (
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
-// This file stamps the #8280 PHP instance keys on top of the #7601 ones. A
+// This file stamps the PHP instance keys on top of the ones. A
 // public, concrete, non-magic instance method of a keyed class carries
 // export_name <FQCN>-><method>, distinct from the static <FQCN>::<method>. A
 // consumer keys `(new X())->m(`, `new X()->m(`, and `$v->m(` when $v is

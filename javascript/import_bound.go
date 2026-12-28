@@ -9,7 +9,7 @@ import "log/slog"
 // re-export entry may carry into the imports bucket. The canonical projector
 // turns that specifier into the name of a (:Module {name}) node, and Neo4j's
 // range index on that property rejects oversized keys, failing the whole
-// repository's atomic canonical write (issue #7056).
+// repository's atomic canonical write.
 //
 // The limit comes from measured data: across 542,380 import/require/re-export
 // specifiers in 50 locally cloned repositories the longest legitimate one was

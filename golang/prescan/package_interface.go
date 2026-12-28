@@ -121,7 +121,7 @@ func ImportedDirectMethodCallRoots(
 	// inside this walk are O(package_vars + scope_bindings_before_call), not
 	// O(tree_size). The prior pattern called goKnownImportedVariableTypesForCall
 	// per call_expression, and that helper internally re-walked the entire
-	// file's tree — quadratic behavior that hung the Terraform ingest (#161).
+	// file's tree — quadratic behavior that hung the Terraform ingest.
 	variableTypeIndex := symbols.BuildImportedVariableTypeIndex(root, source, importAliases, lookup)
 	roots := make(shared.GoDirectMethodCallRoots)
 	shared.WalkNamed(root, func(node *tree_sitter.Node) {
@@ -161,7 +161,7 @@ func ImportedDirectMethodCallRootsWithInterfaceReturns(
 	importAliases := symbols.ImportAliasIndex(root, source)
 	// See symbols.BuildImportedVariableTypeIndex doc-comment in
 	// imported_variable_type_index.go. The interface-returns variant shares
-	// the same call_expression hot path and therefore the same fix (#161).
+	// the same call_expression hot path and therefore the same fix.
 	variableTypeIndex := symbols.BuildImportedVariableTypeIndex(root, source, importAliases, lookup)
 	roots := make(shared.GoDirectMethodCallRoots)
 	shared.WalkNamed(root, func(node *tree_sitter.Node) {

@@ -10,7 +10,7 @@ import (
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
-// This file proves the receiver of a #8280 PHP instance key. A variable scope
+// This file proves the receiver of a PHP instance key. A variable scope
 // is a function, method, or closure body, or the script; an arrow function
 // shares its parent's scope. A receiver $v is proven when its scope writes it
 // exactly once, by `new X(...)`, and every other occurrence is the object of a

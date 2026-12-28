@@ -12,7 +12,7 @@ import (
 // packageLockDependencyVariables converts one package-lock.json document into
 // dependency rows keyed by path (npm v2+ lockfile format). Row order stays
 // alphabetical by path for deterministic output; line_number carries each
-// path's real source line from the "packages" object (issue #5329) rather
+// path's real source line from the "packages" object rather
 // than the row's position in that alphabetical order, and is omitted when
 // source is unavailable or the line lookup fails.
 func packageLockDependencyVariables(document map[string]any, source []byte, lang string) []map[string]any {

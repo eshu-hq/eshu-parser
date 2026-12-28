@@ -178,7 +178,7 @@ func skipDropTargetSpaceAndComments(source string, index int) int {
 			// A bare '\r' ends the line comment exactly as '\n' does; the
 			// whitespace case above then consumes it. Stopping only on '\n'
 			// swallowed the rest of a classic-Mac tail, losing every DROP
-			// target after the comment (#6268).
+			// target after the comment.
 			for index < len(source) && source[index] != '\n' && source[index] != '\r' {
 				index++
 			}

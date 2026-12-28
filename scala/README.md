@@ -27,7 +27,7 @@ broader http4s extractor shapes, implicit/given resolution, macros, compiler
 plugins, dynamic dispatch, and broad public API surfaces remain query exactness
 blockers rather than parser fallbacks.
 
-`dogfood_real_repo_test.go` is a standing regression test (#5399), not an
+`dogfood_real_repo_test.go` is a standing regression test, not an
 opt-in dump: `TestDogfoodScalaRealRepoSnapshot` parses the committed,
 Play-shaped corpus at `tests/fixtures/dogfood/scala_real_repo` and diffs the
 bucket counts against `testdata/dogfood_real_repo_snapshot.txt`. It backs the

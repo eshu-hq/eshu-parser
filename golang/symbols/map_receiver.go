@@ -15,7 +15,7 @@ import (
 // pass over root, instead of the two independent full-tree walks that the
 // former goLocalMapValueTypes and goLocalInterfaceNames standalone functions
 // each used to perform before LocalReceiverBindings' own main walk (see
-// #4839). The two node-kind sets are disjoint (map-value-type binding kinds
+// ). The two node-kind sets are disjoint (map-value-type binding kinds
 // vs. type_spec), so each output accumulates in exactly the traversal order
 // its former standalone walk produced.
 func goCollectLocalMapValueTypesAndInterfaceNames(
@@ -46,7 +46,7 @@ type goLocalMapValueTypeBinding struct {
 // by one node to *bindings, for the node kinds goLocalMapValueTypes' former
 // standalone walk recognized. It is the single-node visitor shared by
 // goCollectLocalMapValueTypesAndInterfaceNames (the merged walk used by
-// LocalReceiverBindings; see #4839).
+// LocalReceiverBindings; see).
 func goCollectLocalMapValueType(
 	node *tree_sitter.Node,
 	source []byte,

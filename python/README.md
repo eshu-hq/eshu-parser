@@ -91,7 +91,7 @@ This package emits no telemetry directly. Parser timing and parse failure
 context remain owned by the ingester and collector runtime paths that call the
 parent Engine.
 
-## Notebook In-Memory Parse (issue #4874)
+## Notebook In-Memory Parse
 
 `Parse` and `PreScan`'s `.ipynb` branches used to convert the notebook to
 Python source, write it to a temp file (`os.CreateTemp` + `WriteString`),
@@ -102,7 +102,7 @@ disk I/O on every notebook parse for source tree-sitter can accept as a
 notebook straight to the `[]byte` `Parse`/`PreScan` already hold in memory,
 and the temp-file helper (`notebook_temp.go`) is deleted.
 
-## Import flags (issue #7344)
+## Import flags
 
 `import_context.go` decides `type_only` (consequence of an `if`/`elif` guarded by
 `TYPE_CHECKING` or `x.TYPE_CHECKING`) and `deferred` (a function body
@@ -171,7 +171,7 @@ internals:
   propagation from single-framework route files; multi-framework files stay
   untagged and the dead-code no-root-model notice fires for observed
   frameworks without a root model (django/drf/aiohttp/tornado), while
-  fastapi and flask are modeled (#7712).
+  fastapi and flask are modeled.
 - `engine_python_generator_test.go`, `engine_python_lambda_assignment_test.go`,
   `engine_python_annotation_assignment_test.go`,
   `engine_python_metaclass_test.go`, `engine_python_rationale_test.go`,

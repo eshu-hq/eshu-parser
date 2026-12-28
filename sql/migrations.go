@@ -40,7 +40,7 @@ func detectSQLMigrationTool(path string) string {
 // sqlMigrationTargetsCap bounds the number of migration_targets stamped onto a
 // SqlMigration entity's metadata. Mirrors sqlSourceTablesCap (entities.go) so a
 // migration file touching a pathological number of tables still produces a
-// bounded, stable payload (#5346).
+// bounded, stable payload.
 const sqlMigrationTargetsCap = sqlSourceTablesCap
 
 // buildSQLMigrationEntries builds the single SqlMigration content-entity item
@@ -48,7 +48,7 @@ const sqlMigrationTargetsCap = sqlSourceTablesCap
 // empty slice when the file is not a migration.
 //
 // Each recognized migration file produces exactly ONE entity, not one row per
-// touched target (the pre-#5346 shape): a per-target row carried no `name`
+// touched target (the shape): a per-target row carried no `name`
 // field, so registering it as-is through the generic content-entity pipeline
 // (materializeEntities -> content.CanonicalEntityID) minted a garbage
 // empty-name uid, and nothing downstream ever consumed the bucket. The
@@ -56,7 +56,7 @@ const sqlMigrationTargetsCap = sqlSourceTablesCap
 // (create/alter/reference/DML-write/drop) target the reducer's MIGRATES derivation
 // resolves against SqlTable/SqlView/SqlFunction/SqlTrigger/SqlIndex entities.
 // A target mentioned ONLY via a SELECT read is deliberately excluded --
-// write-not-read honesty, mirroring dropShadowedReads (#5345): a backfill
+// write-not-read honesty, mirroring dropShadowedReads: a backfill
 // migration's read-only table is not "migrated". DROP targets are recorded as
 // operation="drop" metadata; that operation does not imply the target's
 // head-state presence or absence.
@@ -115,7 +115,7 @@ func buildSQLMigrationEntries(
 
 	// Bounded table mentions record ALTER/INSERT/UPDATE/DELETE/REFERENCES/DROP
 	// touches against an existing table. A "select" mention is read-only and
-	// must never be recorded as a migration target (#5346).
+	// must never be recorded as a migration target.
 	for _, mention := range tableMentions {
 		if mention.operation == "select" {
 			continue

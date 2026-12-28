@@ -26,7 +26,7 @@ import (
 // export_clause/export_specifier children, and an anonymous "*" marker out of
 // that ERROR node, and synthesizes full_import_name from those parts. It
 // never reads node text beyond the bounded "export " prefix check, so the
-// unbounded text capture that issue #7056 removed cannot return through this
+// unbounded text capture that removed cannot return through this
 // path. It returns nil for declaration exports (which parse cleanly and never
 // reach these shapes) and for non-relative specifiers, matching the
 // ReExportEntries contract.

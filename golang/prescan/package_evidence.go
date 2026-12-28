@@ -44,6 +44,10 @@ type PrescanFileEvidence struct {
 // parser alive for the duration of the call and close it when done. The
 // function reuses the parser across files because tree-sitter parsers are
 // stateful but reusable when callers serialize access.
+//
+// Note: PreScanFileEvidence (capital S) and PrescanFileEvidence (lowercase s)
+// retain their historic capitalization for published API compatibility with
+// existing callers and golang/compat_prescan.go aliases.
 func PreScanFileEvidence(
 	parser *tree_sitter.Parser,
 	path string,

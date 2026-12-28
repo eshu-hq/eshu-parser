@@ -24,7 +24,7 @@ The godoc contract is in `doc.go`. Current exports are:
   stamping every entity with the single document-root line.
 - `ParseWithPositions` extracts the same buckets but stamps each entity with
   its own real line_number/end_line from a caller-measured `Positions` value
-  when the caller has one (issue #5328). `Parse` is `ParseWithPositions`
+  when the caller has one. `Parse` is `ParseWithPositions`
   called with a zero `Positions`.
 - `Positions`, `SectionPositions`, and `EntityPosition` carry the per-entity
   line evidence a caller with a real source-position walk (currently only the
@@ -39,7 +39,7 @@ collector, graph storage, query, or reducer packages.
 ## Engine test surface
 
 `engine_yaml_cloudformation_lines_test.go` (external package
-`cloudformation_test`, relocated from the parent by #6062) drives
+`cloudformation_test`, relocated from the parent) drives
 `parser.DefaultEngine().ParsePath` over YAML and JSON templates — the
 `tests/fixtures/ecosystems/cloudformation_comprehensive` corpus plus inline
 merge-key, multi-document, and nested-stack fixtures — to prove real

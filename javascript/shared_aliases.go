@@ -17,7 +17,7 @@ var (
 	nodeText     = shared.NodeText
 	// normalizeLineEndings is needed for sibling/config files this package
 	// reads with its own os.ReadFile, which therefore skip shared.ReadSource
-	// and its bare-CR normalization (issue #6306).
+	// and its bare-CR normalization.
 	normalizeLineEndings = lineending.NormalizeLineEndings
 	readSource           = shared.ReadSource
 	sortNamedBucket      = shared.SortNamedBucket

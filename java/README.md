@@ -11,7 +11,7 @@ opt-in shared value-flow buckets for the supported Java taint subset.
 The engine-level Java regressions live in this directory as the `java_*_test.go`
 family (12 files in the external `java_test` package: 11 test files plus
 `java_test_helpers_test.go`), carrying 40 test functions. They were relocated
-from `go/internal/parser` by #6062, following the Elixir precedent (#6335), and
+from `go/internal/parser`, following the Elixir precedent, and
 still drive `parser.DefaultEngine().ParsePath` from outside the implementation
 so they prove the exported contract rather than internals. Together with
 `engine_java_implements_test.go` that makes 41 external tests; the four
@@ -100,7 +100,7 @@ normalizes separators before matching metadata locations. Invalid or duplicate
 class names are ignored, and Spring factories preserve the starting line number
 for continued values.
 
-### Regex disposition (issue #3540)
+### Regex disposition
 
 `metadata.go` parses Java metadata text formats that have no tree-sitter
 grammar: `META-INF/services/*` provider files (one fully qualified class name
@@ -136,7 +136,7 @@ both repository and package identity, matching the stable identity contract.
 The Java CFG lowerer lowers try, catch, and finally bodies enough for sink lines
 inside those blocks to map back to CFG statements.
 
-`dogfood_real_repo_test.go` is a standing regression test (#5399), not an
+`dogfood_real_repo_test.go` is a standing regression test, not an
 opt-in dump: `TestDogfoodJavaRealRepoSnapshot` parses the committed, Spring
 Boot-shaped corpus at `tests/fixtures/dogfood/java_real_repo` and diffs the
 bucket counts against `testdata/dogfood_real_repo_snapshot.txt`. It backs

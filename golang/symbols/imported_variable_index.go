@@ -17,7 +17,7 @@ import (
 // additionally walked the enclosing function scope per call. On dense Go
 // inputs such as Terraform's internal/terraform tree, that pattern made the
 // snapshot stage's PreScanGoPackageSemanticRoots phase saturate CPU without
-// emitting any facts (#161 follow-up; the user-visible symptom was the
+// emitting any facts ( follow-up; the user-visible symptom was the
 // ingester producing zero fact_records after 80+ CPU minutes even though
 // per-file Parse completed in under a second).
 //

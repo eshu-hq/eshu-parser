@@ -14,7 +14,7 @@ import (
 // pathological tail is large generated bundles (minified webpack output,
 // bundled vendor code) that tree-sitter parses superlinearly -- a 2.7MB
 // webpack bundle measured 15.9s (~224x a normal parse) and a 3.4MB generated
-// bundle measured 5.1s (#4766). 1 MiB is generous headroom above any
+// bundle measured 5.1s. 1 MiB is generous headroom above any
 // hand-written file while remaining well below the pathological range.
 const jsParseByteCap = 1 << 20
 

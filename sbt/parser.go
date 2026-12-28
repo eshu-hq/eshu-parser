@@ -430,7 +430,7 @@ func (s *scan) applyResets() {
 
 // isMetaBuildPath reports whether file is a build.sbt directly inside a
 // directory named `project`, judged on its path relative to repoRoot so the
-// directory a repository is cloned into never counts (#8997). sbt reads
+// directory a repository is cloned into never counts. sbt reads
 // `<root>/project/*.sbt` as the meta-build that configures the build itself;
 // a nested `project/build.sbt` is flagged too, fail-closed. Both paths are
 // read with '/' and '\' as separators. A file outside repoRoot, or an empty

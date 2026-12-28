@@ -388,7 +388,7 @@ func LocalInterfaceImportedMethodReturns(
 // ImportPathForAlias returns the import path that binds alias in
 // importAliases, or "" when no import path does. When several paths bind one
 // alias, it returns the lexicographically smallest so the resolution stays
-// deterministic run to run (issue #6947).
+// deterministic run to run.
 func ImportPathForAlias(alias string, importAliases map[string][]string) string {
 	if paths := ImportPathsForAlias(alias, importAliases); len(paths) > 0 {
 		return paths[0]

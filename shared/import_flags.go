@@ -8,7 +8,7 @@ package shared
 // unflagged entry is byte-identical to the payload before the flag existed.
 // The keys decode into the named optional fields of the typed Import view
 // (sdk/go/factschema/codegraph/v1), whose json tags must equal these strings;
-// the projector folds them onto IMPORTS edges (issue #7345).
+// the projector folds them onto IMPORTS edges.
 const (
 	// ImportFlagTypeOnly marks an import that exists only for the type checker
 	// and never runs: Python's `if TYPE_CHECKING:` branch, TypeScript's

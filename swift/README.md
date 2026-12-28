@@ -26,7 +26,7 @@ The godoc contract is in `doc.go`. Current exports are:
 This package imports `internal/parser/shared`, `go-tree-sitter`, and the Go
 standard library. Production files must not import the parent parser package.
 The external `swift_test` files under this directory (Engine-level black-box
-coverage relocated from the parent by #6062) are the documented exception:
+coverage relocated from the parent) are the documented exception:
 they import `internal/parser` to drive `parser.DefaultEngine().ParsePath`,
 which Go permits because `swift_test` compiles as a separate package from
 `swift` and does not reverse the production dependency.
@@ -82,7 +82,7 @@ concrete types, overrides, UIKit application delegate callbacks, Vapor route
 handlers, XCTest methods, and Swift Testing `@Test` functions. Helpers should stay
 package-local unless another language-owned package has a real caller.
 
-`dogfood_real_repo_test.go` is a standing regression test (#5399), not an
+`dogfood_real_repo_test.go` is a standing regression test, not an
 opt-in dump: `TestDogfoodSwiftRealRepoSnapshot` parses the committed,
 Vapor-shaped corpus at `tests/fixtures/dogfood/swift_real_repo` and diffs
 the bucket counts against `testdata/dogfood_real_repo_snapshot.txt`. It

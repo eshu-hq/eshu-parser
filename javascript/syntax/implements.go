@@ -11,7 +11,7 @@ import (
 )
 
 // ImplementedInterfaces returns the simple names of the interfaces a
-// TypeScript class declares with an `implements` clause (issue #2229). Generic
+// TypeScript class declares with an `implements` clause. Generic
 // type arguments are ignored and qualified names are reduced to their last
 // segment so a downstream name-resolution index can match the interface entity.
 // JavaScript has no interfaces, so callers only invoke this for TypeScript.

@@ -55,7 +55,7 @@ func parseFile(
 		// Decode once and share the result between the base HelmValue
 		// extraction and the Grafana observability extraction below — both
 		// previously called DecodeDocuments independently on this same
-		// source (issue #4847). Those two extractors keep their prior
+		// source. Those two extractors keep their prior
 		// best-effort behavior on empty/undecodable override files, while base
 		// values.yaml fails closed below via parseHelmValueDefinitions.
 		documents, _ := DecodeDocuments(string(source))
@@ -104,7 +104,7 @@ func parseFile(
 	if isAtlantisConfig(filename) {
 		// Atlantis configs are decoded directly from source (not the node-walked
 		// document) so YAML anchors and merge keys in projects[] resolve. Both
-		// buckets come from one shared unmarshal (issue #4846).
+		// buckets come from one shared unmarshal.
 		rows, workflowRows, err := parseAtlantisFromSource(source, path)
 		if err != nil {
 			return nil, fmt.Errorf("parse atlantis config %q: %w", path, err)
@@ -341,7 +341,7 @@ func appendYAMLDocument(payload map[string]any, path string, filename string, do
 		// environmentFromPath directly: it requires <env> to be a real
 		// directory and lowercases the result, matching the guards
 		// helmImageOverrideEnvironment applies for the Helm producer
-		// (issue #5440 P1, independent review).
+		//  (independent review).
 		environment := imageOverrideDirectoryEnvironment(path)
 		for _, row := range collectKustomizeImageOverrides(document, path, environment, lineNumber) {
 			shared.AppendBucket(payload, "image_overrides", row)
@@ -395,7 +395,7 @@ func appendYAMLDocument(payload map[string]any, path string, filename string, do
 		return
 	}
 	// A Crossplane Claim is intentionally not classified here — see the
-	// comment above parseK8sResource in semantics.go (issue #5347). It flows
+	// comment above parseK8sResource in semantics.go. It flows
 	// through to k8s_resources like any other generic Kubernetes object; the
 	// reducer correlation layer classifies it against crossplane_xrds and
 	// materializes the SATISFIED_BY edge.
@@ -421,7 +421,7 @@ func DecodeDocuments(source string) ([]any, error) {
 // lets a CloudFormation/SAM document (cloudformationPositionsFromRoot) reuse
 // the identical node tree for real per-entity line positions instead of
 // paying for a second full decode of the same source, which used to roughly
-// double CFN parse time (issue #5328 performance recovery; the prior
+// double CFN parse time ( performance recovery; the prior
 // decodeDocumentNodes second pass is retired). Every document's root is
 // retained regardless of its eventual document type: non-CFN documents pay
 // only the O(1) append, never a second parse, so this stays free for the

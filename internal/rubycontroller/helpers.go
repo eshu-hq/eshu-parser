@@ -18,16 +18,16 @@ func normalizeRef(ref string) string {
 // classNamespaceOf returns classKey's own lexical namespace: every "::"-joined
 // segment except the last (classKey's own declared name). It is "" for a
 // top-level class or a same-file-registry class key (which is always simple,
-// per rubySameFileControllerRegistry), so the #5500 lexical restriction is a
+// per rubySameFileControllerRegistry), so the lexical restriction is a
 // provable no-op for both cases. This is a pure string derivation of the
-// #5376 F3 qualified_name — it does not distinguish Ruby's nested-module-block
+// F3 qualified_name — it does not distinguish Ruby's nested-module-block
 // form (`module A; class B; end; end`, which DOES add "A" to Module.nesting)
 // from the compact colon form (`class A::B`, which does NOT) because
 // qualifiedClassName already collapses both into one qualified string; see
 // go/internal/parser/ruby/nodes.go. This is a documented, accepted
 // approximation, not a regression: it can only make more candidates
 // EXACT-resolvable than before (never fewer), so it can only improve
-// precision, never drop a match the pre-#5500 walk found.
+// precision, never drop a match the pre- walk found.
 func classNamespaceOf(classKey string) string {
 	idx := strings.LastIndex(classKey, "::")
 	if idx < 0 {
@@ -56,11 +56,11 @@ func classNamespaceOf(classKey string) string {
 // bare top-level referent for a compact-colon declaration — SuffixMatches
 // only returns STRICT offset>0 matches, so the true offset-0 top-level
 // referent is not reachable any other way once masked. That is the exact
-// false-downgrade defect #5376/#5500 promise never to reintroduce. Returning
+// false-downgrade defect/ promise never to reintroduce. Returning
 // the union at every level keeps every plausible candidate in play for
 // onwardHop's any-path-keeps aggregation instead of picking one, which keeps
 // the restriction provably additive (candidates only ever grow relative to
-// the pre-#5500 reg.ExactMatches(ref) lookup, so it can only rescue via
+// the pre- reg.ExactMatches(ref) lookup, so it can only rescue via
 // any-path-keeps, never mask a candidate the prior lookup would have found).
 //
 // When absolute is true — ref was declared with an explicit leading "::"
@@ -68,8 +68,8 @@ func classNamespaceOf(classKey string) string {
 // entirely: real Ruby resolves an absolute constant path starting at Object
 // with NO Module.nesting search, so scope-prefixed candidates like
 // "Admin::Base" are never even considered by the Ruby runtime for this ref.
-// Only the bare top-level reg.ExactMatches(ref) applies (#5733 P1, codex
-// review of #5500). Before this parameter existed, an absolute ref's leading
+// Only the bare top-level reg.ExactMatches(ref) applies ( P1, codex
+// review). Before this parameter existed, an absolute ref's leading
 // "::" was stripped before reaching this function, making it
 // indistinguishable from a relative "Base" and letting the namespace search
 // wrongly exact-match an unrelated in-corpus class sharing the referencing
@@ -117,9 +117,9 @@ func unionKeys(a, b []string) []string {
 // ("::Name"). Real Ruby constant lookup treats an absolute reference and a
 // relative one with the identical trailing name as different resolution
 // rules: absolute resolves starting at Object with no enclosing-namespace
-// search, relative walks Module.nesting outward. #5500's lexical-scope-aware
+// search, relative walks Module.nesting outward.'s lexical-scope-aware
 // candidate restriction (lexicalExactMatch) must apply the namespace search
-// only to a relative reference (#5733 P1); Absolute is the signal it uses to
+// only to a relative reference; Absolute is the signal it uses to
 // skip that search.
 type resolvedBase struct {
 	Name     string

@@ -29,7 +29,7 @@
 // source file sharing the same nearest config reuses one read and one parse
 // instead of repeating both per file.
 //
-// Cross-repository call keys (#7601, package_keys.go): an exported top-level
+// Cross-repository call keys (package_keys.go): an exported top-level
 // function or class carries package_id (the nearest package.json name) and
 // export_name; a default export is keyed only in the main or module entry
 // file. A real call (function_call, constructor_call, jsx_component) bound to a
@@ -38,10 +38,10 @@
 // file and the repository root declares that package in a dependency field
 // (project.DeclaredDependencies). An npm alias dependency is keyed under its
 // target ("alias": "npm:target@range" keys package:target#name), and an alias
-// whose target does not parse stays unkeyed (#7613). An undeclared bare name
+// whose target does not parse stays unkeyed. An undeclared bare name
 // (a bundler alias, a Node.js built-in) stays unkeyed, as do type references,
 // type-only imports, subpaths, in-repo imports, chains deeper than ns.C.m, and
-// names the file declares again. Static member keys (#8280,
+// names the file declares again. Static member keys (,
 // package_keys_members.go): a public static method of a keyed class carries
 // export_name <Export>.<method>; a consumer keys C.m() and D.m() on a named or
 // default import and ns.C.m() on a namespace import, only when every
@@ -49,16 +49,16 @@
 // package_keys_closed.go. Each member key holds a '.', so a default-import
 // member never names a top-level export. Instance method calls are not keyed. A jsconfig.json alias resolves
 // in-repo like a tsconfig.json one, so it sets resolved_source and stays
-// unkeyed even when the name is also declared (#7613). Every file also
+// unkeyed even when the name is also declared. Every file also
 // carries node_package_name, the nearest package.json name that owns it
 // (absent when no manifest does; kept under a test or fixture manifest, whose
-// package_id is not stamped, #8244); the reducer unions the names per
+// package_id is not stamped); the reducer unions the names per
 // repository so an unresolved package key to a same-repository workspace
 // package keeps its repo-unique fallback while a key to an external package
-// never falls back to a same-named local declaration (#7610).
+// never falls back to a same-named local declaration.
 //
 // Three leaf subpackages carry work that does not need the parse lifecycle,
-// and none of them may import this package back (issue #6771):
+// and none of them may import this package back:
 // project resolves a file's tsconfig.json/package.json context from the
 // repository layout and owns the stat-keyed config cache; syntax holds the
 // AST-level extraction primitives (declared names, docstrings and method
@@ -78,7 +78,7 @@
 //
 // The Engine-level black-box regressions that used to live in
 // internal/parser as engine_*_test.go now live here as external
-// package javascript_test, matching the earlier Elixir relocation (#6335).
+// package javascript_test, matching the earlier Elixir relocation.
 // They drive extraction through parser.DefaultEngine().ParsePath, which Go
 // compiles separately from this package's own tests, so exercising the
 // public engine contract does not give this package's production files a

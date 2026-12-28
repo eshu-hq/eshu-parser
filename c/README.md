@@ -41,7 +41,7 @@ payload walk gathers `call_expression` and `declaration` node pointers
 (`shared.CloneNode`) into one ordered slice as it visits them, and
 `annotateCDeadCodeRoots` resolves that slice in an in-memory loop once
 `payload["functions"]` is fully populated, instead of re-walking the whole
-tree a second time (issue #4870). See
+tree a second time. See
 [docs/public/languages/c.md](../../../../docs/public/languages/c.md#dead-code-roots-walk-merge-issue-4870)
 for the performance evidence and the ordering invariant this depends on.
 
@@ -69,11 +69,11 @@ the repository root is ignored. Macro expansion, conditional compilation,
 transitive include graphs, dynamic symbol lookup, and broad callback registries
 remain query-reported exactness blockers.
 
-### Regex disposition (issues #3540, #3573)
+### Regex disposition
 
-The whole-source `appendCTypedefAliasesFromSource` line scan was removed in
-#3540, and the residual `cTypedefAliasPattern` fallback in `parser.go` was
-removed in #3573. Typedef aliases, structs, enums, and unions are now extracted
+The whole-source `appendCTypedefAliasesFromSource` line scan and the residual
+`cTypedefAliasPattern` fallback in `parser.go` have been removed. Typedef
+aliases, structs, enums, and unions are now extracted
 solely from tree-sitter `type_definition` and `typedef`-prefixed `declaration`
 nodes. A grammar probe confirmed `type_definition` exposes the alias under the
 `declarator` field for every form — `type_identifier` for plain and anonymous

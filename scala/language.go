@@ -32,8 +32,8 @@ func Parse(path string, isDependency bool, options shared.Options, parser *tree_
 	payload := shared.BasePayload(path, "scala", isDependency)
 	payload["traits"] = []map[string]any{}
 	root := tree.RootNode()
-	// Fingerprint state for the #6833 code-divergence report (exact-only
-	// tier): error graphs are excluded per the #6834 verdict, and per-file
+	// Fingerprint state for the code-divergence report (exact-only
+	// tier): error graphs are excluded per the verdict, and per-file
 	// outcomes accumulate for collector-side telemetry via
 	// payload[fpcontract.StatsKey].
 	fpStats := &fpcontract.Stats{}
@@ -43,7 +43,7 @@ func Parse(path string, isDependency bool, options shared.Options, parser *tree_
 
 	// http4sRoutes is collected unconditionally alongside the main payload
 	// buckets in this single shared.WalkNamed pass. Before the walk-collapse
-	// fix (issue #4841, epic #4831), HTTP4s route detection ran its own
+	// fix, HTTP4s route detection ran its own
 	// full-tree walk gated on the imports bucket. That gate only needs the
 	// fully-populated imports bucket (built by this same pass) to decide
 	// whether to surface the routes, not a second traversal to collect them,

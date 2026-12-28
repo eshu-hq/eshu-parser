@@ -24,7 +24,7 @@ type rubyRouteContext struct {
 // buildRubyFrameworkSemantics assembles the framework_semantics payload
 // section from routesByFramework, the routes rubyCollectSemantics gathered
 // during the single merged tree walk (see rubyCollectRouteCandidate and
-// rubyResolveRouteContext), plus railsRouteAmbiguous, the #5494
+// rubyResolveRouteContext), plus railsRouteAmbiguous, the
 // has_unmodeled_routes signal for the same file (see framework_routes_ambiguity.go).
 func buildRubyFrameworkSemantics(routesByFramework map[string][]rubyRoute, railsRouteAmbiguous bool) map[string]any {
 	semantics := map[string]any{"frameworks": []string{}}
@@ -43,7 +43,7 @@ func buildRubyFrameworkSemantics(routesByFramework map[string][]rubyRoute, rails
 // The cheap, node-local route shape (no receiver, HTTP-verb method name,
 // literal exact path) is checked before resolving context, so the ancestor
 // climb in rubyResolveRouteContext only runs for call nodes that already look
-// like a route registration. The #5494 has_unmodeled_routes ambiguity signal
+// like a route registration. The has_unmodeled_routes ambiguity signal
 // is computed separately (framework_routes_ambiguity.go,
 // rubyScanRailsDrawBlockForAmbiguity): it does not depend on this function's
 // return shape, because a fail-safe design cannot afford to enumerate every
@@ -149,7 +149,7 @@ func (s *rubySyntax) rubyResolveRouteContext(node *tree_sitter.Node, topLevelSin
 
 // isRailsRoutesDraw and rubyRailsRouteSetMethods live in
 // framework_routes_ambiguity.go (shared by rubyResolveRouteContext here and
-// the #5494/#5494-P1 ambiguity scan there).
+// the/-P1 ambiguity scan there).
 
 func (s *rubySyntax) classExtendsSinatraBase(node *tree_sitter.Node) bool {
 	superclass := node.ChildByFieldName("superclass")

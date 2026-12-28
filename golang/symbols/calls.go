@@ -72,7 +72,7 @@ func QualifiedCallFunctionName(node *tree_sitter.Node, source []byte, importAlia
 		return ""
 	}
 	// Resolve through the sorted path list so an alias bound by several import
-	// paths always picks the same one (issue #6947).
+	// paths always picks the same one.
 	if paths := ImportPathsForAlias(base, importAliases); len(paths) > 0 {
 		return strings.ToLower(paths[0] + "." + field)
 	}

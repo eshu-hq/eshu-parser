@@ -44,7 +44,7 @@ func NotebookSource(source []byte) (string, error) {
 
 // notebookPythonSource converts a .ipynb payload into synthesized Python
 // source for tree-sitter to parse directly, in memory. It replaces the
-// pre-#4874 behavior of writing the converted source to a temp file and
+// pre- behavior of writing the converted source to a temp file and
 // reading it back before parsing: that disk round trip added write, read, and
 // remove syscalls to every notebook parse for no behavioral difference, since
 // tree-sitter's Parser.Parse accepts a []byte source directly.

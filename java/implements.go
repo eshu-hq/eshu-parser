@@ -10,7 +10,7 @@ import (
 )
 
 // javaImplementedInterfaces returns the simple names of the interfaces a class,
-// record, or enum declares with an `implements` clause (issue #2229). Generic
+// record, or enum declares with an `implements` clause. Generic
 // type arguments are ignored so `implements List<String>` yields `List`, and
 // qualified names are reduced to their last segment so a downstream
 // name-resolution index can match the interface entity.

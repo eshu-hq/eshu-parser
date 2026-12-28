@@ -218,7 +218,7 @@ func parseRequirementLine(content string, raw string, section string, dev bool, 
 // "user:secret@host:path" line, an extra smuggling URL text, or a marker
 // smuggling URL text. The row is demoted to malformed with its text fields
 // dropped and its source_cache withheld, mirroring the constraints policy,
-// so no requirements row can carry URL userinfo in a fact (#9074).
+// so no requirements row can carry URL userinfo in a fact.
 func (b *rowBuilder) applyRequirementsPolicy() {
 	if b.ConfigKind == configKindDependency &&
 		(strings.Contains(b.Value, "@") || strings.Contains(b.Value, "://") || extrasHoldURLText(b.Extras)) {

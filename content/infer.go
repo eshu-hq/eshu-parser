@@ -44,7 +44,7 @@ func Infer(path string, content string) Metadata {
 	// reads markers.hasTFMarkers, so eagerly scanning those three regexes
 	// for every file -- including large marker-free .tf files that hit
 	// that path-only fast path -- would reintroduce hot-path regex cost
-	// the #4805 hoist was meant to remove. newLazyTFMarkerCheck below wraps
+	// the hoist was meant to remove. newLazyTFMarkerCheck below wraps
 	// content in a memoized accessor that computes each of the three exactly
 	// once, on first read, so a branch that does consult
 	// markers.hasTFMarkers (only inferRootFamily's second case) still
@@ -214,7 +214,7 @@ func countUnprefixedMatches(content string, expression *regexp.Regexp, disallowe
 // hasTFMarkers -- computed only if a branch that actually reads it is
 // reached (inferRootFamily's second case), so a path-only family such as an
 // HCL-suffixed file that short-circuits on suffix alone triggers zero
-// marker-regex scans, matching pre-#4805 behavior for that fast path.
+// marker-regex scans, matching pre- behavior for that fast path.
 type contentMarkers struct {
 	hasTFMarkers       *lazyTFMarkerCheck
 	hasGoExpressions   bool

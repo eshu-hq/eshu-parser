@@ -26,7 +26,7 @@
 // projection over the decoded protobuf, not source parsing. It cannot compute
 // real cyclomatic complexity (SCIP carries no statement-level AST), so
 // function/method definitions always emit cyclomatic_complexity: 0 (unknown)
-// rather than a fabricated constant; see issue #3488.
+// rather than a fabricated constant; see.
 //
 // The package's only dependency inside internal/parser is
 // internal/parser/shared, for the payload-bucket-append helper it mirrors

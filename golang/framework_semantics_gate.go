@@ -14,7 +14,7 @@ import (
 // exists so a regression test can assert this count stays at zero for a Go
 // file whose imports contain none of net/http or a
 // goRouteFrameworkConstructors framework package, proving the import gate at
-// the language.go call site (issue #5219) actually skips the parent-lookup
+// the language.go call site actually skips the parent-lookup
 // build and full-tree walk instead of merely happening to return no output.
 // An atomic keeps this safe to read from a test while collector workers may
 // still be parsing other files concurrently.
@@ -41,7 +41,7 @@ func GoHTTPFrameworkSemanticsInvocationCountForTest() int64 {
 // every third-party route receiver is gated on a
 // goRouteFrameworkConstructors import (goRouteFrameworkConstructor). Without
 // any of them the walk is provably a 0/0 no-op, so language.go uses this to
-// skip calling goHTTPFrameworkSemantics entirely (issue #5219) rather than
+// skip calling goHTTPFrameworkSemantics entirely rather than
 // paying for the parent-lookup build and full-tree walk on every file. The
 // framework-path set is derived from goRouteFrameworkConstructors, the single
 // source of truth also used by goRouteFrameworkConstructor, so the two lists

@@ -32,7 +32,7 @@ func isAtlantisConfig(filename string) bool {
 // parseAtlantisProjectsFromSource and parseAtlantisWorkflowsFromSource used to
 // each unmarshal the same source bytes independently, building and discarding
 // two separate node trees for the same document; this merges them into one
-// parse whose shared root tree feeds both extractions (issue #4846). The
+// parse whose shared root tree feeds both extractions. The
 // per-bucket extraction logic and output shape are unchanged — only the
 // unmarshal call is shared.
 func parseAtlantisFromSource(source []byte, path string) (projects []map[string]any, workflows []map[string]any, err error) {

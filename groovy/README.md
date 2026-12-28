@@ -26,7 +26,7 @@ PipelineCalls, ShellCommands, AnsiblePlaybookHints, EntryPoints, UseConfigd,
 and HasPreDeploy.
 
 The lexical `ExtractClassEntities`, `ExtractFunctionEntities`, and
-`ExtractFunctionCallEntities` extractors were removed (issue #3540): class,
+`ExtractFunctionCallEntities` extractors were removed: class,
 method, and call entities are produced solely by the tree-sitter syntax index in
 `tree_sitter_syntax.go`, so the regex declaration scanner had no remaining
 production caller.
@@ -40,7 +40,7 @@ collector packages, graph storage, or reducer code.
 ## Engine test surface
 
 `groovy_language_test.go` and `groovy_jenkins_golden_fixture_test.go` (external
-package `groovy_test`, relocated from the parent by #6062) drive
+package `groovy_test`, relocated from the parent) drive
 `parser.DefaultEngine().ParsePath` and `PreScanPaths` against Jenkinsfile and
 golden-corpus fixtures: 7 test functions, from
 `rg --no-filename -o '^func Test' groovy_language_test.go groovy_jenkins_golden_fixture_test.go | wc -l`.
@@ -93,7 +93,7 @@ block is present, even when the file also declares helper functions. It marks
 root kinds are metadata only; the parser does not resolve Groovy dynamic
 dispatch, closure delegates, or Jenkins shared library loading.
 
-### Within-AST / source-text regex exceptions (issue #3540)
+### Within-AST / source-text regex exceptions
 
 These retained regexes do not perform primary symbol or edge extraction, so they
 are documented exceptions rather than AST conversions:

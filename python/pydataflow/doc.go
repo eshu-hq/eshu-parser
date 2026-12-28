@@ -4,7 +4,7 @@
 // Package pydataflow lowers a Python function into a control-flow graph and
 // resolves reaching definitions over it, reusing the language-neutral
 // github.com/eshu-hq/eshu-sdk/parsercontract/analysis/cfg engine. It is the Python counterpart of the Go and TS/JS
-// lowerings and a step toward Python value-flow taint (epic #2705, issue #2826).
+// lowerings and a step toward Python value-flow taint.
 //
 // Control flow is lowered precisely for blocks, if/elif/else, for-in, while,
 // with, and try/except (its handlers branch from the pre-try state, a

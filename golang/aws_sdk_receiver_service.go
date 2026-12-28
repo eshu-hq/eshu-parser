@@ -36,7 +36,7 @@ var awsSDKConstructorNames = map[string]struct{}{
 func goAWSSDKServiceAliases(importAliases map[string][]string) map[string]string {
 	serviceAliases := make(map[string]string)
 	// Iterate import paths in sorted order so an alias bound by several SDK
-	// service imports always resolves to the same service (issue #6947); Go
+	// service imports always resolves to the same service; Go
 	// map iteration order is random per process.
 	paths := make([]string, 0, len(importAliases))
 	for importPath := range importAliases {

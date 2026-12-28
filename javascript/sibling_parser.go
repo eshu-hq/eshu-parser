@@ -100,7 +100,7 @@ func (p *javaScriptSiblingParser) parseFile(path string) (*tree_sitter.Node, *tr
 	// shared.ReadSource, so they do not inherit its bare-CR normalization.
 	// Normalize so every tree-sitter parse in this tree sees the same shape
 	// of input: tree-sitter advances StartPosition().Row only on '\n', so a
-	// classic-Mac sibling parses as one line with every row 0 (issue #6306,
+	// classic-Mac sibling parses as one line with every row 0 (,
 	// measured).
 	//
 	// This is consistency, not a fix for a defect anyone can currently

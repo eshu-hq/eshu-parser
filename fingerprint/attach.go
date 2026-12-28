@@ -15,7 +15,7 @@ import (
 // entity metadata on item. It returns "" when attached, otherwise the skip
 // reason (fpcontract.ReasonBelowFloor, fpcontract.ReasonHasError,
 // fpcontract.ReasonNoBody). hasError must report whether the file's parse
-// tree contains an error: error graphs are excluded per the #6834 verdict.
+// tree contains an error: error graphs are excluded per the verdict.
 // Bodies below fpcontract.MinTokenCount leave no keys. Exact-only tiers set
 // KeyExact and KeyTokenCount without renamed or sketch.
 func Attach(lang string, hasError bool, body *tree_sitter.Node, src []byte, item map[string]any, stats *fpcontract.Stats) string {
@@ -33,7 +33,7 @@ func Attach(lang string, hasError bool, body *tree_sitter.Node, src []byte, item
 }
 
 // AttachBodies attaches the fingerprint of several body nodes' concatenated
-// leaf stream (issue #6865: every defining equation of a Haskell function
+// leaf stream (: every defining equation of a Haskell function
 // feeds one fingerprint) and sets the fpcontract.Key* entity metadata on item.
 // Skip reasons mirror Attach; a nil or empty list records the no-body skip.
 // The per-result tail is shared with Attach, so one body attaches exactly as

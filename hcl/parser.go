@@ -115,7 +115,7 @@ func Parse(
 		}
 		// A resource takes the environment its directory declares, such as
 		// environments/<env>/; a module or root with no such directory leaves
-		// the key absent (issue #12642).
+		// the key absent.
 		shared.ApplyPathEnvironment(payload, options.RepoRoot, path, "terraform_resources")
 		for bucket, rows := range parseGrafanaDeclarations(body, source, path) {
 			for _, row := range rows {

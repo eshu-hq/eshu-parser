@@ -160,7 +160,7 @@ func phpUseClauseHasKindKeyword(clause *tree_sitter.Node) bool {
 // phpImportKind returns "function", "const", or "use" for a use declaration.
 // It reads the grammar's `type` field, the `function` or `const` kind token,
 // never the statement text: a namespace such as `Functional\Collection` or
-// `Constraint\Rule` only looks like a kind keyword as a text prefix (#8222).
+// `Constraint\Rule` only looks like a kind keyword as a text prefix.
 // A grouped declaration (`use function A\{b, c}`) carries the token on the
 // declaration; an ungrouped one carries it on its first clause, which PHP
 // applies to every clause of `use function a\b, c\d;`. A mixed group such as

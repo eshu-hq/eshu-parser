@@ -10,7 +10,7 @@ import (
 
 // requirements_userinfo.go holds the requirements row builders that handle
 // non-registry provenance (direct references, VCS, URL, path) and the
-// userinfo scrub that keeps credentials out of requirements facts (#9074).
+// userinfo scrub that keeps credentials out of requirements facts.
 // The parse driver (ParseRequirements, filename scope, name/specifier
 // splitting) stays in requirements.go.
 
@@ -71,7 +71,7 @@ func populateDirectReferenceRow(
 		// its kind restores the reliably parsed left-hand name and
 		// extras. The direct-reference cut is at the first "@", so
 		// left-hand extras can never carry URL text — but a demoted row
-		// keeps nothing parsable at all (#9074).
+		// keeps nothing parsable at all.
 		builder.Name = ""
 		builder.Extras = nil
 	} else {
@@ -132,7 +132,7 @@ func populateVCSRow(builder *rowBuilder, content string, editable bool) {
 		// "/" split the authority at the first "/", so the authority cut
 		// found no "@" while "user@host" residue sits in the path. The
 		// residue cannot be told from a host, so the line is refused
-		// instead of cleaned (#9074).
+		// instead of cleaned.
 		cleaned, redacted, ok = "", false, false
 	}
 	if !ok {
@@ -223,7 +223,7 @@ func populateURLRow(builder *rowBuilder, content string, editable bool) {
 // one content identity, and the content writer would keep one of them; see
 // applyConstraintPolicy for the same rule on constraints files. Extras go
 // too: a PEP 508 extra can never legitimately hold "@" or "://", so extras
-// on a demoted row are untrusted text (#9074).
+// on a demoted row are untrusted text.
 func demoteRequirementsRow(builder *rowBuilder) {
 	builder.Name = ""
 	builder.Value = ""

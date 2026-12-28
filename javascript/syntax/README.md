@@ -11,7 +11,7 @@ implement, what is the base and property of this member expression, how many
 parameters does this signature declare, and what is this node's parent.
 
 It was split out of the `javascript` package's root as part of the
-directory-size reduction in issue #6771 (`golangci-lint`'s 40-file `dirgate`
+directory-size reduction (`golangci-lint`'s 40-file `dirgate`
 cap).
 
 ## Ownership boundary
@@ -48,20 +48,20 @@ does not import its sibling `project` either — the two are independent.
 - `ParameterCount` — declared parameter count for a signature
 - `ImportEntries`, `NamespaceImportAlias`, `RequireImportEntries`,
   `RequireModuleSource` — import and `require` entry rows (`ImportEntries`
-  also covers the TypeScript `import x = require("...")` clause, see #7059;
+  also covers the TypeScript `import x = require("...")` clause, see;
   it sets `type_only` for `import type` and for a per-specifier `type`
-  modifier, see #7344)
+  modifier, see)
 - `ReExportEntries`, `ReExportSource`, `ReExportSpecifiers`, `IsStarReExport`,
   `ReExportSpecifier` — re-export rows and their specifier pairs
   (`ReExportSpecifier.TypeOnly` and a statement-level `export type` set
   `type_only` on the row, except that `export { type as Y }` is a value
-  re-export and stays unflagged, see #7344; `ReExportSource` reads only the grammar's string-literal `source` field, and
+  re-export and stays unflagged, see; `ReExportSource` reads only the grammar's string-literal `source` field, and
   the specifier text fallback never reads a declaration export's body; there is
-  no text scan for `from`, see #7056)
+  no text scan for `from`, see)
 - `ModuleExportName` — the name an import or export specifier spells. A
   string-literal specifier name (`export { a as 'from' } from "m"`,
   `import { 'b c' as d } from "m"`) yields the string's decoded value, so `'x'`
-  and `"x"` name the same symbol (#7461). Every specifier-name read in this
+  and `"x"` name the same symbol. Every specifier-name read in this
   package, and in the `javascript` and `jsdataflow` consumers, goes through it. The
   readers that record a name the reducer resolves use `moduleSpecifierName`, which
   also reports whether the name may be recorded: a string whose escape cannot be
@@ -69,14 +69,14 @@ does not import its sibling `project` either — the two are independent.
   specifier. An import's local alias is always an identifier in the grammar
 - `ReExportAttributeEntries` — re-export rows for `with`/`assert` attribute
   exports, recovered from the grammars' error shapes with a synthesized
-  `full_import_name` (never node text), see #7059
+  `full_import_name` (never node text), see
 - `CollectNewExpressionVariableType`, `FunctionReturnTypes`,
   `CallInferredObjectType`, `NewExpressionConstructorName`,
   `TypedBindingName`, `DeclaredTypeName` — receiver typing from local syntax
 - `IsFunctionValue`, `InsideFunction`, `Decorators`, `CallName`,
   `CallFullName`, `JSXComponentName`, `NodeContainsKind`, `NodeSameRange`,
   `StringLiteralValue`, `ObjectPairKey`, `HasExpressImport`, `TypeParameters` —
-  node predicates and readers hoisted out of the parent for #6771
+  node predicates and readers hoisted out of the parent for
 
 See `doc.go` for the full godoc contract.
 
@@ -101,21 +101,21 @@ parse lifecycle (`js_parse_bounded`) and the payload it emits.
 - `ParentLookup` exists because tree-sitter's `Node.Parent()` re-walks from
   the tree root on every call and crosses cgo each time. Walking parents per
   declaration made `runtime.cgocall` about 48% of parse CPU on a full-corpus
-  profile (#3586). Build the index once per parse and read it; never
+  profile. Build the index once per parse and read it; never
   reintroduce a per-declaration `Node.Parent()` loop in a hot path. The
   mechanism gate is `TestJavaScriptParentLookupEliminatesCgoCrossings` and the
   before/after benchmark is `js_parent_lookup_bench_test.go`, both in the
   parent package.
 - `staticComputedMemberNameRe` in `names.go` is one of three permanent
-  within-string-content regex exceptions in the JavaScript family (#3590). It
+  within-string-content regex exceptions in the JavaScript family. It
   runs only against text the AST has already isolated. Its characterization
   tests are in `names_test.go` and are meant to fail on any behaviour change;
   the other two exceptions stayed with `semantics_ast.go` in the parent.
 - Before adding framework knowledge here, put it in the parent package
   instead. The Express chain unwrap in `member_expression.go` is a documented
-  exception carried over by the #6771 move, not a precedent.
+  exception carried over by the move, not a precedent.
 - Keep this package a leaf. An import of the parent `javascript` package would
-  be an import cycle, and the symbol census behind #6771 showed how quickly
+  be an import cycle, and the symbol census behind showed how quickly
   this directory's call graph produces those.
 
 ## Related docs

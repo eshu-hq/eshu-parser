@@ -7,7 +7,7 @@ evidence: interface satisfaction, function/method value references, generic
 constraint methods, and dependency-injection callback arguments. It is the
 counterpart to the sibling `internal/parser/golang/deadcode` package's
 registration- and signature-shape evidence, and the two are composed by
-`deadcode.Evidence`. Extracted from `internal/parser/golang` (issue #6774) so
+`deadcode.Evidence`. Extracted from `internal/parser/golang` so
 the root package stops importing everything it needs from one flat,
 cycle-prone file set.
 
@@ -21,7 +21,7 @@ registration matching or signature-shape recognition (those are
 `internal/parser/golang/deadcode`), or the shared symbol/type-index helpers
 (`internal/parser/golang/symbols`). It never imports
 `internal/parser/golang` or `internal/parser/golang/deadcode` — either
-back-edge is exactly the cycle #6774 removes; every symbol it once needed
+back-edge is exactly the cycle removes; every symbol it once needed
 from `deadcode` moved into `symbols` in stage 1.
 
 ## Exported surface
@@ -86,7 +86,7 @@ pipeline owns telemetry for the stage that calls it.
 
 ## Related docs
 
-- Issue #6774 (parser/golang leaf split).
+- (parser/golang leaf split).
 - `internal/parser/golang/deadcode/README.md` — the sibling package this one
   composes with, and `deadcode.Evidence`'s call into `CollectRoots`.
 - `internal/parser/golang/README.md` — the parser this evidence ultimately

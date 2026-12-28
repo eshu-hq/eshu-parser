@@ -13,7 +13,7 @@ import (
 )
 
 // exportImportEqualsEntries returns the require row for a TypeScript
-// `export import X = require("./x")` statement (issue #7059). The grammar
+// `export import X = require("./x")` statement. The grammar
 // models the alias as the export_statement's declaration but leaves the
 // require's string argument in the following sibling expression statement, so
 // the entry joins the two only when that sibling starts on the same line.

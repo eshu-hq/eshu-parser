@@ -90,7 +90,7 @@ func annotateCPPDeadCodeRoots(
 	// pre-order exactly — a declaration that appears before a call
 	// expression in source is visited first, matching origin/main's
 	// dead_code_root_kinds slice ordering (load-bearing for byte-identical
-	// output; see #4844).
+	// output; see).
 	for _, node := range gatheredResolutionNodes {
 		switch node.Kind() {
 		case "function_definition":

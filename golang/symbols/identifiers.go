@@ -98,7 +98,7 @@ func NameIsLocallyBound(name string, line int, bindings []LocalNameBinding) bool
 // FunctionLiteralIsCompositeElement keeps registry-style function literals as
 // reachability evidence without treating assigned local closures as roots. The
 // lookup parameter is required so the ancestor walk is O(depth) instead of
-// O(depth^2) via tree-sitter's root-walking Node.Parent(); see #161.
+// O(depth^2) via tree-sitter's root-walking Node.Parent; see.
 func FunctionLiteralIsCompositeElement(node *tree_sitter.Node, lookup *ParentLookup) bool {
 	for current := lookup.Parent(node); current != nil; current = lookup.Parent(current) {
 		switch current.Kind() {

@@ -16,7 +16,7 @@
 //
 // # Why this is a package
 //
-// It was not one before issue #6771. The ten dead_code_*.go files sat in a
+// It was not one before. The ten dead_code_*.go files sat in a
 // 17-file mutually recursive component with the route detectors and the
 // semantics files: route registration decides roots, and root detection needs
 // to know what registers routes. A go/types census measured 24 symbol edges in
@@ -32,7 +32,7 @@
 // would point back at the parent and Go would reject the cycle. Depending on
 // two small interfaces the parent satisfies keeps the compiled dependency
 // one-way (javascript imports deadcode) while the call graph still runs both
-// ways. Nothing about the parse seam moved, which #6062 requires stay at the
+// ways. Nothing about the parse seam moved, which requires stay at the
 // root pending the LanguageProvider decision.
 //
 // Both seams treat a nil implementation as absence of evidence rather than as

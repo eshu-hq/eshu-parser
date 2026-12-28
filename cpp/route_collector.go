@@ -18,7 +18,7 @@ type cppRoute struct {
 
 // cppRouteCollector accumulates Crow, Drogon, and Pistache route candidates
 // across call_expression nodes visited during Parse's main shared.WalkNamed
-// pass. Before the walk-collapse fix (issue #4841, epic #4831),
+// pass. Before the walk-collapse fix,
 // buildCPPFrameworkSemantics ran its own dedicated full-tree walk over
 // "call_expression" nodes; Parse's main walk already visits every
 // call_expression node (for appendCall), and the framework-route check reads

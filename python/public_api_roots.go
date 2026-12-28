@@ -179,7 +179,7 @@ func pythonFromImportStatements(source string) []string {
 	// The caller reads __init__.py with its own os.ReadFile rather than
 	// through shared.ReadSource, so normalize here: on a bare-CR file this
 	// Split yields one element and no `from ... import` statement is ever
-	// found (issue #6306).
+	// found.
 	lines := strings.Split(string(lineending.NormalizeLineEndings([]byte(source))), "\n")
 	statements := make([]string, 0)
 	for i := 0; i < len(lines); i++ {

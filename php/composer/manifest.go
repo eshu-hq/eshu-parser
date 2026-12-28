@@ -32,7 +32,7 @@ type manifest struct {
 	psr4        []psr4Mapping
 	ownPrefixes []string
 	// files holds the cleaned autoload.files paths, relative to the manifest,
-	// that composer requires on every autoload (#8280).
+	// that composer requires on every autoload.
 	files map[string]struct{}
 }
 
@@ -115,7 +115,7 @@ func readManifest(path string) (manifest, bool) {
 // under a vendor/ directory is a vendored copy, never a publisher, and a
 // manifest under a test, tests, fixtures, testdata, or examples directory
 // (FixtureDirPattern) is test scaffolding: the walk stops there with no key
-// instead of falling through to an outer manifest (#8223). The path
+// instead of falling through to an outer manifest. The path
 // comparison is case-sensitive: PHP class names are case-insensitive, so a
 // class whose declared case differs from its file name is a miss, never a false
 // link.

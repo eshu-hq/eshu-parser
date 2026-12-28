@@ -54,7 +54,7 @@ func javaScriptTypeScriptSurfaceRootKinds(
 
 	// packageRoot scopes the public-surface cache so the reexport-BFS closure
 	// computed for one package is never shared with a sibling package's files
-	// (see typescript_public_surface_cache.go, issue #4765). A missing
+	//  (see typescript_public_surface_cache.go). A missing
 	// package root (no owning package.json) still works correctly: every
 	// cache key below falls back to the empty string, which only collapses
 	// entries for files that share no package.json at all -- those files

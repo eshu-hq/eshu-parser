@@ -19,7 +19,7 @@ func preScanNames(path string, parser *tree_sitter.Parser) ([]string, error) {
 		return nil, err
 	}
 
-	// phpParseByteCap (Parse's over-cap bound, #4766) applies here too:
+	// phpParseByteCap (Parse's over-cap bound) applies here too:
 	// pre-scan runs across the FULL repository on every delta sync, unlike the
 	// normal parse stage which only visits changed targets, so an over-cap
 	// file would otherwise still pay the same superlinear tree-sitter cost in

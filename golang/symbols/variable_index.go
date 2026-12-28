@@ -18,7 +18,7 @@ import (
 // return_statement, and call_expression — i.e. effectively once per
 // expression node in a Go file. The combined cost was O(call_sites * file_size)
 // in tree-sitter cgo calls per file, which dominated parse wall time on
-// repo-scale dogfood inputs (see #161 follow-up).
+// repo-scale dogfood inputs (follow-up).
 //
 // The index computes the file's package-level variable types once, then lazily
 // builds a sorted slice of scoped declarations per function scope. Per-call

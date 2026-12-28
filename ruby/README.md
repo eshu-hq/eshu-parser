@@ -102,7 +102,7 @@ example a namespaced `"admin/posts#show"`), are each detected without being
 expanded: their presence anywhere inside a recognized Rails route-set block
 (the application or a mountable engine, as above) stamps
 `framework_semantics.rails.has_unmodeled_routes = true` for that file.
-This is the #5494 route-liveness ambiguity signal: the reducer's repo-wide
+This is the route-liveness ambiguity signal: the reducer's repo-wide
 verdict builder treats its presence as proof the repo's exact route surface
 cannot be trusted as complete, and keeps every controller action rather than
 downgrading one that a macro or a namespaced route actually covers.

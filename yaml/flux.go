@@ -13,8 +13,7 @@ import (
 // a Flux Kustomization is a live cluster-reconciliation custom resource that
 // nests its declarative fields under spec (sourceRef, path,
 // targetNamespace), not a kustomization.yaml build manifest, so it needs its
-// own parser instead of reusing parseKustomization's top-level-key walk
-// (issue #5342).
+// own parser instead of reusing parseKustomization's top-level-key walk.
 const fluxKustomizeToolkitGroup = "kustomize.toolkit.fluxcd.io/"
 
 // isFluxKustomization reports whether a document is a Flux CD Kustomization
@@ -36,7 +35,7 @@ func isFluxKustomization(apiVersion string, kind string) bool {
 // it lines up with the key deployment-trace helpers already read for other
 // GitOps controllers (e.g. impact_trace_deployment_gitops_helpers.go reading
 // metadataNonEmptyStringValue(entity.Metadata, "source_path") for ArgoCD).
-// This bucket had zero consumers before #5360 PR A, so the rename is free;
+// This bucket had zero consumers before PR A, so the rename is free;
 // renaming after a consumer exists would not be.
 //
 // Fields are parsed defensively: an absent or empty field is simply omitted
@@ -51,7 +50,7 @@ func isFluxKustomization(apiVersion string, kind string) bool {
 //
 // This bucket is registered in
 // go/internal/content/shape/materialize_tables.go's contentEntityBuckets as
-// the typed FluxKustomization content entity (issue #5360 PR A), making it
+// the typed FluxKustomization content entity (PR A), making it
 // reachable through get_entity_context. It is still NOT wired into
 // go/internal/relationships/structured_family_evidence.go: the
 // RECONCILES_FROM correlation edge to its source CR (FluxGitRepository /

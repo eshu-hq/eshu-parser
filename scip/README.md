@@ -84,11 +84,11 @@ names.
   carries symbols and signatures but no statement-level AST, so a real McCabe
   count cannot be computed here; `0` is treated as "unknown" downstream and
   excluded from complexity rankings rather than surfacing a fabricated `1`
-  (issue #3488).
+  .
 - `nameFromSymbol` and `parseSignature` each use a hoisted package-level
   `*regexp.Regexp` (`trailingCallRe`/`separatorRe`/`signatureArgsRe`) instead
   of compiling per call; keep new signature/name parsing on this pattern
-  rather than reintroducing a per-call `regexp.MustCompile` (issue #4874).
+  rather than reintroducing a per-call `regexp.MustCompile`.
 - `Indexer` and `IndexParser` are stateless value receivers with overridable
   function fields, not interfaces, so the collector's `scipProjectIndexer`/
   `scipResultParser` interfaces in `internal/collector/repo/git` are structural

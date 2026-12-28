@@ -175,7 +175,7 @@ func walkBlockAttributes(
 			//
 			// slog.Default() is used here rather than threading a *slog.Logger
 			// through the parser call chain — see the "Parser-side logging
-			// access" decision in the issue #185 plan. context.Background() is
+			// access" decision in the plan. context.Background is
 			// the standard pattern for synchronous in-process work with no
 			// parent trace.
 			//

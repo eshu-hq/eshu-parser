@@ -20,7 +20,7 @@ control-flow lowering, or package pre-scan entrypoints — those live in the
 `golang` root package and its `cfg`, `deadcode`, and `prescan` siblings, which
 depend on `symbols` rather than the reverse. `symbols` MUST NOT import any of
 them; doing so would reopen the import cycle the split exists to break (see
-`doc.go` and issue #6774).
+`doc.go` and).
 
 ## Exported surface
 

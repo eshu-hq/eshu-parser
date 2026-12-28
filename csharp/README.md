@@ -58,7 +58,7 @@ The `dataflow_*.go` files own the opt-in value-flow/taint subsystem, gated on
 
 `csharp_cfg_dataflow_test.go`, `csharp_dead_code_roots_test.go`,
 `csharp_route_semantics_test.go`, and `engine_csharp_taint_test.go` (external
-package `csharp_test`, relocated from the parent by #6062) drive
+package `csharp_test`, relocated from the parent) drive
 `parser.DefaultEngine().ParsePath` against inline and `tests/fixtures/deadcode`
 C# fixtures: 19 test functions, from
 `rg --no-filename -o '^func Test' csharp_cfg_dataflow_test.go csharp_dead_code_roots_test.go csharp_route_semantics_test.go engine_csharp_taint_test.go | wc -l`.

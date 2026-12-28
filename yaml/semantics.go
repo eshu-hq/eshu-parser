@@ -122,7 +122,7 @@ func parseCrossplaneComposition(document map[string]any, metadata map[string]any
 }
 
 // A Crossplane Claim is intentionally NOT parser-classified here (issue
-// #5347). A real Claim's apiVersion is the XRD's own custom group
+// ). A real Claim's apiVersion is the XRD's own custom group
 // (spec.group, e.g. "database.example.org/v1alpha1") — it never contains
 // ".crossplane.io/"; apiVersions that DO contain that substring belong to
 // provider Managed Resources (e.g. "ec2.aws.crossplane.io/v1alpha1") or

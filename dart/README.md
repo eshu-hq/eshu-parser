@@ -47,8 +47,8 @@ constructor declarations. `function_calls` rows come from AST call-site
 detection (`calls.go`, `dartCallChain.observe`) over call-expression grammar
 shapes (`selector`/`argument_part`, cascades, `new`/`const` object creation),
 not a byte scan, so a declaration signature can never be misclassified as a
-call site (eshu-hq/eshu#5332). Call detection is folded into the single
-`dartSyntaxIndex.collect` traversal (eshu-hq/eshu#5350) rather than run as a
+call site. Call detection is folded into the single
+`dartSyntaxIndex.collect` traversal rather than run as a
 separate second full tree walk; collect uses calls-only descent into signature
 subtrees so parameter-default and annotation call sites are captured without
 emitting spurious declaration rows. Rows carry both `name` (bare callee) and
@@ -60,7 +60,7 @@ marks Dart `library_import` rows with `import_type=import` and
 `library_export` rows with `import_type=export` so downstream resolvers do not
 treat export-only barrel files as local lexical imports.
 
-`dogfood_real_repo_test.go` is a standing regression test (#5399), not an
+`dogfood_real_repo_test.go` is a standing regression test, not an
 opt-in dump: `TestDogfoodDartRealRepoSnapshot` parses the committed,
 package-shaped corpus at `tests/fixtures/dogfood/dart_real_repo` and diffs
 the bucket counts against `testdata/dogfood_real_repo_snapshot.txt`. It

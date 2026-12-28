@@ -5,7 +5,7 @@
 `pydataflow` lowers a Python function into a control-flow graph and resolves
 reaching definitions over it, reusing the language-neutral `github.com/eshu-hq/eshu-sdk/parsercontract/analysis/cfg`
 engine. It is the Python counterpart of the Go and TS/JS lowerings and a step
-toward Python value-flow taint (epic #2705, issue #2826).
+toward Python value-flow taint.
 
 ## Ownership boundary
 
@@ -122,6 +122,6 @@ or shared state of its own — the partitioned, race-free fixpoint lives in
 
 ## Related docs
 
-- Epic #2705, issue #2826 (TS/JS + Python lowering). Mirrors the Go lowering in
+- (TS/JS + Python lowering). Mirrors the Go lowering in
   `internal/parser/golang` and the TS/JS lowering in
   `internal/parser/javascript/jsdataflow`.

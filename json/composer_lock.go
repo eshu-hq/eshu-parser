@@ -36,7 +36,7 @@ func composerLockDependencyVariables(document map[string]any, source []byte, lan
 
 // composerLockSectionRows converts one composer.lock array section into
 // rows. line_number is each package's real source line within that section's
-// JSON array (issue #5329): "packages"/"packages-dev" are arrays, not
+// JSON array: "packages"/"packages-dev" are arrays, not
 // keyed objects, so lines are captured by original array position
 // (lockfileArrayElementLines) and re-associated with each row after
 // composerLockSortedEntries reorders rows alphabetically for deterministic

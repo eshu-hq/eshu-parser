@@ -13,7 +13,7 @@ import (
 
 // CollectRoots walks a parsed Go file twice — once to gather every
 // declaration and resolution-candidate node, once more as in-memory loops
-// over the gathered nodes (issue #4920) instead of the repeated full-tree
+// over the gathered nodes instead of the repeated full-tree
 // walks that predated it — and marks functionRootKinds, interfaceRootKinds,
 // and structRootKinds with the semantic dead-code root evidence: interface
 // satisfaction (by return, composite-literal field, or call argument),
@@ -128,7 +128,7 @@ func CollectRoots(
 	// Variable-type lookups happen once per resolution node in the
 	// gathered loops below. The index folds the file's package-level
 	// walk into a single pass and memoises per-scope binding lists;
-	// without it each call cost a fresh full tree walk (see #161
+	// without it each call cost a fresh full tree walk (see
 	// follow-up).
 	variableTypeIndex := symbols.BuildVariableTypeIndex(root, source, structTypes, constructorReturns, lookup)
 

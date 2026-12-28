@@ -11,13 +11,13 @@ import (
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
-// This file stamps the #8280 static member keys on top of the #7601 package
+// This file stamps the static member keys on top of the package
 // keys. A static method of an exported class carries export_name
 // <Export>.<method>, where <Export> is the class's own export name ("default"
 // only for the main or module entry file's default export). A consumer call
 // carries the same key when the class is bound to a bare package import
 // (`C.m(`, `ns.C.m(`, `D.m(` for a default import) and the closed import-name
-// rule of package_keys_closed.go holds. Each key holds a '.', and a #7601
+// rule of package_keys_closed.go holds. Each key holds a '.', and a
 // export name is one identifier or "default", so a member key never names a
 // top-level export: `D.m()` on a default import keys default.m, never m.
 // Instance methods are not keyed: a parser cannot prove which object a
@@ -106,8 +106,8 @@ func methodAccessibilityIsPublic(modifier *tree_sitter.Node) bool {
 }
 
 // memberCallTarget maps a call's full name to the import binding that owns it
-// and the export name its key names. It covers the #7601 shapes (`local(` and
-// `ns.member(`, unchanged) and the #8280 static shapes (`C.m(` and `D.m(` on a
+// and the export name its key names. It covers the shapes (`local(` and
+// `ns.member(`, unchanged) and the static shapes (`C.m(` and `D.m(` on a
 // named or default import, `ns.C.m(` on a namespace import), which apply to
 // function_call rows only. A member call on any other receiver is not keyed.
 func memberCallTarget(

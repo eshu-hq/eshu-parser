@@ -44,14 +44,14 @@ const (
 	ReasonRejectedFrameworkBase = "rejected_framework_base"
 	// ReasonUnresolvedQualified: the chain reached a QUALIFIED base (contains
 	// "::") that is not accepted, not resolvable in-corpus, and not in the
-	// curated reject-set. Keep-biased safety floor (#5376 P1): a namespaced base
+	// curated reject-set. Keep-biased safety floor: a namespaced base
 	// we cannot resolve could be a controller base defined in a gem or a
 	// namespace we do not see, so it must never downgrade a genuine controller.
 	ReasonUnresolvedQualified = "unresolved_qualified"
 	// ReasonSuffixOnlyAmbiguous: a base ref matched an in-corpus class ONLY by a
 	// proper (offset>0) segment suffix, or is a conventional ambiguous simple
 	// name ("Base"/"API") with zero corpus candidates. A proper-suffix match may
-	// never feed a downgrade (#5376 P0 rev-2): the true referent may be a gem
+	// never feed a downgrade (rev-2): the true referent may be a gem
 	// class the suffix candidate merely shadows. Keep-biased; a confirm-only
 	// probe of the suffix candidates could still promote it to accepted.
 	ReasonSuffixOnlyAmbiguous = "suffix_only_ambiguous"
@@ -88,7 +88,7 @@ var acceptedControllerBases = map[string]struct{}{
 // fully-qualified, unambiguous non-controller Rails framework terminals.
 // Reaching one (only after in-corpus resolution fails) is positive
 // non-controller evidence under single inheritance, so the chain DOWNGRADES.
-// This is the only qualified-base downgrade path (#5376 P1 F2); it replaces the
+// This is the only qualified-base downgrade path (F2); it replaces the
 // old accidental-and-unsafe qualified-suffix downgrade branch that flagged a
 // genuine `OrdersController < Admin::Base` dead.
 var rejectedFrameworkBases = map[string]struct{}{
@@ -101,7 +101,7 @@ var rejectedFrameworkBases = map[string]struct{}{
 }
 
 // Registry provides IDENTITY-CARRYING class-ancestry resolution for the walk
-// (#5376 P0 rev-2). The walk operates on RESOLVED CLASS IDENTITIES (class keys),
+// (rev-2). The walk operates on RESOLVED CLASS IDENTITIES (class keys),
 // never on ref strings after the first resolution, so an impostor's ancestry can
 // never masquerade as a ref's. The parser backs it with a same-file table
 // (SuffixMatches always empty, making same-file behavior provably unchanged);
@@ -128,7 +128,7 @@ type Registry interface {
 // conventionalAmbiguousBases are the Rails-conventional simple names for
 // namespaced controller bases. With zero corpus candidates they must KEEP:
 // step-6's "simple non-Controller name = positive non-controller evidence" is
-// false for them (#5376 P0 rev-2, step 7).
+// false for them (rev-2, step 7).
 var conventionalAmbiguousBases = map[string]struct{}{
 	"Base": {},
 	"API":  {},
@@ -165,7 +165,7 @@ func IsRailsController(className string, reg Registry) bool {
 // downgrade is returned only on positive evidence reached through EXACT
 // resolution doors (a literal reject-set ref with zero corpus suffix matches, or
 // the terminal of a fully exact-resolved chain). A proper-suffix match never
-// feeds a downgrade (#5376 P0 rev-2).
+// feeds a downgrade (rev-2).
 func Decide(className string, reg Registry) Decision {
 	name := normalizeRef(className)
 	if name == "" {
@@ -275,15 +275,15 @@ func walkClass(
 	return downgrade
 }
 
-// onwardHop applies the #5376 P0 rev-2 ordered rule to a single base ref R. The
+// onwardHop applies the P0 rev-2 ordered rule to a single base ref R. The
 // returned Decision either keeps/confirms (Keep=true) or is a downgrade vote
 // (Keep=false). branchChain already ends with R. namespace is the lexical
 // namespace of the class that DECLARED ref (its own qualified name minus its
-// last segment), used by the #5500 lexical-scope-aware candidate restriction;
+// last segment), used by the lexical-scope-aware candidate restriction;
 // it is "" for a top-level (non-namespaced) walked class, which makes the
 // restriction a documented no-op (see lexicalExactMatch). absolute is true
 // when ref was declared with an explicit leading "::" ("class Foo < ::Base");
-// it disables the namespace search entirely (#5733 P1, see lexicalExactMatch).
+// it disables the namespace search entirely (see lexicalExactMatch).
 func onwardHop(
 	ref string,
 	absolute bool,
@@ -299,14 +299,14 @@ func onwardHop(
 		return Decision{Keep: true, Chain: branchChain, Terminal: "accepted:" + ref, Reason: ReasonAccepted}
 	}
 
-	// #5500: also try the lexical-prefix names Ruby constant lookup would try —
+	// : also try the lexical-prefix names Ruby constant lookup would try —
 	// P::ref, then each enclosing prefix of P, then top-level ref — alongside
 	// the broad, unscoped ExactMatches(ref). This can only ADD more specific
 	// exact identities to the candidate set; it never removes the top-level
-	// candidate, so it cannot drop a match the pre-#5500 lookup found, and it
+	// candidate, so it cannot drop a match the pre- lookup found, and it
 	// never picks one inner-scope hit over another — every level's hit stays in
 	// play for the any-path-keeps aggregation below (see lexicalExactMatch doc).
-	// #5733: for an ABSOLUTE ref this degrades to the bare top-level
+	// : for an ABSOLUTE ref this degrades to the bare top-level
 	// ExactMatches(ref) only — real Ruby never searches the enclosing namespace
 	// for "::Base".
 	exact := lexicalExactMatch(reg, namespace, ref, absolute)

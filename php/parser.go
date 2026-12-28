@@ -16,7 +16,7 @@ import (
 // phpParseByteCap bounds the size of a single PHP file handed to tree-sitter.
 // Normal hand-written source is tens of KB; the pathological tail is large
 // generated files -- a 1.3MB TCPDF CID font-map measured 6.0s (~273x a normal
-// parse), and a 1.3MB mPDF file measured 2.5s (#4766) -- that tree-sitter
+// parse), and a 1.3MB mPDF file measured 2.5s -- that tree-sitter
 // parses superlinearly. 1 MiB is generous headroom above any hand-written
 // file while remaining well below the pathological range.
 const phpParseByteCap = 1 << 20
@@ -87,10 +87,10 @@ type phpParseState struct {
 	slimRouteCandidates    []*tree_sitter.Node
 	slimReceiverVars       map[string]struct{}
 	laravelRouteCandidates []*tree_sitter.Node
-	// packageKeys stamps the #7601 composer package keys; nil when the file
+	// packageKeys stamps the composer package keys; nil when the file
 	// declares more than one namespace.
 	packageKeys *phpPackageKeys
-	// fpStats/fpHasError carry the #6833 code-divergence fingerprint
+	// fpStats/fpHasError carry the code-divergence fingerprint
 	// state (exact-only tier). fpHasError is set in Parse from the live
 	// root; declaration nodes stay live through phase 1.
 	fpStats    *fingerprint.Stats
@@ -108,7 +108,7 @@ type phpParseState struct {
 
 // Parse extracts PHP declarations, imports, variables, and calls from the
 // tree-sitter AST and emits the parser payload buckets. repoRoot bounds the
-// composer.json and composer.lock reads behind the #7601 package keys; an
+// composer.json and composer.lock reads behind the package keys; an
 // empty repoRoot stamps no keys.
 func Parse(repoRoot string, path string, isDependency bool, options shared.Options, parser *tree_sitter.Parser) (map[string]any, error) {
 	source, err := shared.ReadSource(path)

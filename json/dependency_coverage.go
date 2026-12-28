@@ -84,7 +84,7 @@ type DependencyCoverageEntry struct {
 // readiness. Entries are sorted by ecosystem, then by file kind, then by file
 // name so the slice is stable for generated tables.
 //
-// This matrix is the single source of truth for issue #571's acceptance
+// This matrix is the single source of truth's acceptance
 // criterion: each ecosystem/file pair is either Covered with an end-to-end
 // fixture or marked as an explicit Gap so callers can see that missing
 // dependency evidence is not the same as "no vulnerability."

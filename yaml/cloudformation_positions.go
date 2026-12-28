@@ -23,7 +23,7 @@ var cloudformationSections = []string{"Parameters", "Conditions", "Resources", "
 // line_number/end_line the node walk could not resolve, so
 // cloudformation.ParseWithPositions fell back to the section header line or
 // the document-root line instead. The collector layer turns these into the
-// CloudFormationPositionFallbacks counter (issue #5328); the entity itself is
+// CloudFormationPositionFallbacks counter; the entity itself is
 // never dropped -- only its precision degrades.
 type cloudformationPositionFallback struct {
 	Section string
@@ -43,7 +43,7 @@ type cloudformationPositionFallback struct {
 // keeps documentNodes index-aligned with every document it produces, so
 // Parse's bounds check should never actually hit it -- but if it ever did,
 // this degrades every section to the document-root lineNumber, matching
-// Parse's original pre-#5328 behavior, and records one fallback event.
+// Parse's original pre- behavior, and records one fallback event.
 func cloudformationPositionsFromRoot(root *yamlv3.Node, document map[string]any) (cloudformation.Positions, []cloudformationPositionFallback) {
 	if root == nil {
 		return cloudformation.Positions{}, []cloudformationPositionFallback{

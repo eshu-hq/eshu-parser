@@ -70,7 +70,7 @@ func governanceOwnerRecord(owner map[string]any, workspace string) map[string]an
 	// line. This row summarizes a governance_replay.json owner record, a
 	// derived description of an external data-governance assignment, not one
 	// JSON key/value token in the replay document, so no real source line
-	// exists to report. #5329 tried OMITTING line_number instead of
+	// exists to report. tried OMITTING line_number instead of
 	// fabricating one, on the theory that materialize/query would then treat
 	// the entity as having no real source line -- but that theory was wrong:
 	// entityBucketsFromParsed's snapshotPayloadInt defaults an absent
@@ -83,7 +83,7 @@ func governanceOwnerRecord(owner map[string]any, workspace string) map[string]an
 	// Declaring line_number: 1 explicitly is the honest version of the value
 	// this row will carry regardless, and documents the known limitation
 	// instead of implying an accuracy fix that never took effect (issue
-	// #5358). Threading a genuine "no source line" sentinel through
+	// ). Threading a genuine "no source line" sentinel through
 	// shape.Entity/content.EntityRecord.StartLine -- a Postgres NOT NULL
 	// column read by dozens of query/export/UI call sites across every
 	// language parser, and hard-validated by content_writer.go's Write() --

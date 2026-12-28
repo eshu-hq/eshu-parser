@@ -38,7 +38,7 @@ func ModuleExportName(node *tree_sitter.Node, source []byte) string {
 // different one. A name holding a NUL (`'a\0b'`) would be persisted without it:
 // the JSONB sanitizer drops a NUL from every stored payload, so it would read back
 // as `ab`, again a different symbol. The parser skips such a specifier instead,
-// the same miss the quoted spelling caused before #7461 and not a wrong edge.
+// the same miss the quoted spelling caused before and not a wrong edge.
 func representableModuleName(name string) bool {
 	return name == strings.TrimSpace(name) && !strings.ContainsRune(name, 0)
 }

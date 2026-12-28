@@ -40,7 +40,7 @@ func Parse(path string, isDependency bool, options shared.Options, parser *tree_
 	root := tree.RootNode()
 	payload := shared.BasePayload(path, "swift", isDependency)
 	// Package.swift binds through the .swift registry extension with a stored
-	// body (#9308 Others lane ii makes no content-store change), so the
+	// body (Others lane ii makes no content-store change), so the
 	// tools-version evidence rides the bytes this parse already read. Other
 	// Swift files carry no runtime declaration and keep their payload shape.
 	if filepath.Base(path) == "Package.swift" {

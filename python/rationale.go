@@ -10,7 +10,7 @@ import (
 )
 
 // pythonIntentCommentKinds are the intent-comment markers turned into rationale
-// (issue #2230). A leading `# WHY:`/`# HACK:`/`# NOTE:`/`# TODO:`/`# FIXME:`
+// . A leading `# WHY:`/`# HACK:`/`# NOTE:`/`# TODO:`/`# FIXME:`
 // comment that precedes a function or class explains design intent.
 var pythonIntentCommentKinds = []string{"WHY", "HACK", "NOTE", "TODO", "FIXME"}
 

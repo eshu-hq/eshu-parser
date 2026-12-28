@@ -151,7 +151,7 @@ func walkTerragruntIncludeChain(
 		return nil
 	}
 	// This read bypasses shared.ReadSource, so it inherits none of the
-	// read-boundary line-ending normalization and must do its own (#6306).
+	// read-boundary line-ending normalization and must do its own.
 	// hclsyntax recognises only '\n' and '\r\n' as a newline -- its scanner
 	// defines `Newline = '\r' ? '\n'` and terminates a `#` or `//` comment at
 	// EndOfLine -- so on a classic-Mac file a single leading comment runs to

@@ -36,7 +36,7 @@ func swiftSourceAndTree(path string, parser *tree_sitter.Parser) ([]byte, *tree_
 // dedicated symbol node, so it is read as framework evidence from call argument
 // labels rather than producing a call or symbol row.
 //
-// Before the walk-collapse fix (issue #4841, epic #4831), conformance/method
+// Before the walk-collapse fix, conformance/method
 // collection, the Vapor import check, the route-receiver scan, and the
 // value_argument handler scan each ran their own full-tree traversal (two via
 // shared.WalkNamed, one via manual recursion). None of them consumes another's

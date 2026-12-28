@@ -34,7 +34,7 @@
 // calls. Every buffer it returns passes through NormalizeLineEndings, which
 // rewrites carriage returns to '\n' in a source that contains no '\n' at all
 // and returns every other source byte-identical, so no language parser in this
-// tree ever has to handle a classic-Mac line ending itself (#6306). The rule is
+// tree ever has to handle a classic-Mac line ending itself. The rule is
 // file-scoped on purpose: a '\r' in a file that already has newlines is data
 // or half a CRLF pair, not a terminator, and rewriting it would change a
 // literal's parsed value. PrimeSource/ClearSource let Engine.ParsePath cache one file's bytes
@@ -53,7 +53,7 @@
 // neither call can overwrite the other's snapshot or delete it out from
 // under the other mid-parse.
 //
-// ReadSource also enforces the per-file read cap, MaxSourceBytes (#8986): a
+// ReadSource also enforces the per-file read cap, MaxSourceBytes: a
 // file over SourceReadCap, read from disk or primed, returns an error wrapping
 // ErrSourceTooLarge and never reaches a parser. ReadFileCapped is the capped
 // read the git collector also uses for parse and content-stream bodies.

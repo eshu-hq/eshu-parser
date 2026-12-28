@@ -52,7 +52,7 @@ func collectBlocks(source string, parent string, blocks *[]dependencyBlock) {
 		// does; a classic-Mac build script carries no '\n' at all, so
 		// stopping only on '\n' returned at the first line that was not a
 		// block header and `dependencies` was never found unless it opened
-		// the file (#6268). A CRLF pair needs no special case: the cursor
+		// the file. A CRLF pair needs no special case: the cursor
 		// lands on the '\n', blockHeaderAtCursor does not match a leading
 		// newline, and the next pass consumes it.
 		newline := strings.IndexAny(source[index:], "\r\n")
@@ -70,7 +70,7 @@ func collectBlocks(source string, parent string, blocks *[]dependencyBlock) {
 //
 // "Newline" here is '\n' or a bare '\r'. Splitting only on '\n' glued every
 // declaration in a classic-Mac build script into one statement, so at most
-// the first dependency in the block was ever emitted (#6268). A CRLF pair
+// the first dependency in the block was ever emitted. A CRLF pair
 // flushes on its '\r' and the '\n' then flushes an empty segment, which is
 // discarded, so Windows checkouts split exactly as before.
 func splitDependencyStatements(body string) []string {

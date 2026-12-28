@@ -46,7 +46,7 @@ func goFunctionValueReferenceCalls(
 
 // goFunctionValueReferenceContext walks ancestors via the per-parse parent
 // lookup so the classification of each identifier costs O(depth) per call
-// instead of O(depth^2); see #161.
+// instead of O(depth^2); see.
 func goFunctionValueReferenceContext(node *tree_sitter.Node, lookup *symbols.ParentLookup) bool {
 	parent := lookup.Parent(node)
 	if parent == nil {

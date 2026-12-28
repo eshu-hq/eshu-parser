@@ -14,7 +14,7 @@ import (
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
-// This file stamps the cross-repository call keys of #7601. A producer's
+// This file stamps the cross-repository call keys. A producer's
 // package export carries package_id and export_name; a consumer's call bound
 // to a bare package import carries package_export_symbol. The reducer derives
 // package:<package_id>#<export_name> from the producer side and resolves the
@@ -38,7 +38,7 @@ type packageExportStamper struct {
 	// manifest.
 	packageName string
 	// producerName is the name the nearest manifest publishes: packageName,
-	// except empty under a fixture-style directory (#8244). Only it becomes
+	// except empty under a fixture-style directory. Only it becomes
 	// package_id.
 	producerName string
 	// entryFile is true when the manifest's main or module field names this
@@ -47,9 +47,9 @@ type packageExportStamper struct {
 	// files whose default is the default of "pkg/plugin/x", not of "pkg".
 	entryFile bool
 	parents   *syntax.ParentLookup
-	// source is the file text, read for the class name of a method (#8280).
+	// source is the file text, read for the class name of a method.
 	source []byte
-	// shadowed memoizes shadowedMembers per class node ID (#8280).
+	// shadowed memoizes shadowedMembers per class node ID.
 	shadowed map[uintptr]map[string]struct{}
 }
 
@@ -123,8 +123,8 @@ func isDefaultExportStatement(node *tree_sitter.Node) bool {
 }
 
 // packageKeyedCall is one call that will carry key unless localName fails
-// its closed import-name rule. member marks a #8280 static member key,
-// which passes the member rule; a plain key passes the #8310 plain rule.
+// its closed import-name rule. member marks a static member key,
+// which passes the member rule; a plain key passes the plain rule.
 type packageKeyedCall struct {
 	call      map[string]any
 	localName string
@@ -148,13 +148,13 @@ type packageImportBinding struct {
 // inside the repository, so it is never keyed. An npm alias dependency
 // (`"alias": "npm:target@range") is keyed under the target package, which is
 // what the producer publishes; an alias whose target does not parse stays
-// unkeyed. The #7601 shapes are `local(`, `new Local(`, `<Local />` for a
+// unkeyed. The shapes are `local(`, `new Local(`, `<Local />` for a
 // named or default import, and `ns.member(` (also with new or JSX) for a
-// namespace import. The #8280 static member shapes are `C.m(` and `D.m(` on a
+// namespace import. The static member shapes are `C.m(` and `D.m(` on a
 // named or default import and `ns.C.m(` on a namespace import
 // (memberCallTarget). Every key also passes its closed import-name rule
 // (package_keys_closed.go): the member keys pass closedMemberImportNames and
-// the plain keys pass the #8310 plain rule, so an import name with any other
+// the plain keys pass the plain rule, so an import name with any other
 // occurrence — a rebinding of any kind, an assignment, or a plain read —
 // keys nothing. A chain deeper than `ns.C.m(` and a member call on any other
 // receiver are left unkeyed.
@@ -228,9 +228,9 @@ func annotatePackageImportCalls(
 		return
 	}
 
-	// Each key must also pass its closed import-name rule: the #8280 member
-	// keys pass closedMemberImportNames, and the #7601 plain keys pass the
-	// #8310 plain rule (closedPlainImportNames). A name is keyed only when
+	// Each key must also pass its closed import-name rule: the member
+	// keys pass closedMemberImportNames, and the plain keys pass the
+	//  plain rule (closedPlainImportNames). A name is keyed only when
 	// every occurrence of it is an allowed form, so a rebinding the call
 	// cannot see still drops the key file-wide.
 	var memberClosed, plainClosed map[string]bool

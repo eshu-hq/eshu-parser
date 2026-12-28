@@ -28,7 +28,7 @@ storage, projector, query, or reducer code.
 ## Engine test surface
 
 `engine_sql_test.go`, `sql_parity_test.go`, and `sql_core_parity_test.go`
-(external package `sql_test`, relocated from the parent by #6062) drive
+ (external package `sql_test`, relocated) drive
 `parser.DefaultEngine().ParsePath` against inline and
 `tests/fixtures/ecosystems/sql_comprehensive` SQL fixtures: 11 test functions,
 from
@@ -62,8 +62,8 @@ This package emits no metrics or spans; parse timing remains owned by the
 collector snapshot path and parent parser engine. It does emit one structured
 `slog.Warn` log line, `"sql parse segment bounded"`, when a statement segment
 exceeds `maxSQLSegmentBytes` and is bounded before (or instead of) a
-tree-sitter parse (#4422). See
-[Large-schema line-number lookup (#4422)](#large-schema-line-number-lookup-4422)
+tree-sitter parse. See
+[Large-schema line-number lookup](#large-schema-line-number-lookup-4422)
 below for the payload and log field shapes.
 
 ## Extraction strategy
@@ -116,13 +116,13 @@ prior regex behavior:
   cannot locate (no balanced argument list) is still parsed for its body but may
   miss the `RETURNS`-shim insertion.
 - `select` mentions inside routine and view bodies emit `READS_FROM` and stamp
-  the entity's bounded `source_tables` metadata (#5345). Routine
+  the entity's bounded `source_tables` metadata. Routine
   `INSERT`/`UPDATE`/`DELETE` targets emit `WRITES_TO` and stamp bounded
-  `write_tables` metadata (#5410); they never become reads. Table-level and
+  `write_tables` metadata; they never become reads. Table-level and
   inline foreign keys stamp bounded `referenced_tables` metadata for
-  `REFERENCES_TABLE` (#5410). In recognized migration files, non-select target
+  `REFERENCES_TABLE`. In recognized migration files, non-select target
   mentions also live under the single `SqlMigration` entity's
-  `migration_targets` metadata (#5346), which the reducer resolves into
+  `migration_targets` metadata, which the reducer resolves into
   `MIGRATES`. A target reached only through `select` is excluded because a
   read-only backfill does not migrate its source table. Comma-separated
   `DROP TABLE` targets are recorded with `operation: "drop"` up to the shared
@@ -135,7 +135,7 @@ prior regex behavior:
   same as before.
 - A statement segment over `maxSQLSegmentBytes` (256 KiB) has its dollar-quoted
   body elided, or its tree-sitter parse skipped entirely if still oversized
-  after elision (#4422, see below). The routine's own body-level table
+  after elision (see below). The routine's own body-level table
   mentions (`READS_FROM` and `WRITES_TO` relationships sourced from inside the
   elided or skipped body) are lost in that case; the routine's signature entity is not.
   This is recorded in `payload["sql_parse_bounded"]`, never silently dropped.
@@ -151,7 +151,7 @@ covered by package-local tests when adding support for another migration tool.
 `buildSQLMigrationEntries` (`migrations.go`) emits exactly one `SqlMigration`
 entity per recognized migration file, never one row per touched target — a
 nameless row would mint a garbage uid through the generic content-entity
-pipeline (#5346). Prisma names every migration file `migration.sql`, so its
+pipeline. Prisma names every migration file `migration.sql`, so its
 stamped identifier is the migration's parent directory name instead of the
 basename; every other supported tool's filename is already a meaningful
 identifier.

@@ -101,7 +101,7 @@ func firstNamedDescendant(node *tree_sitter.Node, kinds ...string) *tree_sitter.
 }
 
 // javaFilePackageName reads the file's own declared package for package-level
-// import cycles (#7349): the single file-scoped package_declaration. A file
+// import cycles: the single file-scoped package_declaration. A file
 // with no declaration lives in the default package and reports "", never a
 // guess: an invented package would collapse the wrong files together.
 func javaFilePackageName(root *tree_sitter.Node, source []byte) string {

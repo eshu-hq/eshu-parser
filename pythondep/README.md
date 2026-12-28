@@ -90,7 +90,7 @@ constraint never declares a dependency:
   marker: two lines that differ only in such markers would otherwise share one
   content identity and the content writer would keep one.
 - Limit: the file body (`content` fact) keeps the whole file, credentials
-  included, until the content-store policy (#8812) covers this parser. The
+  included, until the content-store policy covers this parser. The
   `requirements*.txt` path has the same limit.
 - URL/VCS/path rows count as unsupported evidence EXCEPT rows flagged
   `central_version_declaration` (pip constraints files, NuGet central pins),
@@ -100,7 +100,7 @@ constraint never declares a dependency:
 ## Requirements rows and userinfo
 
 A `requirements*.txt` URL or VCS row never carries URL userinfo in a fact
-(#9074). Registry pins never hold userinfo (a specifier cannot), but a line
+. Registry pins never hold userinfo (a specifier cannot), but a line
 that is not the plain pin it parses as is demoted before it can smuggle URL
 text into a row:
 
@@ -136,7 +136,7 @@ text into a row:
   scanner's raw line: a trailing inline comment can carry URL text the row
   scrubbed. `investigate_hardcoded_secrets` still reports the line: it reads
   the file body through `content_file_secret_lines`/`content_files`, not the
-  scrubbed row, and the body keeps the whole file until #8812 binds a policy.
+  scrubbed row, and the body keeps the whole file until binds a policy.
 
 ## Safety rules
 
@@ -326,7 +326,7 @@ The payload adds `uv_lock_state` with `state` (`complete` or `partial`),
 - The parser keeps credentials out of rows, but the raw lock body still
   reaches the content store verbatim. `uv` persists credentials for direct
   URLs in `uv.lock`, so those credentials are stored as written until the
-  content-store policy gates of #8812 land. `uv.lock` is in the #8812 scope,
+  content-store policy gates land. `uv.lock` is in the scope,
   like the `poetry.lock`, `Pipfile.lock`, `yarn.lock`, and
   `package-lock.json` bodies already admitted.
 - `constraints*.txt` files are not covered by this reader.

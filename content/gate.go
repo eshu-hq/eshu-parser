@@ -85,7 +85,7 @@ var contentMetadataAnsiblePlaybookMarkers = []string{
 // Infer runs three regex scans (goLineControlRE,
 // tfTemplatefileRE, and an internal re-scan inside inferRootFamily) that cost
 // roughly 7.5ms on a large PHP/JS file -- about 5% of ParsePath wall time
-// across the corpus (issue #4768). Most files carry no IaC/template signal at
+// across the corpus. Most files carry no IaC/template signal at
 // all, so this gate lets ParsePath skip that work for the common case while
 // leaving every path that could legitimately produce a non-zero
 // Metadata untouched.

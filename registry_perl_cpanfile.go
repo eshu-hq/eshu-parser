@@ -7,7 +7,7 @@ package parser
 // metadata-only structured parsing. The snapshot sibling cpanfile.snapshot
 // is not listed and stays unclaimed, and the perl definition keeps only its
 // source extensions, so this definition is the single admission path for
-// Perl dependency manifests (#9308).
+// Perl dependency manifests.
 func perlCpanfileDefinition() Definition {
 	return Definition{
 		ParserKey:    "perl_cpanfile",

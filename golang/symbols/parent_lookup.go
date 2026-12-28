@@ -13,7 +13,7 @@ import tree_sitter "github.com/tree-sitter/go-tree-sitter"
 // O(depth) per call. Helpers in this package that loop on Parent() per
 // identifier compounded that into O(depth^2) per identifier and
 // O(n_identifiers * depth^2) per file, saturating CPU on repo-scale inputs
-// without committing facts (see #161).
+// without committing facts.
 //
 // Build the lookup once at the top of Parse(), then pass it to every helper
 // that previously walked Parent() in a loop. The lookup is read-only after

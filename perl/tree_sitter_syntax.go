@@ -32,7 +32,7 @@ type perlSyntaxIndex struct {
 	exportsByPackage map[string]map[string]struct{}
 	seenVariables    map[string]struct{}
 	seenCalls        map[string]struct{}
-	// fpStats/fpHasError carry the #6833 code-divergence fingerprint
+	// fpStats/fpHasError carry the code-divergence fingerprint
 	// state (exact-only tier) through the collect walk, whose nodes are
 	// only live during the walk because perlSourceAndSyntax closes the
 	// tree before returning.

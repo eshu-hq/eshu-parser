@@ -9,7 +9,7 @@ import "sort"
 // line number. Build it once per file with buildNewlineIndex and reuse it for
 // every offset->line lookup on that buffer; lineAt is a binary search so
 // repeated lookups stay cheap even for large package-lock.json/composer.lock
-// files (issue #4873 already rejected an O(n)-per-lookup rescan for the
+// files ( already rejected an O(n)-per-lookup rescan for the
 // unrelated key-order scan, and the same rule applies here).
 type newlineIndex struct {
 	// offsets holds the byte offset of every '\n' in the source buffer, in
@@ -21,7 +21,7 @@ type newlineIndex struct {
 	// corresponding offset in the buffer offsets was built from, before
 	// lineAt runs its binary search. This lets an index built over the real
 	// on-disk source still answer offset->line queries made in terms of a
-	// derived buffer's offsets (issue #5358: normalizeJSONSource can remove
+	// derived buffer's offsets (: normalizeJSONSource can remove
 	// or shift '\n' bytes -- leading blank lines, a `{{ }}` template banner,
 	// or JSONC block comments -- so an index built from the normalized buffer
 	// itself would mis-map every line after a stripped region). nil means the
@@ -37,7 +37,7 @@ type offsetTranslator func(offset int64) int64
 // buildNewlineIndex scans data once and records every line-break byte offset.
 // CRLF is counted once, by recording only its '\n'. A lone '\r' (classic-Mac
 // endings) is a line break too: once the JSONC comment scan stopped ending a
-// line comment only at '\n' (#6268), such a file parses, and counting only
+// line comment only at '\n', such a file parses, and counting only
 // '\n' would stamp every row in it with line 1 -- corrupting both the
 // reported source position and the content identity derived from it.
 func buildNewlineIndex(data []byte) *newlineIndex {
@@ -61,8 +61,7 @@ func buildNewlineIndex(data []byte) *newlineIndex {
 // translates every queried offset through translate first. Use this instead
 // of buildNewlineIndex(derivedBuffer) whenever offsets being queried are
 // positions in a buffer normalizeJSONSource derived from source: the derived
-// buffer's own '\n' bytes are not a faithful stand-in for source's lines
-// (issue #5358).
+// buffer's own '\n' bytes are not a faithful stand-in for source's lines.
 func buildTranslatedNewlineIndex(source []byte, translate offsetTranslator) *newlineIndex {
 	idx := buildNewlineIndex(source)
 	idx.translate = translate

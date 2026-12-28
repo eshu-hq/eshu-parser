@@ -1,13 +1,13 @@
 # parser/php/composer
 
-Composer manifest reads for the PHP cross-repository call keys (#7601).
+Composer manifest reads for the PHP cross-repository call keys.
 
 ## Surface
 
 | Function | Side | Reads | Answers |
 | --- | --- | --- | --- |
 | `ProducerPackage(repoRoot, path, fqcn)` | producer | nearest `composer.json` | the package that publishes `fqcn` from this file, or `""` |
-| `ProducerFunctionPackage(repoRoot, path, fqn)` | producer | nearest `composer.json` | the package that publishes free function `fqn` from a file its `autoload.files` lists under a covering psr-4 prefix (#8280), or `""` |
+| `ProducerFunctionPackage(repoRoot, path, fqn)` | producer | nearest `composer.json` | the package that publishes free function `fqn` from a file its `autoload.files` lists under a covering psr-4 prefix, or `""` |
 | `LocksFor(repoRoot, path)` | consumer | every `composer.lock` up to `repoRoot`, nearest first | the file's lock chain, read once per file |
 | `Locks.Package(fqcn)` | consumer | the chain | the locked package that provides `fqcn`, or `""` |
 | `ManifestName(content)` | loader | one `composer.json` | its name in the composer grammar, or `""` |
@@ -17,13 +17,13 @@ Composer manifest reads for the PHP cross-repository call keys (#7601).
 
 - Producer: nearest `composer.json` only, never under a `vendor/` directory,
   and never a manifest under a test, tests, fixtures, testdata, or examples
-  directory (`FixtureDirPattern`, an alias of `shared.FixtureDirPattern`, whole path segments, any ASCII letter case; #8223).
+  directory (`FixtureDirPattern`, an alias of `shared.FixtureDirPattern`, whole path segments, any ASCII letter case;).
   A fixture manifest ends the walk with no key; the file never falls through
   to an outer manifest.
   The name must match composer's grammar. Only `autoload.psr-4` counts
   (`autoload-dev`, `classmap`, `files`, `psr-0`, and the empty fallback prefix
   do not), and the declaring file must sit exactly at the mapped directory
-  plus the namespace remainder plus `.php`. A free function (#8280) instead
+  plus the namespace remainder plus `.php`. A free function instead
   needs its file listed in that manifest's `autoload.files` and a covering
   psr-4 prefix; a file a listed file includes is not listed itself (a miss).
 - Consumer: the first lock (nearest first) with a covering prefix decides. The

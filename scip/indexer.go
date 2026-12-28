@@ -179,7 +179,7 @@ func (i Indexer) Run(
 
 // BinaryForLanguage returns the scip-* indexer binary name the indexer runs
 // for language, and false for a language SCIP does not index. The git
-// collector stats that binary for the pre-parse identity (#7978 follow-up).
+// collector stats that binary for the pre-parse identity (follow-up).
 func BinaryForLanguage(language string) (string, bool) {
 	binary, _, ok := binaryForLanguage(language)
 	return binary, ok

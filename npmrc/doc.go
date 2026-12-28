@@ -7,7 +7,7 @@
 // An `.npmrc` holds the registry URLs security wants (`registry=` and
 // `@scope:registry=`) next to credentials (`_authToken`, `_auth`, `_password`,
 // `//host/:username`, `email`). The content store keeps only an empty-body row
-// for the file (the `metadata` content-store policy, #8812), and parser output
+// for the file (the `metadata` content-store policy), and parser output
 // is not governed by that policy, so this parser is built to be unable to
 // emit a credential: it reads only the two registry key shapes, sanitizes each
 // value as a URL, and drops the line when it cannot prove the result carries

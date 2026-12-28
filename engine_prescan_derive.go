@@ -18,7 +18,7 @@ import (
 // derivedPreScanLanguages is the exact set of parser-registry languages whose
 // PreScan-equivalent ImportsMap contribution can be derived from the same
 // parse payload the collector's parse stage already computes, instead of
-// running a second dedicated tree-sitter PreScan pass over the file (#4764).
+// running a second dedicated tree-sitter PreScan pass over the file.
 // Scoped to php, javascript, typescript, and tsx: for these languages the
 // "functions", "classes", "interfaces", and "traits" parse buckets (plus
 // "enums" for PHP 8.1 enum declarations) are a proven (shim-verified, 0/0
@@ -42,7 +42,7 @@ func IsDerivedPreScanLanguage(language string) bool {
 // derivePreScanBuckets lists the base parse payload buckets whose item names
 // reproduce what the legacy tree-sitter PreScan pass collects for the
 // languages in derivedPreScanLanguages. This mirrors the equivalence proven
-// by the #4764 shim: PHP class/interface/trait/enum/function/method
+// by the shim: PHP class/interface/trait/enum/function/method
 // declarations land in "classes"/"interfaces"/"traits"/"enums"/"functions"
 // (with "enums" scanned conditionally for payload["lang"] == "php" in
 // DerivePreScanNames so TypeScript prescan parity stays unchanged), and PHP
@@ -93,7 +93,7 @@ func DerivePreScanNames(payload map[string]any) []string {
 // dedicated tree-sitter PreScan dispatch for a parser.IsDerivedPreScanLanguage
 // language (php, javascript, typescript, tsx). Test-only: production code
 // never reads it. It exists so a regression test can assert this count stays
-// at zero for a full-ingest collector run, proving the #4764 dedup (deriving
+// at zero for a full-ingest collector run, proving the dedup (deriving
 // ImportsMap for these languages from the parse-stage payload instead) has
 // not silently regressed back into a second tree-sitter parse per file. An
 // atomic keeps this safe to read from a test while collector workers may
