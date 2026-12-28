@@ -25,8 +25,11 @@ type keyNode struct {
 	// defined is true once a [header] defines the table.
 	defined bool
 	// dottedIn is the section in which a dotted key created the table, or -1
-	// when a header created or implied it. Dotted keys may extend such a
-	// table only inside that section.
+	// when a header created or implied it. Dotted keys may extend a table
+	// only inside the section whose dotted keys created it, so a table a
+	// header created or implied is closed to them (go-toml v2.4 rejects
+	// "[a.b.c] [a] b.x = 1" with "key b is already defined"), while a later
+	// header may still define a table an earlier header only implied.
 	dottedIn int32
 }
 
@@ -114,10 +117,20 @@ func (t *keyTree) check(node *unstable.Node) string {
 	return ""
 }
 
-// closed reports whether a dotted key may no longer extend the table id.
+// closed reports whether a header may no longer define the table id: it
+// was already defined by a header, or dotted keys of an earlier section
+// created it. A table a header only implied (dottedIn -1, not defined) is
+// still open to its own header.
 func (t *keyTree) closed(id int32) bool {
 	n := t.nodes[id]
 	return n.defined || (n.dottedIn >= 0 && n.dottedIn != t.section)
+}
+
+// dottedClosed reports whether a dotted key may not extend the table id.
+// Only a table created by dotted keys of the current section is open to
+// them; a header-defined or header-implied table (dottedIn -1) is not.
+func (t *keyTree) dottedClosed(id int32) bool {
+	return t.nodes[id].dottedIn != t.section
 }
 
 // header handles [a.b.c] and [[a.b.c]]. Every component before the last
@@ -174,8 +187,8 @@ func (t *keyTree) headerLast(parent int32, name []byte, id int32, found, array b
 }
 
 // keyValue handles a.b.c = value under the table parent. Each component
-// before the last is a table that dotted keys of this section created or
-// that a header only implied; the last is a new key.
+// before the last is a table that dotted keys of this section created; the
+// last is a new key.
 func (t *keyTree) keyValue(parent int32, node *unstable.Node) string {
 	it := node.Key()
 	for it.Next() {
@@ -190,7 +203,7 @@ func (t *keyTree) keyValue(parent int32, node *unstable.Node) string {
 			return reasonArrayTableMixed
 		case t.nodes[id].kind != keyTable:
 			return reasonValueAsTable
-		case t.closed(id):
+		case t.dottedClosed(id):
 			return reasonClosedTable
 		}
 		parent = id

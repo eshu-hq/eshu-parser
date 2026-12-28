@@ -213,19 +213,30 @@ func validLocalDate(b []byte) bool {
 	return ok1 && ok2 && ok3 && month > 0 && month < 13 && day > 0 && day <= daysIn(month, year)
 }
 
-// localTime reads HH:MM:SS[.fraction] with hour < 24, minute < 60 and
-// second < 60, and returns the bytes after it.
+// localTime reads HH:MM[:SS[.fraction]] with hour < 24, minute < 60 and
+// second < 60, and returns the bytes after it. Seconds are optional since
+// TOML 1.1, and a fraction requires them, mirroring go-toml's parseLocalTime.
 func localTime(b []byte) ([]byte, bool) {
-	if len(b) < 8 || b[2] != ':' || b[5] != ':' {
+	if len(b) < 5 || b[2] != ':' {
 		return nil, false
 	}
 	hour, ok1 := decimal(b[0:2])
 	minute, ok2 := decimal(b[3:5])
-	second, ok3 := decimal(b[6:8])
-	if !ok1 || !ok2 || !ok3 || hour > 23 || minute > 59 || second > 59 {
+	if !ok1 || !ok2 || hour > 23 || minute > 59 {
 		return nil, false
 	}
-	b = b[8:]
+	b = b[5:]
+	if len(b) == 0 || b[0] != ':' {
+		return b, true
+	}
+	if len(b) < 3 {
+		return nil, false
+	}
+	second, ok3 := decimal(b[1:3])
+	if !ok3 || second > 59 {
+		return nil, false
+	}
+	b = b[3:]
 	if len(b) == 0 || b[0] != '.' {
 		return b, true
 	}
