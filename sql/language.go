@@ -139,6 +139,16 @@ func (x *sqlExtractor) parseSegment(segment sqlSegment, parser *tree_sitter.Pars
 	}
 
 	text, isProcedure, edits := rewriteProcedureSegment(segmentText)
+	extractSrc := []byte(text)
+	if !isProcedure {
+		// Apply same-length header blanking for constructs go-sitter-forest/sql
+		// cannot parse cleanly (`CREATE OR REPLACE TABLE` and 3-part
+		// `ALTER TABLE DB.SCHEMA.TABLE`). Byte offsets and line breaks stay
+		// identical, so AST extraction reads from the unblanked extractSrc to
+		// recover full 3-part names and original IndexSource text verbatim.
+		text = blankCreateOrReplaceTable(text)
+		text = blankAlterTableCatalogPrefix(text)
+	}
 
 	x.segmentOffset = segment.offset
 	x.procedure = isProcedure
@@ -168,11 +178,11 @@ func (x *sqlExtractor) parseSegment(segment sqlSegment, parser *tree_sitter.Pars
 	defer tree.Close()
 
 	root := tree.RootNode()
-	visitStatementConstructs(root, parsed, x.dispatchStatement)
+	visitStatementConstructs(root, extractSrc, x.dispatchStatement)
 
 	// Accumulate every bounded table mention in this segment for migration
 	// metadata, remapping offsets back to the original source.
-	for _, mention := range collectMentionsFromNode(root, parsed, true) {
+	for _, mention := range collectMentionsFromNode(root, extractSrc, true) {
 		mention.offset = x.segmentOffset + mention.offset
 		x.tableMentions = append(x.tableMentions, mention)
 	}
@@ -262,6 +272,130 @@ func rewriteProcedureSegment(text string) (string, bool, []sqlEdit) {
 		}
 	}
 	return rewritten, true, edits
+}
+
+// blankCreateOrReplaceTable replaces the `OR REPLACE` tokens in a leading
+// `CREATE OR REPLACE [modifier...] TABLE` header with same-length spaces
+// (preserving line breaks) so go-sitter-forest/sql parses the statement as a
+// `create_table` node while keeping every byte offset and line number intact.
+func blankCreateOrReplaceTable(text string) string {
+	index := skipDropTargetSpaceAndComments(text, 0)
+	next, ok := matchSQLKeywordAt(text, index, "CREATE")
+	if !ok {
+		return text
+	}
+	orStart := skipDropTargetSpaceAndComments(text, next)
+	afterOr, ok := matchSQLKeywordAt(text, orStart, "OR")
+	if !ok {
+		return text
+	}
+	replaceStart := skipDropTargetSpaceAndComments(text, afterOr)
+	replaceEnd, ok := matchSQLKeywordAt(text, replaceStart, "REPLACE")
+	if !ok {
+		return text
+	}
+	cursor := skipDropTargetSpaceAndComments(text, replaceEnd)
+	for {
+		advanced := false
+		for _, modifier := range []string{"TEMPORARY", "TEMP", "TRANSIENT", "UNLOGGED", "EXTERNAL", "LOCAL", "GLOBAL"} {
+			if modEnd, matched := matchSQLKeywordAt(text, cursor, modifier); matched {
+				cursor = skipDropTargetSpaceAndComments(text, modEnd)
+				advanced = true
+				break
+			}
+		}
+		if !advanced {
+			break
+		}
+	}
+	if _, ok := matchSQLKeywordAt(text, cursor, "TABLE"); !ok {
+		return text
+	}
+	return blankSpanPreservingNewlines(text, orStart, replaceEnd)
+}
+
+// blankAlterTableCatalogPrefix replaces the leading catalog prefix (`DB.`) of a
+// 3+-part `ALTER TABLE [IF EXISTS] [ONLY] DB.SCHEMA.TABLE ...` header with
+// same-length spaces (preserving line breaks). Without this, tree-sitter stops
+// `object_reference` at `DB.SCHEMA` and shifts `TABLE` into `add_column`,
+// corrupting real `ADD COLUMN` clauses and emitting the table name as a bogus
+// column. Because offsets are preserved, `objectReferenceName` recovers the
+// full `DB.SCHEMA.TABLE` name from the unblanked source buffer.
+func blankAlterTableCatalogPrefix(text string) string {
+	index := skipDropTargetSpaceAndComments(text, 0)
+	next, ok := matchSQLKeywordAt(text, index, "ALTER")
+	if !ok {
+		return text
+	}
+	cursor := skipDropTargetSpaceAndComments(text, next)
+	cursor, ok = matchSQLKeywordAt(text, cursor, "TABLE")
+	if !ok {
+		return text
+	}
+	cursor = skipDropTargetSpaceAndComments(text, cursor)
+	if afterIf, matched := matchSQLKeywordAt(text, cursor, "IF"); matched {
+		existsStart := skipDropTargetSpaceAndComments(text, afterIf)
+		if afterExists, ok := matchSQLKeywordAt(text, existsStart, "EXISTS"); ok {
+			cursor = skipDropTargetSpaceAndComments(text, afterExists)
+		}
+	}
+	if afterOnly, matched := matchSQLKeywordAt(text, cursor, "ONLY"); matched {
+		cursor = skipDropTargetSpaceAndComments(text, afterOnly)
+	}
+
+	firstStart := cursor
+	_, partEnd, ok := scanDropTargetIdentifier(text, cursor)
+	if !ok {
+		return text
+	}
+	var dotEnds []int
+	cursor = partEnd
+	for {
+		dotPos := skipDropTargetSpaceAndComments(text, cursor)
+		if dotPos >= len(text) || text[dotPos] != '.' {
+			break
+		}
+		segStart := skipDropTargetSpaceAndComments(text, dotPos+1)
+		_, nextEnd, ok := scanDropTargetIdentifier(text, segStart)
+		if !ok {
+			break
+		}
+		dotEnds = append(dotEnds, dotPos+1)
+		cursor = nextEnd
+	}
+	if len(dotEnds) < 2 {
+		return text
+	}
+	// Keep the last two segments (SCHEMA.TABLE) for tree-sitter; blank every
+	// earlier segment and its trailing dot.
+	blankEnd := dotEnds[len(dotEnds)-2]
+	return blankSpanPreservingNewlines(text, firstStart, blankEnd)
+}
+
+func matchSQLKeywordAt(text string, index int, keyword string) (int, bool) {
+	if index < 0 || index+len(keyword) > len(text) {
+		return 0, false
+	}
+	if !strings.EqualFold(text[index:index+len(keyword)], keyword) {
+		return 0, false
+	}
+	if !isKeywordBoundary(text, index, len(keyword)) {
+		return 0, false
+	}
+	return index + len(keyword), true
+}
+
+func blankSpanPreservingNewlines(text string, start, end int) string {
+	if start < 0 || end <= start || end > len(text) {
+		return text
+	}
+	buf := []byte(text)
+	for i := start; i < end; i++ {
+		if buf[i] != '\n' && buf[i] != '\r' {
+			buf[i] = ' '
+		}
+	}
+	return string(buf)
 }
 
 // indexOfKeyword returns the byte index of keyword in upperText at or after

@@ -85,9 +85,10 @@ func collectConstraintReferences(constraints *tree_sitter.Node, source []byte) [
 				sawReferences = true
 			case "object_reference":
 				if sawReferences {
+					name, offset := objectReferenceNameAndStart(child, source)
 					mentions = append(mentions, sqlMention{
-						name:   objectReferenceName(child, source),
-						offset: int(child.StartByte()),
+						name:   name,
+						offset: offset,
 					})
 					sawReferences = false
 					continue
@@ -116,11 +117,13 @@ func sqlRoutineLanguage(node *tree_sitter.Node, source []byte) string {
 	return strings.TrimSpace(nodeText(identifier, source))
 }
 
-// sqlIndexName returns the index identifier of a create_index node.
+// sqlIndexName returns the index identifier of a create_index node,
+// expanding any qualified prefix or suffix split out by tree-sitter recovery.
 func sqlIndexName(node *tree_sitter.Node, source []byte) string {
 	for _, child := range namedChildren(node) {
 		if child.GrammarName() == "identifier" {
-			return normalizeSQLName(nodeText(child, source))
+			name, _ := expandDottedIdentifierNode(child, source)
+			return name
 		}
 	}
 	return ""
