@@ -48,10 +48,11 @@ package's tests use in 37 places.
 
 ## Exported surface
 
-The godoc contract is in doc.go. Current exports are `Parse` and `PreScan`,
-both of which take a `*tree_sitter.Parser` configured for the PHP grammar.
-`Parse` also takes the repository root, which bounds the composer reads behind
-the cross-repository package keys below; an empty root stamps no keys.
+The godoc contract is in `doc.go`. Current exports are `Parse`, `PreScan`, and
+`PreScanWithLogger`, all of which take a `*tree_sitter.Parser` configured for
+the PHP grammar. `Parse` also takes the repository root, which bounds the
+composer reads behind the cross-repository package keys below; an empty root
+stamps no keys.
 
 ## Dependencies
 
@@ -103,8 +104,14 @@ See `composer/README.md`,, and
 
 ## Telemetry
 
-This package emits no telemetry. Parse timing remains owned by the parent
-parser engine.
+This package emits no metrics or spans; parse timing remains owned by the
+parent parser engine and caller runtime. Files exceeding the 1 MiB parse cap
+emit structured `WARN` records (`component=parser.php`, `action=file_skipped`)
+through `shared.Options.Logger` (`php parse file bounded`, paired with
+`payload["php_parse_bounded"]`) or the logger passed to `PreScanWithLogger`
+(`php pre-scan file bounded`). When no logger is injected, events are discarded
+via `slog.DiscardHandler` and never written to `slog.Default()`. See
+`docs/reference/telemetry.md`.
 
 ## Gotchas / invariants
 

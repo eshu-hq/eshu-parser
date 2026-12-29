@@ -5,6 +5,7 @@ package shared
 
 import (
 	"fmt"
+	"log/slog"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -60,6 +61,10 @@ type Options struct {
 	// repository layout (ApplyPathEnvironment) use it to ignore the directories
 	// above the checkout. Empty means the caller parsed a file on its own.
 	RepoRoot string
+	// Logger receives structured diagnostic events emitted by language parsers.
+	// When nil, parsers fall back to a no-op logger backed by
+	// slog.DiscardHandler and never write to slog.Default().
+	Logger *slog.Logger
 }
 
 // NormalizedVariableScope returns the canonical scope used by language

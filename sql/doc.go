@@ -35,7 +35,8 @@
 // dollar-quoted bodies are elided first (preserving the routine signature);
 // if it is still oversized, the tree-sitter parse is skipped for that segment
 // entirely. Either bound is recorded in payload["sql_parse_bounded"] and
-// logged, never silently dropped.
+// emitted to Options.Logger (falling back to slog.DiscardHandler when nil,
+// never slog.Default()), never silently dropped.
 //
 // The engine-level payload contract is pinned by engine_sql_test.go,
 // sql_parity_test.go, and sql_core_parity_test.go in this directory, which

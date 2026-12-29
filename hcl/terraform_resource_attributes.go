@@ -13,6 +13,7 @@ import (
 	"github.com/hashicorp/hcl/v2/hclsyntax"
 	"github.com/zclconf/go-cty/cty"
 
+	"github.com/eshu-hq/eshu-parser/shared"
 	"github.com/eshu-hq/eshu-sdk/runtimecontract/telemetrycontract"
 )
 
@@ -72,13 +73,13 @@ var reservedResourceBlockTypes = map[string]struct{}{
 //
 // Returns nil slices/maps for empty results so the caller can omit the
 // JSON keys and keep existing snapshots byte-stable.
-func extractResourceAttributes(block *hclsyntax.Block, redactor *attributeRedactor) (map[string]any, []string, []string, []string) {
+func extractResourceAttributes(block *hclsyntax.Block, redactor *attributeRedactor, logger *slog.Logger) (map[string]any, []string, []string, []string) {
 	if block == nil {
 		return nil, nil, nil, nil
 	}
 	known := map[string]any{}
 	var unknown []string
-	walkBlockAttributes(block.Body, "", known, &unknown)
+	walkBlockAttributes(block.Body, "", known, &unknown, shared.LoggerOrDiscard(logger))
 	sort.Strings(unknown)
 	if redactor == nil {
 		if len(known) == 0 {
@@ -136,6 +137,7 @@ func walkBlockAttributes(
 	prefix string,
 	known map[string]any,
 	unknown *[]string,
+	logger *slog.Logger,
 ) {
 	if body == nil {
 		return
@@ -170,14 +172,9 @@ func walkBlockAttributes(
 		if _, seen := seenBlockTypes[nested.Type]; seen {
 			// First-wins for multi-element repeated nested blocks; documented
 			// v1 limit, matches the state-side flatten policy. Emit a debug
-			// log per duplicate so operators can see which prefix lost signal
-			// when an allowlist entry eventually targets a multi-element block.
-			//
-			// slog.Default() is used here rather than threading a *slog.Logger
-			// through the parser call chain — see the "Parser-side logging
-			// access" decision in the plan. context.Background is
-			// the standard pattern for synchronous in-process work with no
-			// parent trace.
+			// log per duplicate through the injected logger (falling back to
+			// slog.DiscardHandler when unset) so operators can see which
+			// prefix lost signal without polluting slog.Default().
 			//
 			// Count intentionally omitted; the parser sees duplicates one-at-a-
 			// time during recursion. The multi_element.source field
@@ -186,7 +183,7 @@ func walkBlockAttributes(
 			if prefix != "" {
 				duplicatePrefix = prefix + "." + nested.Type
 			}
-			slog.Default().LogAttrs(
+			logger.LogAttrs(
 				context.Background(), slog.LevelDebug,
 				"drift parser walk truncated multi-element repeated block",
 				slog.String(telemetrycontract.LogKeyDriftMultiElementPrefix, duplicatePrefix),
@@ -199,7 +196,7 @@ func walkBlockAttributes(
 		if prefix != "" {
 			childPrefix = prefix + "." + nested.Type
 		}
-		walkBlockAttributes(nested.Body, childPrefix, known, unknown)
+		walkBlockAttributes(nested.Body, childPrefix, known, unknown, logger)
 	}
 }
 

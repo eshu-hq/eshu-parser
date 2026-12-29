@@ -83,4 +83,10 @@
 // compiles separately from this package's own tests, so exercising the
 // public engine contract does not give this package's production files a
 // reverse dependency on internal/parser.
+//
+// Diagnostic warnings (bounded files over jsParseByteCap during Parse or
+// PreScanWithLogger, and dropped import specifiers over maxImportSourceBytes)
+// are emitted only to the caller-injected *slog.Logger (Options.Logger or
+// PreScanWithLogger), falling back to slog.DiscardHandler when nil and never
+// writing to slog.Default().
 package javascript

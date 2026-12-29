@@ -79,5 +79,6 @@ make pre-push
 ## Documentation and License
 
 - Platform documentation and architecture: [github.com/eshu-hq/eshu](https://github.com/eshu-hq/eshu)
+- Telemetry and diagnostic logging: [docs/reference/telemetry.md](docs/reference/telemetry.md)
 - Admitted file matrix: [docs/public/languages/admitted-files.md](docs/public/languages/admitted-files.md)
 - License: [MIT](LICENSE)

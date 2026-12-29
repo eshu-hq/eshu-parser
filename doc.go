@@ -34,7 +34,10 @@
 // preserves legacy built-in adapters when a definition has no provider, so
 // existing parser output remains unchanged.
 //
-// No-Observability-Change: LanguageProvider dispatch adds no runtime signal;
-// provider implementations continue to be diagnosed through the same
-// collector parse-stage logs and file parse duration metric.
+// Diagnostic Logging: Engine.WithLogger, Options.Logger, and
+// PreScanRequest.Logger inject a *slog.Logger for parser diagnostic events
+// (such as bounded-file skips or truncated repeated HCL blocks). When unset,
+// all entry points default to slog.New(slog.DiscardHandler) via
+// shared.LoggerOrDiscard and never write to slog.Default(). See
+// docs/reference/telemetry.md.
 package parser

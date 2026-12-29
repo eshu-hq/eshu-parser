@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2025-2026 eshu-hq
 
-// Tests in this file mutate the slog.Default() global to capture log records
-// from walkBlockAttributes (which intentionally has no logger parameter). Because the slog default
-// is process-global, NONE of the tests in this file may call t.Parallel(); a
-// concurrent neighbor would observe the test logger and either pollute its
-// own output or race on handler state. logging.CaptureSlogDefault enforces
-// that (it panics in a parallel test) and restores the global state.
 package hcl
 
 import (
@@ -63,22 +57,10 @@ func attrMapForRecord(r slog.Record) map[string]slog.Value {
 	return out
 }
 
-// installRecordingDefaultLogger installs a slog default wired to the recording
-// handler for the rest of t; t.Setenv panics if t runs in parallel and
-// t.Cleanup restores the previous default logger when t ends.
-func installRecordingDefaultLogger(t *testing.T, level slog.Level) *recordingHandler {
-	t.Helper()
-	t.Setenv("ESHU_TEST_GLOBAL_LOG_CAPTURE", "1")
-	previous := slog.Default()
-	t.Cleanup(func() { slog.SetDefault(previous) })
-	handler := newRecordingHandler(level)
-	slog.SetDefault(slog.New(handler))
-	return handler
-}
-
-// NOTE: this test does not call t.Parallel(); see file-level comment above.
 func TestParserMultiElementBlockFirstWinsLogs(t *testing.T) {
-	handler := installRecordingDefaultLogger(t, slog.LevelDebug)
+	t.Parallel()
+
+	handler := newRecordingHandler(slog.LevelDebug)
 
 	body := `resource "aws_security_group" "ex" {
   ingress {
@@ -93,7 +75,7 @@ func TestParserMultiElementBlockFirstWinsLogs(t *testing.T) {
 }
 `
 	filePath := writeHCLTestFile(t, "main.tf", body)
-	got, err := Parse(filePath, false, shared.Options{})
+	got, err := Parse(filePath, false, shared.Options{Logger: slog.New(handler)})
 	if err != nil {
 		t.Fatalf("Parse() error = %v, want nil", err)
 	}
@@ -130,9 +112,8 @@ func TestParserMultiElementBlockFirstWinsLogs(t *testing.T) {
 			t.Errorf("record[%d] %s = %q, want %q",
 				i, telemetrycontract.LogKeyDriftMultiElementPrefix, got, want)
 		}
-		// Per the plan's open-question 4 resolution, the parser side
-		// intentionally omits the count field — duplicates arrive
-		// one-at-a-time during recursion. multi_element.source
+		// The parser side intentionally omits the count field — duplicates
+		// arrive one-at-a-time during recursion. multi_element.source
 		// disambiguates from the state-flatten path which can emit count.
 		if _, present := m[telemetrycontract.LogKeyDriftMultiElementCount]; present {
 			t.Errorf("record[%d] unexpectedly carries %s; parser-side emissions must omit it",
@@ -141,9 +122,10 @@ func TestParserMultiElementBlockFirstWinsLogs(t *testing.T) {
 	}
 }
 
-// NOTE: this test does not call t.Parallel(); see file-level comment above.
 func TestParserSingletonBlockDoesNotLog(t *testing.T) {
-	handler := installRecordingDefaultLogger(t, slog.LevelDebug)
+	t.Parallel()
+
+	handler := newRecordingHandler(slog.LevelDebug)
 
 	body := `resource "aws_s3_bucket" "logs" {
   versioning {
@@ -152,7 +134,7 @@ func TestParserSingletonBlockDoesNotLog(t *testing.T) {
 }
 `
 	filePath := writeHCLTestFile(t, "main.tf", body)
-	if _, err := Parse(filePath, false, shared.Options{}); err != nil {
+	if _, err := Parse(filePath, false, shared.Options{Logger: slog.New(handler)}); err != nil {
 		t.Fatalf("Parse() error = %v, want nil", err)
 	}
 
@@ -161,5 +143,33 @@ func TestParserSingletonBlockDoesNotLog(t *testing.T) {
 			t.Logf("unexpected record[%d]: msg=%q attrs=%+v", i, r.Message, attrMapForRecord(r))
 		}
 		t.Fatalf("captured %d log records, want 0 (singleton blocks must not log)", len(records))
+	}
+}
+
+// NOTE: does not call t.Parallel() because it temporarily replaces slog.Default().
+func TestParserMultiElementBlockDoesNotLeakToDefaultLogger(t *testing.T) {
+	t.Setenv("ESHU_TEST_GLOBAL_LOG_CAPTURE", "1")
+	previous := slog.Default()
+	t.Cleanup(func() { slog.SetDefault(previous) })
+
+	defaultHandler := newRecordingHandler(slog.LevelDebug)
+	slog.SetDefault(slog.New(defaultHandler))
+
+	body := `resource "aws_security_group" "ex" {
+  ingress {
+    from_port = 80
+  }
+  ingress {
+    from_port = 443
+  }
+}
+`
+	filePath := writeHCLTestFile(t, "main.tf", body)
+	if _, err := Parse(filePath, false, shared.Options{}); err != nil {
+		t.Fatalf("Parse() error = %v, want nil", err)
+	}
+
+	if records := defaultHandler.snapshot(); len(records) != 0 {
+		t.Fatalf("slog.Default() captured %d log records when Options.Logger is nil, want 0", len(records))
 	}
 }

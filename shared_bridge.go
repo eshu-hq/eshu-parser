@@ -14,6 +14,7 @@ func sharedOptions(options Options) shared.Options {
 		GoPackageImportPath:             options.GoPackageImportPath,
 		RepositoryID:                    options.RepositoryID,
 		EmitDataflow:                    options.EmitDataflow,
+		Logger:                          options.Logger,
 	}
 }
 

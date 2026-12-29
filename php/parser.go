@@ -41,13 +41,13 @@ func (e phpBoundedFileEvent) row() map[string]any {
 // recordPHPBoundedFile appends a php_parse_bounded payload row for one
 // bounded file and emits a matching structured log line so a dropped parse
 // is observable rather than silent.
-func recordPHPBoundedFile(payload map[string]any, path string, originalBytes int) {
+func recordPHPBoundedFile(payload map[string]any, path string, originalBytes int, logger *slog.Logger) {
 	event := phpBoundedFileEvent{path: path, originalBytes: originalBytes}
 	payload["php_parse_bounded"] = append(
 		payload["php_parse_bounded"].([]map[string]any),
 		event.row(),
 	)
-	slog.Warn(
+	shared.LoggerOrDiscard(logger).Warn(
 		"php parse file bounded",
 		"component", "parser.php",
 		"path", event.path,
@@ -123,7 +123,7 @@ func Parse(repoRoot string, path string, isDependency bool, options shared.Optio
 	payload["php_parse_bounded"] = []map[string]any{}
 
 	if len(source) > phpParseByteCap {
-		recordPHPBoundedFile(payload, path, len(source))
+		recordPHPBoundedFile(payload, path, len(source), options.Logger)
 		payload[fingerprint.StatsKey] = (&fingerprint.Stats{}).Map()
 		return payload, nil
 	}
@@ -235,7 +235,13 @@ func Parse(repoRoot string, path string, isDependency bool, options shared.Optio
 
 // PreScan returns PHP function, class, trait, interface, and enum names used by repository pre-scan.
 func PreScan(path string, parser *tree_sitter.Parser) ([]string, error) {
-	return preScanNames(path, parser)
+	return PreScanWithLogger(path, parser, nil)
+}
+
+// PreScanWithLogger returns PHP declaration names used by repository pre-scan,
+// routing diagnostic events to logger (or slog.DiscardHandler when nil).
+func PreScanWithLogger(path string, parser *tree_sitter.Parser, logger *slog.Logger) ([]string, error) {
+	return preScanNames(path, parser, logger)
 }
 
 // collectPHPDeclarations walks the AST once to populate declaration buckets,

@@ -57,6 +57,7 @@ The godoc contract is in `doc.go` and `shared.go`. Current exports are
 `ReadFileCapped` (`read_cap.go`), `RuntimeVersionTokenCap`, `RuntimeEvidence.BindOriginal`, `IsValidOSPackageName`, `IsSecretKeyName`, `IsSecretDependencyName`, `MatchInterpreterPackageRuntime`, `StripShellComment`, `StripTemplateExpressions`, `StripShellRedirects`, `ShellLine`, `ShellWord`, `SanitizeShellScript`, `SplitShellCommandWords`, `ParseShellInstallCommand`, `WalkNamed`, `NodeText`, `NodeLine`, `NodeEndLine`, `CloneNode`,
 `AppendBucket`, `SortNamedBucket`, `SortNamedMaps`, `CollectBucketNames`,
 `ApplyPathEnvironment` (`path_environment.go`),
+`LoggerOrDiscard` (`logger.go`),
 `IntValue`, `LastPathSegment`, `DedupeNonEmptyStrings`, `BranchNodeSet`,
 `NewBranchNodeSet`, `CyclomaticComplexity`, and the import-entry flag keys
 `ImportFlagTypeOnly`, `ImportFlagDeferred`, and `ImportFlagInferred`
@@ -148,8 +149,11 @@ projector, or reducer package.
 
 ## Telemetry
 
-This package emits no metrics, spans, or logs. Parser timing remains owned by
-the collector snapshot path.
+This package emits no metrics, spans, or logs of its own. `Options.Logger` and
+`LoggerOrDiscard` (`logger.go`) carry optional `*slog.Logger` injection for
+child parser packages, defaulting to `slog.DiscardHandler` so library code
+never writes to `slog.Default()`. Parser timing remains owned by the collector
+snapshot path.
 
 ## Gotchas / invariants
 

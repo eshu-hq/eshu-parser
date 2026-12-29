@@ -13,7 +13,7 @@ import (
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
-func preScanNames(path string, parser *tree_sitter.Parser) ([]string, error) {
+func preScanNames(path string, parser *tree_sitter.Parser, logger *slog.Logger) ([]string, error) {
 	source, err := shared.ReadSource(path)
 	if err != nil {
 		return nil, err
@@ -26,7 +26,7 @@ func preScanNames(path string, parser *tree_sitter.Parser) ([]string, error) {
 	// this stage. A bounded file contributes no pre-scan names, mirroring
 	// Parse's bounded (empty) payload for the same file.
 	if len(source) > phpParseByteCap {
-		recordPHPPreScanBoundedFile(path, len(source))
+		recordPHPPreScanBoundedFile(path, len(source), logger)
 		return nil, nil
 	}
 
@@ -69,8 +69,8 @@ func appendPHPPreScanName(names []string, name string) []string {
 // stage so a dropped pre-scan is observable rather than silent. Pre-scan has
 // no payload map to record a php_parse_bounded row against (it returns only a
 // name slice), so the structured log is the sole observability signal here.
-func recordPHPPreScanBoundedFile(path string, originalBytes int) {
-	slog.Warn(
+func recordPHPPreScanBoundedFile(path string, originalBytes int, logger *slog.Logger) {
+	shared.LoggerOrDiscard(logger).Warn(
 		"php pre-scan file bounded",
 		"component", "parser.php",
 		"path", path,

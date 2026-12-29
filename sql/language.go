@@ -5,7 +5,6 @@ package sql
 
 import (
 	"fmt"
-	"log/slog"
 	"sort"
 	"strings"
 	"time"
@@ -199,7 +198,7 @@ func (x *sqlExtractor) recordBoundedSegment(path string, segment sqlSegment, act
 		action:        action,
 	}
 	appendBucket(x.payload, "sql_parse_bounded", event.row())
-	slog.Warn("sql parse segment bounded",
+	x.options.LoggerOrDiscard().Warn("sql parse segment bounded",
 		"component", "parser.sql",
 		"path", event.path,
 		"segment_offset", event.segmentOffset,

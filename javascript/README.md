@@ -70,7 +70,8 @@ this directory's call graph produces readily. Each has its own README.
 ## Exported surface
 
 The godoc contract is in `doc.go`. Current root-package exports are
-`ParserFactory`, `Parse`, `PreScan`, and `ExpressServerSymbols`. Project-context
+`ParserFactory`, `ParserReturner`, `Parse`, `PreScan`, `PreScanWithLogger`,
+and `ExpressServerSymbols`. Project-context
 resolution (`TSConfigImportResolver`, `NewTSConfigImportResolver`,
 `TSConfigSourceCandidates`, `PackageFileRootKinds`, `NearestPackageRoot`,
 `PackagePublicSourcePaths`) and AST-shape extraction (`ParentLookup`,
@@ -154,15 +155,21 @@ Both narrowings have engine-level regression tests in
 ## Telemetry
 
 This package emits no metrics or spans. Parse timing remains owned by the
-parent parser engine and runtime instrumentation. It emits two structured
-`slog.Warn` lines, both with `component=parser.javascript`:
+parent parser engine and runtime instrumentation. It emits three structured
+`WARN` lines through the caller-injected `*slog.Logger` (`Options.Logger` or
+`PreScanWithLogger`, defaulting to `slog.DiscardHandler` and never
+`slog.Default()`), all with `component=parser.javascript`:
 
 - `javascript-family parse file bounded` (`action=file_skipped`) when a file
-  exceeds the 1 MiB parse cap (`language_helpers.go`).
+  exceeds the 1 MiB parse cap during `Parse` (`language_helpers.go`).
+- `javascript-family pre-scan file bounded` (`action=file_skipped`) when a
+  file exceeds the 1 MiB parse cap during `PreScanWithLogger` (`prescan.go`).
 - `javascript-family import source exceeds bound` (`action=import_dropped`,
-  with `path`, `import_type`, `line_number`, `source_bytes`) when an
-  imports-bucket row's module specifier exceeds 1024 bytes and is dropped
-   (`import_bound.go`).
+  with `path`, `import_type`, `line_number`, `source_bytes`,
+  `max_source_bytes`) when an imports-bucket row's module specifier exceeds
+  1024 bytes and is dropped (`import_bound.go`).
+
+See `docs/reference/telemetry.md`.
 
 ## Gotchas / invariants
 
