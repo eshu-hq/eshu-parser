@@ -12,8 +12,24 @@ import (
 
 	"github.com/eshu-hq/eshu-parser/javascript/deadcode"
 	"github.com/eshu-hq/eshu-parser/javascript/syntax"
+	"github.com/eshu-hq/eshu-parser/shared"
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 )
+
+// PreScanWithLogger returns JavaScript-family symbols used by repository
+// pre-scan, routing diagnostic events to logger (or slog.DiscardHandler when
+// nil). parserReturner must be the paired return function for parserFactory.
+func PreScanWithLogger(
+	parserFactory ParserFactory,
+	parserReturner ParserReturner,
+	repoRoot string,
+	path string,
+	runtimeLanguage string,
+	outputLanguage string,
+	logger *slog.Logger,
+) ([]string, error) {
+	return preScanNames(parserFactory, parserReturner, path, runtimeLanguage, outputLanguage, logger)
+}
 
 func preScanNames(
 	parserFactory ParserFactory,
@@ -21,6 +37,7 @@ func preScanNames(
 	path string,
 	runtimeLanguage string,
 	outputLanguage string,
+	logger *slog.Logger,
 ) ([]string, error) {
 	parser, err := parserFactory(runtimeLanguage)
 	if err != nil {
@@ -40,7 +57,7 @@ func preScanNames(
 	// A bounded file contributes no pre-scan names, mirroring Parse's bounded
 	// (empty) payload for the same file.
 	if len(source) > jsParseByteCap {
-		recordJSPreScanBoundedFile(path, len(source))
+		recordJSPreScanBoundedFile(path, len(source), logger)
 		return nil, nil
 	}
 
@@ -99,8 +116,8 @@ func appendPreScanName(names []string, node *tree_sitter.Node, source []byte) []
 // dropped pre-scan is observable rather than silent. Pre-scan has no payload
 // map to record a js_parse_bounded row against (it returns only a name
 // slice), so the structured log is the sole observability signal here.
-func recordJSPreScanBoundedFile(path string, originalBytes int) {
-	slog.Warn(
+func recordJSPreScanBoundedFile(path string, originalBytes int, logger *slog.Logger) {
+	shared.LoggerOrDiscard(logger).Warn(
 		"javascript-family pre-scan file bounded",
 		"component", "parser.javascript",
 		"path", path,

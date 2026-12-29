@@ -6,6 +6,7 @@ package javascript
 import (
 	"log/slog"
 
+	"github.com/eshu-hq/eshu-parser/shared"
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
@@ -47,13 +48,13 @@ func (e jsBoundedFileEvent) row() map[string]any {
 // recordJSBoundedFile appends a js_parse_bounded payload row for one bounded
 // file and emits a matching structured log line so a dropped parse is
 // observable rather than silent.
-func recordJSBoundedFile(payload map[string]any, path string, originalBytes int) {
+func recordJSBoundedFile(payload map[string]any, path string, originalBytes int, logger *slog.Logger) {
 	event := jsBoundedFileEvent{path: path, originalBytes: originalBytes}
 	payload["js_parse_bounded"] = append(
 		payload["js_parse_bounded"].([]map[string]any),
 		event.row(),
 	)
-	slog.Warn(
+	shared.LoggerOrDiscard(logger).Warn(
 		"javascript-family parse file bounded",
 		"component", "parser.javascript",
 		"path", event.path,

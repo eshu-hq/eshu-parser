@@ -3,7 +3,11 @@
 
 package javascript
 
-import "log/slog"
+import (
+	"log/slog"
+
+	"github.com/eshu-hq/eshu-parser/shared"
+)
 
 // maxImportSourceBytes bounds the module specifier an import, require or
 // re-export entry may carry into the imports bucket. The canonical projector
@@ -23,11 +27,12 @@ const maxImportSourceBytes = 1024
 // should never have produced is visible to an operator instead of reaching the
 // graph. This is defence in depth: the extraction itself only reads string
 // literal specifiers from the grammar.
-func dropOversizedImportSources(payload map[string]any, path string) {
+func dropOversizedImportSources(payload map[string]any, path string, logger *slog.Logger) {
 	items, ok := payload["imports"].([]map[string]any)
 	if !ok {
 		return
 	}
+	resolvedLogger := shared.LoggerOrDiscard(logger)
 	kept := items[:0]
 	for _, item := range items {
 		source, _ := item["source"].(string)
@@ -37,7 +42,7 @@ func dropOversizedImportSources(payload map[string]any, path string) {
 		}
 		importType, _ := item["import_type"].(string)
 		lineNumber, _ := item["line_number"].(int)
-		slog.Warn(
+		resolvedLogger.Warn(
 			"javascript-family import source exceeds bound",
 			"component", "parser.javascript",
 			"path", path,

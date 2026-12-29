@@ -5,6 +5,7 @@ package parser
 
 import (
 	"fmt"
+	"log/slog"
 	"path/filepath"
 	"strings"
 	"time"
@@ -20,6 +21,7 @@ import (
 type Engine struct {
 	registry Registry
 	runtime  *Runtime
+	logger   *slog.Logger
 }
 
 // DefaultEngine constructs the native parser engine for the built-in registry.
@@ -36,6 +38,33 @@ func NewEngine(registry Registry, runtime *Runtime) (*Engine, error) {
 		registry: registry,
 		runtime:  runtime,
 	}, nil
+}
+
+// WithLogger returns a shallow copy of the Engine that routes diagnostic parser
+// events to logger. Passing nil resets the engine to discard diagnostic logs
+// via slog.DiscardHandler rather than writing to slog.Default(). Because it
+// returns a copy sharing the underlying registry and runtime, calling
+// WithLogger never races with concurrent calls on the original Engine.
+func (e *Engine) WithLogger(logger *slog.Logger) *Engine {
+	copied := *e
+	copied.logger = logger
+	return &copied
+}
+
+// Logger returns the diagnostic logger configured on this Engine, falling back
+// to a no-op logger backed by slog.DiscardHandler when none was injected.
+func (e *Engine) Logger() *slog.Logger {
+	if e == nil {
+		return shared.LoggerOrDiscard(nil)
+	}
+	return shared.LoggerOrDiscard(e.logger)
+}
+
+func (e *Engine) effectiveLogger(options Options) *slog.Logger {
+	if options.Logger != nil {
+		return options.Logger
+	}
+	return e.Logger()
 }
 
 // ParsePath parses one file through the built-in engine contract.
@@ -186,6 +215,7 @@ func (e *Engine) preScanOnePath(resolvedRepoRoot string, rawPath string) (preSca
 		names, err = definition.Provider.PreScan(PreScanRequest{
 			RepoRoot: resolvedRepoRoot,
 			Path:     resolvedPath,
+			Logger:   e.Logger(),
 		})
 		if err != nil {
 			return preScanPathResult{}, err
@@ -270,6 +300,7 @@ func (e *Engine) parseDefinition(
 	isDependency bool,
 	options Options,
 ) (map[string]any, error) {
+	options.Logger = e.effectiveLogger(options)
 	if definition.Provider != nil {
 		return definition.Provider.Parse(ParseRequest{
 			RepoRoot:     repoRoot,

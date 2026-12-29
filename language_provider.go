@@ -3,6 +3,8 @@
 
 package parser
 
+import "log/slog"
+
 // LanguageProvider owns parse and optional pre-scan behavior for one registered
 // language. Implementations must be deterministic and safe for concurrent calls
 // because the engine may run pre-scan providers from a worker pool.
@@ -24,6 +26,7 @@ type ParseRequest struct {
 type PreScanRequest struct {
 	RepoRoot string
 	Path     string
+	Logger   *slog.Logger
 }
 
 // LanguageCapabilities describes optional language-owned semantic depth.

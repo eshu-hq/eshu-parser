@@ -5,6 +5,7 @@ package hcl
 
 import (
 	"fmt"
+	"log/slog"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -110,7 +111,7 @@ func Parse(
 			shared.AppendBucket(payload, "terragrunt_include_warnings", row)
 		}
 	} else {
-		if err := parseTerraformBlocks(payload, body, source, path); err != nil {
+		if err := parseTerraformBlocks(payload, body, source, path, options.LoggerOrDiscard()); err != nil {
 			return nil, err
 		}
 		// A resource takes the environment its directory declares, such as
@@ -194,13 +195,13 @@ func hclBasePayload(path string, isDependency bool) map[string]any {
 	return payload
 }
 
-func parseTerraformBlocks(payload map[string]any, body *hclsyntax.Body, source []byte, path string) error {
+func parseTerraformBlocks(payload map[string]any, body *hclsyntax.Body, source []byte, path string, logger *slog.Logger) error {
 	providerMetadata := collectRequiredProviders(body, source)
 
 	for _, block := range body.Blocks {
 		switch block.Type {
 		case "resource":
-			row, err := parseTerraformResourceBlock(block, source, path, providerMetadata)
+			row, err := parseTerraformResourceBlock(block, source, path, providerMetadata, logger)
 			if err != nil {
 				return err
 			}
@@ -208,7 +209,7 @@ func parseTerraformBlocks(payload map[string]any, body *hclsyntax.Body, source [
 				shared.AppendBucket(payload, "terraform_resources", row)
 			}
 		case "ephemeral":
-			row, err := parseTerraformResourceBlock(block, source, path, providerMetadata)
+			row, err := parseTerraformResourceBlock(block, source, path, providerMetadata, logger)
 			if err != nil {
 				return err
 			}
@@ -355,6 +356,7 @@ func parseTerraformResourceBlock(
 	source []byte,
 	path string,
 	providerMetadata map[string]map[string]string,
+	logger *slog.Logger,
 ) (map[string]any, error) {
 	if len(block.Labels) < 2 {
 		return nil, nil
@@ -374,7 +376,7 @@ func parseTerraformResourceBlock(
 	if err != nil {
 		return nil, err
 	}
-	known, unknown, redacted, writeOnly := extractResourceAttributes(block, redactor)
+	known, unknown, redacted, writeOnly := extractResourceAttributes(block, redactor, logger)
 	if len(known) > 0 {
 		row["attributes"] = known
 	}

@@ -59,12 +59,12 @@ match (minimum derived from
 ## Telemetry
 
 This package emits no metrics or spans; parse timing remains owned by the
-collector snapshot path and parent parser engine. It does emit one structured
-`slog.Warn` log line, `"sql parse segment bounded"`, when a statement segment
-exceeds `maxSQLSegmentBytes` and is bounded before (or instead of) a
-tree-sitter parse. See
-[Large-schema line-number lookup](#large-schema-line-number-lookup-4422)
-below for the payload and log field shapes.
+collector snapshot path and parent parser engine. It emits one structured
+`WARN` log line, `"sql parse segment bounded"`, through `Options.Logger`
+(falling back to `slog.DiscardHandler` when `nil`, never `slog.Default()`)
+when a statement segment exceeds `maxSQLSegmentBytes` and is bounded before
+(or instead of) a tree-sitter parse. See `docs/reference/telemetry.md` for
+the full log field contract.
 
 ## Extraction strategy
 

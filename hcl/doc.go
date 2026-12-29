@@ -44,7 +44,10 @@
 // Resource attribute extraction uses cty-value evaluation via
 // hclsyntax.Expression.Value so that heredoc strings and escaped-quote strings
 // produce the same canonical values the state-side flattener stores, rather
-// than raw source bytes that would never match.
+// than raw source bytes that would never match. Repeated unlabeled nested
+// blocks collapse via first-wins and emit a debug record to
+// shared.Options.Logger (falling back to slog.DiscardHandler when nil, never
+// slog.Default()).
 //
 // Terragrunt parsing also extracts remote_state blocks into the
 // terragrunt_remote_states bucket and follows local include chains

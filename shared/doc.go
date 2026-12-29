@@ -64,4 +64,8 @@
 // reads only the part of the path below Options.RepoRoot, so the directory an
 // operator cloned into never names an environment, and it leaves the key
 // absent when the layout declares nothing.
+//
+// LoggerOrDiscard and Options.LoggerOrDiscard normalize optional *slog.Logger
+// injection for child parser packages, falling back to a shared
+// slog.DiscardHandler logger so library code never writes to slog.Default().
 package shared

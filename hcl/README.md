@@ -96,16 +96,15 @@ the engine.
 
 ## Telemetry
 
-File parse timing is owned by the parent parser engine through
-`eshu_dp_file_parse_duration_seconds`. The walker emits one debug-level slog
-record per duplicate multi-element repeated nested block at
-`terraform_resource_attributes.go:132` — the
+File parse timing is owned by the parent parser engine and caller runtime.
+The resource attribute walker emits one debug-level structured log record per
+duplicate multi-element repeated nested block in
+`terraform_resource_attributes.go` — the
 `drift parser walk truncated multi-element repeated block` message, with the
 frozen log keys `LogKeyDriftMultiElementPrefix` and
-`LogKeyDriftMultiElementSource` (value `"parser_walk"`). The log uses
-`slog.Default()` because the parser has no logger plumbing; operators turn
-debug on to surface dropped first-wins signal when a multi-element allowlist
-entry lands.
+`LogKeyDriftMultiElementSource` (value `"parser_walk"`). The record is routed
+through `shared.Options.Logger` (falling back to `slog.DiscardHandler` when
+`nil`, never `slog.Default()`). See `docs/reference/telemetry.md`.
 
 ## Gotchas / invariants
 

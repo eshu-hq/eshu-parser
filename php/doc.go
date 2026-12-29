@@ -10,9 +10,13 @@
 // trait-use adaptations by walking AST nodes. A first pass collects
 // declarations, import aliases, property and return types, bounded dead-code
 // facts, and resolution-candidate node pointers for variables and calls;
-// resolution runs in-memory against the collected type evidence. PreScan
-// returns declaration names through a cheaper AST-only name pass whose output
-// is kept aligned with Parse's declaration buckets by parent parser tests.
+// resolution runs in-memory against the collected type evidence. PreScan and
+// PreScanWithLogger return declaration names through a cheaper AST-only name
+// pass whose output is kept aligned with Parse's declaration buckets by parent
+// parser tests. Files exceeding phpParseByteCap skip tree-sitter parsing and
+// emit a structured warning to shared.Options.Logger (or the logger passed to
+// PreScanWithLogger), defaulting to slog.DiscardHandler rather than
+// slog.Default().
 //
 // Receiver and return-type inference resolves $this property chains, typed
 // parameters, new expressions, self/static/parent scopes, static properties,

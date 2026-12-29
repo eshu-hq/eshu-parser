@@ -54,6 +54,7 @@ func (e *Engine) parseJavaScriptLike(
 		VariableScope: options.VariableScope,
 		RepositoryID:  options.RepositoryID,
 		EmitDataflow:  options.EmitDataflow,
+		Logger:        e.effectiveLogger(options),
 	})
 }
 
@@ -63,7 +64,7 @@ func (e *Engine) preScanJavaScriptLike(
 	runtimeLanguage string,
 	outputLanguage string,
 ) ([]string, error) {
-	return jsparser.PreScan(e.runtime.Parser, e.runtime.PutParser, repoRoot, path, runtimeLanguage, outputLanguage)
+	return jsparser.PreScanWithLogger(e.runtime.Parser, e.runtime.PutParser, repoRoot, path, runtimeLanguage, outputLanguage, e.Logger())
 }
 
 func (e *Engine) parsePerl(path string, isDependency bool, options Options) (map[string]any, error) {
@@ -117,7 +118,7 @@ func (e *Engine) preScanPHP(path string) ([]string, error) {
 	}
 	defer e.runtime.PutParser("php", parser)
 
-	names, err := phpparser.PreScan(path, parser)
+	names, err := phpparser.PreScanWithLogger(path, parser, e.Logger())
 	if err != nil {
 		return nil, err
 	}

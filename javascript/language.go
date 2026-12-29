@@ -48,7 +48,7 @@ func Parse(
 	payload["js_parse_bounded"] = []map[string]any{}
 
 	if len(source) > jsParseByteCap {
-		recordJSBoundedFile(payload, path, len(source))
+		recordJSBoundedFile(payload, path, len(source), options.Logger)
 		payload[fpcontract.StatsKey] = (&fpcontract.Stats{}).Map()
 		return payload, nil
 	}
@@ -389,7 +389,7 @@ func Parse(
 	sortNamedBucket(payload, "classes")
 	sortNamedBucket(payload, "variables")
 	sortNamedBucket(payload, "modules")
-	dropOversizedImportSources(payload, path)
+	dropOversizedImportSources(payload, path, options.Logger)
 	sortNamedBucket(payload, "imports")
 	sortNamedBucket(payload, "function_calls")
 	sortNamedBucket(payload, "components")
@@ -419,7 +419,7 @@ func PreScan(
 	runtimeLanguage string,
 	outputLanguage string,
 ) ([]string, error) {
-	return preScanNames(parserFactory, parserReturner, path, runtimeLanguage, outputLanguage)
+	return preScanNames(parserFactory, parserReturner, path, runtimeLanguage, outputLanguage, nil)
 }
 
 // appendFunctionDeclaration appends one functions item and returns it, or

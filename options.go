@@ -3,6 +3,8 @@
 
 package parser
 
+import "log/slog"
+
 // GoImportedInterfaceParamMethods maps lower-case function names to the
 // imported interface methods required by each parameter index.
 type GoImportedInterfaceParamMethods map[string]map[int][]string
@@ -42,4 +44,9 @@ type Options struct {
 	// when off the parser payload is byte-identical to before this feature,
 	// mirroring GitNexus's byte-identical-when-off --pdg gate.
 	EmitDataflow bool
+	// Logger receives structured diagnostic events for this parse call. When
+	// nil, Engine.ParsePath falls back to the Engine's configured logger (set
+	// via Engine.WithLogger) and otherwise discards events via
+	// slog.DiscardHandler without writing to slog.Default().
+	Logger *slog.Logger
 }

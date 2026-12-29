@@ -116,6 +116,7 @@ func (e *Engine) parseHCL(
 		IndexSource:   options.IndexSource,
 		VariableScope: options.VariableScope,
 		RepoRoot:      repoRoot,
+		Logger:        e.effectiveLogger(options),
 	})
 }
 
@@ -244,6 +245,7 @@ func (e *Engine) parseSQL(
 	return sqlparser.Parse(path, isDependency, sqlparser.Options{
 		IndexSource:   options.IndexSource,
 		VariableScope: options.VariableScope,
+		Logger:        e.effectiveLogger(options),
 	}, parser)
 }
 
