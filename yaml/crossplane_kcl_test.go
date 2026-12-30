@@ -145,6 +145,13 @@ spec:
         kind: KCLInput
         spec:
           source: https://example.com:/org/mod.k
+    - step: hostless-port-only-url
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: https://:8080/org/mod.k
     - step: trailing-space-url
       functionRef:
         name: function-kcl
@@ -271,6 +278,27 @@ spec:
         kind: KCLInput
         spec:
           source: git::git@token:secret@example.com:org/mod.git?ref=main
+    - step: split-userinfo-scp-query
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: git@user:secret?x=1@example.com:org/mod.git
+    - step: split-userinfo-scp-fragment
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: git@user:secret#frag@example.com:org/mod.git
+    - step: split-userinfo-git-prefix-scp-query
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: git::git@token:secret?ref=main@example.com:org/mod.git
     - step: control-byte-scp
       functionRef:
         name: function-kcl

@@ -334,6 +334,9 @@ func sanitizeSCPGitSource(raw string) string {
 			return ""
 		}
 	}
+	if strings.Count(raw, "@") != 1 {
+		return ""
+	}
 	if idx := strings.IndexAny(raw, "?#"); idx >= 0 {
 		raw = raw[:idx]
 	}
@@ -342,7 +345,7 @@ func sanitizeSCPGitSource(raw string) string {
 	if !ok || host == "" || path == "" {
 		return ""
 	}
-	if strings.ContainsAny(host, " \t/@:") || strings.ContainsAny(path, " \t@") {
+	if strings.ContainsAny(host, " \t/:") || strings.ContainsAny(path, " \t") {
 		return ""
 	}
 	return "git@" + host + ":" + path
