@@ -278,12 +278,12 @@ spec:
 	if got := row["pipeline_functions"]; got != "function-auto-ready,function-kcl" {
 		t.Errorf("pipeline_functions = %#v, want function-auto-ready,function-kcl", got)
 	}
-	if got := row["kcl_sources"]; got != "oci://registry.example.org/modules/thing:1.0.0" {
-		t.Errorf("kcl_sources = %#v, want oci://registry.example.org/modules/thing:1.0.0", got)
+	if got, ok := row["kcl_sources"].([]string); !ok || !slices.Equal(got, []string{"oci://registry.example.org/modules/thing:1.0.0"}) {
+		t.Errorf("kcl_sources = %#v, want [oci://registry.example.org/modules/thing:1.0.0]", row["kcl_sources"])
 	}
 }
 
-func TestCrossplanePipelineKCLSourcesDedupAndLegacyOmission(t *testing.T) {
+func TestCrossplanePipelineKCLSourcesDedupAndInlineOmission(t *testing.T) {
 	t.Parallel()
 
 	multi := parseCrossplaneCompositionRow(t, `apiVersion: apiextensions.crossplane.io/v1
@@ -324,9 +324,12 @@ spec:
             items = []
 `, "multi-external")
 	assertCompositionRow(t, multi, 0, "")
-	wantSources := "oci://registry.example.org/modules/alpha:v1.0.0,oci://registry.example.org/modules/zeta:v2.0.0"
-	if got := multi["kcl_sources"]; got != wantSources {
-		t.Errorf("kcl_sources = %#v, want %q", got, wantSources)
+	wantSources := []string{
+		"oci://registry.example.org/modules/alpha:v1.0.0",
+		"oci://registry.example.org/modules/zeta:v2.0.0",
+	}
+	if got, ok := multi["kcl_sources"].([]string); !ok || !slices.Equal(got, wantSources) {
+		t.Errorf("kcl_sources = %#v, want %#v", multi["kcl_sources"], wantSources)
 	}
 
 	inline := parseCrossplaneCompositionRow(t, `apiVersion: apiextensions.crossplane.io/v1

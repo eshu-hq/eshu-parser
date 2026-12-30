@@ -117,7 +117,7 @@ func parseCrossplaneComposition(document map[string]any, metadata map[string]any
 		row["pipeline_functions"] = strings.Join(pipelineFunctions, ",")
 	}
 	if len(kclSources) > 0 {
-		row["kcl_sources"] = strings.Join(kclSources, ",")
+		row["kcl_sources"] = kclSources
 	}
 	return row
 }

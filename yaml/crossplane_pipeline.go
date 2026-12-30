@@ -4,6 +4,7 @@
 package yaml
 
 import (
+	"net/url"
 	"regexp"
 	"sort"
 	"strings"
@@ -128,8 +129,10 @@ func pipelineStepResourceNames(step map[string]any, functionName string) ([]stri
 		spec, _ := input["spec"].(map[string]any)
 		if source, ok := spec["source"].(string); ok {
 			trimmed := strings.TrimSpace(source)
-			if isExternalKCLSource(trimmed) && !strings.ContainsAny(trimmed, "\r\n") {
-				externalKCLSource = trimmed
+			if isExternalKCLSource(trimmed) {
+				if !strings.ContainsAny(trimmed, "\r\n") {
+					externalKCLSource = sanitizeExternalKCLSource(trimmed)
+				}
 			} else {
 				names = append(names, kclSourceResourceNames(source)...)
 			}
@@ -164,8 +167,9 @@ func patchAndTransformInputNames(input map[string]any) []string {
 // ExtractCrossplaneKCLResourceNames returns the sorted, deduplicated literal
 // Crossplane composition resource names (krm.kcl.dev/composition-resource-name)
 // declared in KCL source text. Comments, triple-quoted docstrings, external
-// source references (oci://, git::, http(s)://), and dynamic/interpolated
-// names (${...}, .format() placeholders {}/ {0} / {name}) are ignored.
+// source references (oci://, http://, https://, git::, git@, ssh://), dynamic
+// expressions (+, %, method calls such as .format()/.join(), conditional if),
+// and interpolation/format placeholders (${...}, {}, {0}, {name}) are ignored.
 func ExtractCrossplaneKCLResourceNames(source string) []string {
 	names := dedupeNonEmptyStrings(kclSourceResourceNames(source))
 	if len(names) == 0 {
@@ -184,16 +188,75 @@ func kclSourceResourceNames(source string) []string {
 		return nil
 	}
 	code := stripKCLCommentsAndDocstrings(trimmed)
-	matches := kclResourceNamePattern.FindAllStringSubmatch(code, -1)
-	names := make([]string, 0, len(matches))
-	for _, match := range matches {
-		name := strings.TrimSpace(match[1] + match[2])
+	indices := kclResourceNamePattern.FindAllStringSubmatchIndex(code, -1)
+	names := make([]string, 0, len(indices))
+	for _, loc := range indices {
+		if hasDynamicKCLTrailingToken(code[loc[1]:]) {
+			continue
+		}
+		var raw string
+		if loc[2] >= 0 && loc[3] >= 0 {
+			raw = code[loc[2]:loc[3]]
+		} else if loc[4] >= 0 && loc[5] >= 0 {
+			raw = code[loc[4]:loc[5]]
+		}
+		name := strings.TrimSpace(raw)
 		if !isStaticResourceName(name, "${") || strings.ContainsAny(name, "{}") {
 			continue
 		}
 		names = append(names, name)
 	}
 	return names
+}
+
+// hasDynamicKCLTrailingToken reports whether the text immediately following a
+// closing quote on the same line continues the string as a dynamic KCL
+// expression (concatenation +, %-formatting %, method call .format/.join, or
+// inline conditional if).
+func hasDynamicKCLTrailingToken(rest string) bool {
+	if nl := strings.IndexAny(rest, "\r\n"); nl >= 0 {
+		rest = rest[:nl]
+	}
+	trimmed := strings.TrimLeft(rest, " \t")
+	if trimmed == "" {
+		return false
+	}
+	switch trimmed[0] {
+	case '+', '%', '.':
+		return true
+	}
+	return strings.HasPrefix(trimmed, "if") && len(trimmed) > 2 &&
+		(trimmed[2] == ' ' || trimmed[2] == '\t' || trimmed[2] == '(')
+}
+
+// sanitizeExternalKCLSource strips embedded credentials (userinfo), query
+// parameters, and fragments from URL-form external KCL references so payload
+// rows preserve only module coordinates. SCP-style git@ references carry no
+// embedded password or query string and are kept as-is. Malformed URLs fail
+// closed to "".
+func sanitizeExternalKCLSource(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return ""
+	}
+	if strings.HasPrefix(trimmed, "git::") {
+		inner := sanitizeExternalKCLSource(strings.TrimPrefix(trimmed, "git::"))
+		if inner == "" {
+			return ""
+		}
+		return "git::" + inner
+	}
+	if strings.HasPrefix(trimmed, "git@") && !strings.Contains(trimmed, "://") {
+		return trimmed
+	}
+	parsed, err := url.Parse(trimmed)
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return ""
+	}
+	parsed.User = nil
+	parsed.RawQuery = ""
+	parsed.Fragment = ""
+	return parsed.String()
 }
 
 // isExternalKCLSource reports whether a function-kcl source is a reference to
