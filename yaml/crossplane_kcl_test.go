@@ -72,6 +72,13 @@ spec:
         kind: KCLInput
         spec:
           source: oci://user:secret@registry.example.org/org/kcl-s3@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef?token=t
+    - step: oci-digest-sha512
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: oci://registry.example.org/org/kcl-s3@sha512:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
     - step: ssh-block-scalar
       functionRef:
         name: function-kcl
@@ -91,6 +98,7 @@ spec:
 			"https://example.com/bare-query/mod.k",
 			"oci://registry.example.org/org/kcl-s3:v1.0.0",
 			"oci://registry.example.org/org/kcl-s3@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+			"oci://registry.example.org/org/kcl-s3@sha512:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
 			"ssh://git.example.com/org/kcl-ssh.git",
 		}
 		got, ok := row["kcl_sources"].([]string)
@@ -130,6 +138,48 @@ spec:
         kind: KCLInput
         spec:
           source: https://example.com:badport/org/mod.k
+    - step: trailing-colon-host
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: https://example.com:/org/mod.k
+    - step: trailing-space-url
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: https://example.com/org/mod.k extra
+    - step: non-oci-sha256-digest
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: https://example.com/org/mod@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    - step: oci-uppercase-digest
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: oci://registry.example.org/org/kcl-s3@sha256:0123456789ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef
+    - step: oci-short-digest
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: oci://registry.example.org/org/kcl-s3@sha256:012345
+    - step: oci-multi-at-digest
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: oci://registry.example.org/org/kcl-s3@v1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
     - step: split-userinfo-empty-port
       functionRef:
         name: function-kcl
@@ -144,6 +194,27 @@ spec:
         kind: KCLInput
         spec:
           source: https://user:123/pw@example.com/org/mod.k
+    - step: split-userinfo-query
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: https://secret-token?x=@example.com/org/mod.k
+    - step: split-userinfo-port-query
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: https://secret-token:123?token=abc@example.com/org/mod.k
+    - step: split-userinfo-fragment
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: https://secret-token#frag@example.com/org/mod.k
     - step: oci-fake-digest-userinfo
       functionRef:
         name: function-kcl
@@ -186,6 +257,27 @@ spec:
         kind: KCLInput
         spec:
           source: git@example.com:org/repo.git extra
+    - step: cred-in-scp-path
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: git@user:pass@example.com:org/mod.git
+    - step: cred-in-git-prefix-scp-path
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: git::git@token:secret@example.com:org/mod.git?ref=main
+    - step: control-byte-scp
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: "git@example.com:org/mod.git\vsecret"
     - step: nested-git-prefix
       functionRef:
         name: function-kcl
@@ -275,6 +367,19 @@ _or_expr = {
 }
 _and_expr = {
     "krm.kcl.dev/composition-resource-name" = "prefix" and suffix
+}
+_kw_backslash = {
+    "krm.kcl.dev/composition-resource-name" = "fallback-cont" or\
+        other
+}
+_kw_quote = {
+    "krm.kcl.dev/composition-resource-name" = "cond-quote" if"x"else"y"
+}
+_adjacent_dq = {
+    "krm.kcl.dev/composition-resource-name" = "adj-dq" "b"
+}
+_adjacent_sq = {
+    "krm.kcl.dev/composition-resource-name" = "adj-sq" 'b'
 }
 _repeat = {
     "krm.kcl.dev/composition-resource-name" = "x" * 2

@@ -227,9 +227,11 @@ func hasDynamicKCLTrailingToken(rest string) bool {
 		return true
 	}
 	for _, kw := range []string{"if", "or", "and"} {
-		if strings.HasPrefix(trimmed, kw) && len(trimmed) > len(kw) &&
-			(trimmed[len(kw)] == ' ' || trimmed[len(kw)] == '\t' || trimmed[len(kw)] == '(') {
-			return true
+		if strings.HasPrefix(trimmed, kw) && len(trimmed) > len(kw) {
+			switch trimmed[len(kw)] {
+			case ' ', '\t', '(', '\\', '"', '\'':
+				return true
+			}
 		}
 	}
 	return false
@@ -269,9 +271,14 @@ func sanitizeExternalKCLSource(raw string) string {
 	default:
 		return ""
 	}
-	// Reject split-userinfo URLs (e.g. https://user:123/pw@host/...) where
-	// net/url.Parse places the password and real host inside Path; allow '@'
-	// in Path only for a single trailing OCI digest (@sha256:<hex> / @sha512:<hex>).
+	// Reject split-userinfo URLs (e.g. https://user:123/pw@host/...,
+	// https://secret?x=@host/..., https://secret#frag@host/...) where
+	// net/url.Parse places credentials inside Host and the real host inside
+	// Path, RawQuery, or Fragment; allow '@' in Path only for a single trailing
+	// OCI digest (@sha256:<hex> / @sha512:<hex>).
+	if strings.Contains(parsed.RawQuery, "@") || strings.Contains(parsed.Fragment, "@") {
+		return ""
+	}
 	if strings.Contains(parsed.Path, "@") &&
 		(scheme != "oci" || !hasValidTrailingOCIDigest(parsed.Path)) {
 		return ""
@@ -319,8 +326,14 @@ func hasValidTrailingOCIDigest(path string) bool {
 }
 
 // sanitizeSCPGitSource validates SCP-style git@<host>:<path> references and
-// strips any trailing query or fragment. Malformed shapes fail closed to "".
+// strips any trailing query or fragment. Embedded credentials (additional '@'),
+// ASCII control bytes, and malformed shapes fail closed to "".
 func sanitizeSCPGitSource(raw string) string {
+	for i := 0; i < len(raw); i++ {
+		if raw[i] < 0x20 || raw[i] == 0x7f {
+			return ""
+		}
+	}
 	if idx := strings.IndexAny(raw, "?#"); idx >= 0 {
 		raw = raw[:idx]
 	}
@@ -329,7 +342,7 @@ func sanitizeSCPGitSource(raw string) string {
 	if !ok || host == "" || path == "" {
 		return ""
 	}
-	if strings.ContainsAny(host, " \t/@:") || strings.ContainsAny(path, " \t") {
+	if strings.ContainsAny(host, " \t/@:") || strings.ContainsAny(path, " \t@") {
 		return ""
 	}
 	return "git@" + host + ":" + path
