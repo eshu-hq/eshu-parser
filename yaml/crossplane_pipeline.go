@@ -211,8 +211,8 @@ func kclSourceResourceNames(source string) []string {
 
 // hasDynamicKCLTrailingToken reports whether the text immediately following a
 // closing quote on the same line continues the string as a dynamic KCL
-// expression (concatenation +, %-formatting %, method call .format/.join, or
-// inline conditional if).
+// expression (concatenation +, %-formatting %, method call .format/.join,
+// repetition *, subscript [, adjacent string literal, or inline if/or).
 func hasDynamicKCLTrailingToken(rest string) bool {
 	if nl := strings.IndexAny(rest, "\r\n"); nl >= 0 {
 		rest = rest[:nl]
@@ -222,41 +222,72 @@ func hasDynamicKCLTrailingToken(rest string) bool {
 		return false
 	}
 	switch trimmed[0] {
-	case '+', '%', '.':
+	case '+', '%', '.', '*', '[', '"', '\'':
 		return true
 	}
-	return strings.HasPrefix(trimmed, "if") && len(trimmed) > 2 &&
-		(trimmed[2] == ' ' || trimmed[2] == '\t' || trimmed[2] == '(')
+	for _, kw := range []string{"if", "or"} {
+		if strings.HasPrefix(trimmed, kw) && len(trimmed) > len(kw) &&
+			(trimmed[len(kw)] == ' ' || trimmed[len(kw)] == '\t' || trimmed[len(kw)] == '(') {
+			return true
+		}
+	}
+	return false
 }
 
 // sanitizeExternalKCLSource strips embedded credentials (userinfo), query
-// parameters, and fragments from URL-form external KCL references so payload
-// rows preserve only module coordinates. SCP-style git@ references carry no
-// embedded password or query string and are kept as-is. Malformed URLs fail
-// closed to "".
+// parameters, and fragments from external KCL references so payload rows
+// preserve only module coordinates. URL schemes are restricted to oci, http,
+// https, and ssh (optionally prefixed once by git::), and SCP-style references
+// must match git@<host>:<path>. Malformed or disallowed references fail closed
+// to "".
 func sanitizeExternalKCLSource(raw string) string {
 	trimmed := strings.TrimSpace(raw)
-	if trimmed == "" {
+	if trimmed == "" || strings.ContainsAny(trimmed, " \t") {
 		return ""
 	}
+	gitPrefix := ""
 	if strings.HasPrefix(trimmed, "git::") {
-		inner := sanitizeExternalKCLSource(strings.TrimPrefix(trimmed, "git::"))
-		if inner == "" {
-			return ""
-		}
-		return "git::" + inner
+		gitPrefix = "git::"
+		trimmed = strings.TrimPrefix(trimmed, "git::")
 	}
 	if strings.HasPrefix(trimmed, "git@") && !strings.Contains(trimmed, "://") {
-		return trimmed
+		scp := sanitizeSCPGitSource(trimmed)
+		if scp == "" {
+			return ""
+		}
+		return gitPrefix + scp
 	}
 	parsed, err := url.Parse(trimmed)
-	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+	if err != nil || parsed.Host == "" {
+		return ""
+	}
+	switch strings.ToLower(parsed.Scheme) {
+	case "oci", "http", "https", "ssh":
+	default:
 		return ""
 	}
 	parsed.User = nil
+	parsed.ForceQuery = false
 	parsed.RawQuery = ""
 	parsed.Fragment = ""
-	return parsed.String()
+	return gitPrefix + parsed.String()
+}
+
+// sanitizeSCPGitSource validates SCP-style git@<host>:<path> references and
+// strips any trailing query or fragment. Malformed shapes fail closed to "".
+func sanitizeSCPGitSource(raw string) string {
+	if idx := strings.IndexAny(raw, "?#"); idx >= 0 {
+		raw = raw[:idx]
+	}
+	rest := strings.TrimPrefix(raw, "git@")
+	host, path, ok := strings.Cut(rest, ":")
+	if !ok || host == "" || path == "" {
+		return ""
+	}
+	if strings.ContainsAny(host, " \t/@:") || strings.ContainsAny(path, " \t") {
+		return ""
+	}
+	return "git@" + host + ":" + path
 }
 
 // isExternalKCLSource reports whether a function-kcl source is a reference to
