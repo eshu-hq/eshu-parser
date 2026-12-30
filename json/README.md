@@ -41,7 +41,7 @@ The godoc contract is in `doc.go`. Current exports are:
   matrix that feeds the supply-chain impact reducer. `DependencyCoverageByFile`
   looks up a single entry by lowercase filename. The matrix is the in-code
   source of truth behind
-  [`docs/public/reference/dependency-coverage.md`](../../../../docs/public/reference/dependency-coverage.md);
+  [`docs/public/reference/dependency-coverage.md`](https://github.com/eshu-hq/eshu/blob/main/docs/public/reference/dependency-coverage.md);
   guard tests in `dependency_coverage_emit_test.go` and
   `dependency_coverage_fixtures_test.go` keep JSON-owned entries aligned with
   what `Parse` actually emits, while parent-parser fixtures cover non-JSON

@@ -42,7 +42,7 @@ payload walk gathers `call_expression` and `declaration` node pointers
 `annotateCDeadCodeRoots` resolves that slice in an in-memory loop once
 `payload["functions"]` is fully populated, instead of re-walking the whole
 tree a second time. See
-[docs/public/languages/c.md](../../../../docs/public/languages/c.md#dead-code-roots-walk-merge-issue-4870)
+[docs/public/languages/c.md](https://github.com/eshu-hq/eshu/blob/main/docs/public/languages/c.md#dead-code-roots-walk-merge-issue-4870)
 for the performance evidence and the ordering invariant this depends on.
 
 ## Dependencies

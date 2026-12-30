@@ -46,7 +46,7 @@ Every row mirrors the npm / composer rows emitted from `go/internal/parser/json`
   and `malformed_dependency` mark provenance that the supply-chain reducer
   MUST NOT admit as registry consumption.
 - `package_manager` — always `pypi`. The reducer normalizes through
-  [`packageidentity.NormalizeEcosystem`](../../packageidentity).
+  `packageidentity.NormalizeEcosystem`.
 - `dev_dependency` — `true` for dev/test scopes (Poetry groups named
   dev/test/lint/ci/qa, `[dev-packages]`, `requirements-dev.txt`,
   `develop` lockfile section, etc.).
@@ -148,7 +148,7 @@ before handoff, and a parser miss never counts as a declaration-free file.
 
 - VCS, path, URL, editable, and malformed entries always reach the payload
   with a non-`dependency` `config_kind` so
-  [`package_consumption_correlation`](../../reducer/package_consumption_correlation.go)
+  `package_consumption_correlation`
   cannot mis-admit them as registry consumption. The reducer admits only
   `entity_metadata.config_kind == "dependency"`.
 - The Python interpreter constraint (`python = "^3.10"` under

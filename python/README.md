@@ -110,7 +110,7 @@ encloses the statement) by climbing the statement's parents. `imports.go` sets
 `inferred` when `pythonResolvedImportSource` fell back to the synthesized
 `./x` path for a relative import whose module is not on disk. Each flag is
 stored only when true, using the `shared.ImportFlag*` keys. The public contract
-is in [Python Parser](../../../../docs/public/languages/python.md#import-flags).
+is in [Python Parser](https://github.com/eshu-hq/eshu/blob/main/docs/public/languages/python.md#import-flags).
 
 ## Gotchas / invariants
 
