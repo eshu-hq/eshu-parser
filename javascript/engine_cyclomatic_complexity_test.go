@@ -110,7 +110,7 @@ func TestDefaultEngineParsePathJavaScriptFamilyCyclomaticComplexity(t *testing.T
 			want:         3,
 		},
 		{
-			name:     "js_object_pair_arrow_and_method",
+			name:     "js_object_pair_arrow",
 			fileName: "pair.js",
 			// base 1 + if 1 + && 1 = 3
 			source:       "const handlers = {\n  onClick: (a, b) => {\n    if (a && b) {\n      return 1;\n    }\n    return 0;\n  },\n};\n",
@@ -156,6 +156,30 @@ func TestDefaultEngineParsePathJavaScriptFamilyCyclomaticComplexity(t *testing.T
 			source:       "type Props = { title?: string; subtitle?: string; compact: boolean };\nexport const Card = ({ title, subtitle, compact }: Props) => {\n  if (!title || !subtitle) {\n    return null;\n  }\n  return <section>{compact ? title : subtitle}</section>;\n};\n",
 			functionName: "Card",
 			want:         4,
+		},
+		{
+			name:     "js_logical_assignment_operators_and_arithmetic_assignment",
+			fileName: "logical_assign.js",
+			// base 1 + &&= 1 + ||= 1 + ??= 1 = 4 (+= does not branch)
+			source:       "export function normalize(a, b, c, fallback) {\n  a &&= fallback;\n  b ||= fallback;\n  c ??= fallback;\n  a += 1;\n  return [a, b, c];\n}\n",
+			functionName: "normalize",
+			want:         4,
+		},
+		{
+			name:     "ts_logical_assignment_operators",
+			fileName: "logical_assign.ts",
+			// base 1 + &&= 1 + ||= 1 + ??= 1 = 4
+			source:       "export function applyDefaults(a: number, b: number, c: number | null): number {\n  a &&= 10;\n  b ||= 20;\n  c ??= 30;\n  a += b;\n  return a + c;\n}\n",
+			functionName: "applyDefaults",
+			want:         4,
+		},
+		{
+			name:     "js_computed_method_key_counts_parameter_default",
+			fileName: "computed_method.js",
+			// base 1 + parameter default ternary 1 = 2
+			source:       "export class Registry {\n  ['say' + 'Hello'](x = flag ? 1 : 2) {\n    return x;\n  }\n}\n",
+			functionName: "sayHello",
+			want:         2,
 		},
 	}
 
@@ -226,6 +250,13 @@ func TestDefaultEngineParsePathJavaScriptFamilyNestedFunctionBoundaries(t *testi
     }
   }
 
+  abstract class LocalAbstractHelper {
+    abstract run(): void;
+    evaluate(v: number): number {
+      return v > 0 ? 1 : 0;
+    }
+  }
+
   const LocalExprClass = class {
     check(v: number): boolean {
       if (v > 0) {
@@ -266,6 +297,7 @@ func TestDefaultEngineParsePathJavaScriptFamilyNestedFunctionBoundaries(t *testi
 		"innerExpr":    2, // base 1 + while 1
 		"innerGenExpr": 2, // base 1 + if 1
 		"compute":      2, // base 1 + ternary 1
+		"evaluate":     2, // base 1 + ternary 1 inside nested abstract_class_declaration
 		"check":        2, // base 1 + if 1
 		"shorthand":    2, // base 1 + ?? 1
 	}

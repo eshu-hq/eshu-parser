@@ -89,8 +89,10 @@ computed through `shared.CyclomaticComplexity` over `jsComplexitySet`
 (`for_statement`, `for_in_statement`, `while_statement`, `do_statement`),
 `switch_case` arms (excluding `switch_default`), `catch_clause` handlers
 (excluding `finally`), runtime `ternary_expression` (excluding TypeScript
-`conditional_type`), and short-circuit `&&`/`||`/`??` binary operators while
-stopping at nested function, method, and class definitions.
+`conditional_type`), short-circuit `&&`/`||`/`??` binary operators, and ES2021
+`&&=`/`||=`/`??=` logical assignment operators (omitting optional chaining `?.`
+and computed method property keys) while stopping at nested function, method,
+and class definitions.
 
 `PreScan` uses a declaration-only AST walk for functions, classes, interfaces,
 function-valued variables, and function-valued object pairs. It intentionally
