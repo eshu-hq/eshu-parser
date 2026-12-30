@@ -193,18 +193,26 @@ composition reads `spec.pipeline[]` instead: `input.resources[]` names
 values (KCL `#` comments and triple-quoted strings are ignored), and
 `function-go-templating` inline-template
 `gotemplating.fn.crossplane.io/composition-resource-name` annotations. The
-extraction is static and fail-closed: an external KCL source (`oci://`, `git::`,
-`http(s)://`) is never fetched, and names built from `${...}` or `{{...}}`
-expressions are skipped, so a pipeline with no literal names reports
-`resource_count: 0`. Names are deduplicated across steps. Rows also carry
-`composition_mode` (when `spec.mode` is set) and `pipeline_functions` (sorted,
-deduplicated `functionRef.name` values, only when `spec.pipeline` is
-non-empty); a legacy composition keeps its original row shape.
+extraction is static and fail-closed: an external KCL source (`oci://`,
+`http://`, `https://`, `git::`, `git@`, `ssh://`) is never fetched (single-line
+external references have embedded URL credentials, query parameters, and
+fragments stripped and are preserved as a sorted, deduplicated `[]string` in
+`kcl_sources` so repository-level collectors can resolve co-located `kcl/`
+modules), and names built from `${...}`, `{{...}}`, `.format(...)` (`{}` /
+`{0}` / `{name}`), string concatenation (`+`), `%`-formatting, method calls, or
+inline `if` expressions are skipped, so a pipeline with no literal names
+reports `resource_count: 0`. Names are deduplicated across steps. Rows also
+carry `composition_mode` (when `spec.mode` is set), `pipeline_functions`
+(sorted, deduplicated `functionRef.name` values, only when `spec.pipeline` is
+non-empty), and `kcl_sources` (only when non-empty); a legacy composition keeps
+its original row shape. `ExtractCrossplaneKCLResourceNames` exports the same
+static KCL resource-name extractor for callers scanning `.k` files directly.
 
 ## Exported surface
 
 The godoc contract is in doc.go. Current exports are Parse, Options,
-DecodeDocuments, and SanitizeTemplating (`templating.go`).
+DecodeDocuments, SanitizeTemplating (`templating.go`), and
+ExtractCrossplaneKCLResourceNames (`crossplane_pipeline.go`).
 
 ## Dependencies
 

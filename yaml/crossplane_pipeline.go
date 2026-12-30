@@ -4,6 +4,7 @@
 package yaml
 
 import (
+	"net/url"
 	"regexp"
 	"sort"
 	"strings"
@@ -47,22 +48,24 @@ var (
 )
 
 // collectCrossplaneCompositionResources returns the sorted composed-resource
-// names and the sorted, deduplicated pipeline function names of a Composition
-// spec.
+// names, the sorted, deduplicated pipeline function names, and any sorted,
+// deduplicated external function-kcl source references (oci://, git::,
+// http(s)://, etc.) of a Composition spec.
 //
 // A legacy Composition (no spec.pipeline) keeps the original behavior exactly:
 // the spec.resources[] names, sorted, with no deduplication. Once
 // spec.pipeline is present, names from every source are deduplicated so a
 // resource declared by two steps counts once.
-func collectCrossplaneCompositionResources(spec map[string]any) ([]string, []string) {
+func collectCrossplaneCompositionResources(spec map[string]any) ([]string, []string, []string) {
 	names := legacyCompositionResourceNames(spec)
 	steps, _ := spec["pipeline"].([]any)
 	if len(steps) == 0 {
 		sort.Strings(names)
-		return names, nil
+		return names, nil, nil
 	}
 
 	functions := make([]string, 0, len(steps))
+	kclSources := make([]string, 0)
 	for _, item := range steps {
 		step, ok := item.(map[string]any)
 		if !ok {
@@ -72,13 +75,19 @@ func collectCrossplaneCompositionResources(spec map[string]any) ([]string, []str
 		if functionName != "" {
 			functions = append(functions, functionName)
 		}
-		names = append(names, pipelineStepResourceNames(step, functionName)...)
+		stepNames, externalSource := pipelineStepResourceNames(step, functionName)
+		names = append(names, stepNames...)
+		if externalSource != "" {
+			kclSources = append(kclSources, externalSource)
+		}
 	}
 	names = dedupeNonEmptyStrings(names)
 	sort.Strings(names)
 	functions = dedupeNonEmptyStrings(functions)
 	sort.Strings(functions)
-	return names, functions
+	kclSources = dedupeNonEmptyStrings(kclSources)
+	sort.Strings(kclSources)
+	return names, functions, kclSources
 }
 
 func legacyCompositionResourceNames(spec map[string]any) []string {
@@ -102,21 +111,31 @@ func pipelineStepFunctionName(step map[string]any) string {
 }
 
 // pipelineStepResourceNames extracts the statically declared composed-resource
-// names from one pipeline step. A step may match more than one extractor; the
-// results are merged by the caller.
-func pipelineStepResourceNames(step map[string]any, functionName string) []string {
+// names from one pipeline step, along with an external KCL module reference
+// (if any) when a function-kcl step points to a remote source instead of
+// inline code. A step may match more than one extractor; the results are
+// merged by the caller.
+func pipelineStepResourceNames(step map[string]any, functionName string) ([]string, string) {
 	input, _ := step["input"].(map[string]any)
 	if len(input) == 0 {
-		return nil
+		return nil, ""
 	}
 	inputKind := cleanYAMLString(input["kind"])
 	lowerFunction := strings.ToLower(functionName)
 
 	names := patchAndTransformInputNames(input)
+	externalKCLSource := ""
 	if strings.Contains(lowerFunction, "kcl") || inputKind == "KCLInput" {
 		spec, _ := input["spec"].(map[string]any)
 		if source, ok := spec["source"].(string); ok {
-			names = append(names, kclSourceResourceNames(source)...)
+			trimmed := strings.TrimSpace(source)
+			if isExternalKCLSource(trimmed) {
+				if !strings.ContainsAny(trimmed, "\r\n") {
+					externalKCLSource = sanitizeExternalKCLSource(trimmed)
+				}
+			} else {
+				names = append(names, kclSourceResourceNames(source)...)
+			}
 		}
 	}
 	if strings.Contains(lowerFunction, "go-templating") || inputKind == "GoTemplate" {
@@ -125,7 +144,7 @@ func pipelineStepResourceNames(step map[string]any, functionName string) []strin
 			names = append(names, goTemplateResourceNames(template)...)
 		}
 	}
-	return names
+	return names, externalKCLSource
 }
 
 // patchAndTransformInputNames reads input.resources[].name, the shape
@@ -145,6 +164,21 @@ func patchAndTransformInputNames(input map[string]any) []string {
 	return names
 }
 
+// ExtractCrossplaneKCLResourceNames returns the sorted, deduplicated literal
+// Crossplane composition resource names (krm.kcl.dev/composition-resource-name)
+// declared in KCL source text. Comments, triple-quoted docstrings, external
+// source references (oci://, http://, https://, git::, git@, ssh://), dynamic
+// expressions (+, %, method calls such as .format()/.join(), conditional if),
+// and interpolation/format placeholders (${...}, {}, {0}, {name}) are ignored.
+func ExtractCrossplaneKCLResourceNames(source string) []string {
+	names := dedupeNonEmptyStrings(kclSourceResourceNames(source))
+	if len(names) == 0 {
+		return nil
+	}
+	sort.Strings(names)
+	return names
+}
+
 // kclSourceResourceNames returns the resource names declared inline in a
 // function-kcl source. External references are never resolved, so they yield
 // no names.
@@ -154,16 +188,167 @@ func kclSourceResourceNames(source string) []string {
 		return nil
 	}
 	code := stripKCLCommentsAndDocstrings(trimmed)
-	matches := kclResourceNamePattern.FindAllStringSubmatch(code, -1)
-	names := make([]string, 0, len(matches))
-	for _, match := range matches {
-		name := strings.TrimSpace(match[1] + match[2])
-		if !isStaticResourceName(name, "${") {
+	indices := kclResourceNamePattern.FindAllStringSubmatchIndex(code, -1)
+	names := make([]string, 0, len(indices))
+	for _, loc := range indices {
+		if hasDynamicKCLTrailingToken(code[loc[1]:]) {
+			continue
+		}
+		var raw string
+		if loc[2] >= 0 && loc[3] >= 0 {
+			raw = code[loc[2]:loc[3]]
+		} else if loc[4] >= 0 && loc[5] >= 0 {
+			raw = code[loc[4]:loc[5]]
+		}
+		name := strings.TrimSpace(raw)
+		if !isStaticResourceName(name, "${") || strings.ContainsAny(name, "{}") {
 			continue
 		}
 		names = append(names, name)
 	}
 	return names
+}
+
+// hasDynamicKCLTrailingToken reports whether the text immediately following a
+// closing quote on the same line continues the string as a dynamic KCL
+// expression (concatenation +, %-formatting %, method call .format/.join,
+// repetition *, subscript [, line continuation \, adjacent string literal, or
+// inline if/or/and).
+func hasDynamicKCLTrailingToken(rest string) bool {
+	if nl := strings.IndexAny(rest, "\r\n"); nl >= 0 {
+		rest = rest[:nl]
+	}
+	trimmed := strings.TrimLeft(rest, " \t")
+	if trimmed == "" {
+		return false
+	}
+	switch trimmed[0] {
+	case '+', '%', '.', '*', '[', '\\', '"', '\'':
+		return true
+	}
+	for _, kw := range []string{"if", "or", "and"} {
+		if strings.HasPrefix(trimmed, kw) && len(trimmed) > len(kw) {
+			switch trimmed[len(kw)] {
+			case ' ', '\t', '(', '\\', '"', '\'':
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// sanitizeExternalKCLSource strips embedded credentials (userinfo), query
+// parameters, and fragments from external KCL references so payload rows
+// preserve only module coordinates. URL schemes are restricted to oci, http,
+// https, and ssh (optionally prefixed once by git::), and SCP-style references
+// must match git@<host>:<path>. Malformed, split-userinfo, or disallowed
+// references fail closed to "".
+func sanitizeExternalKCLSource(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || strings.ContainsAny(trimmed, " \t") {
+		return ""
+	}
+	gitPrefix := ""
+	if strings.HasPrefix(trimmed, "git::") {
+		gitPrefix = "git::"
+		trimmed = strings.TrimPrefix(trimmed, "git::")
+	}
+	if strings.HasPrefix(trimmed, "git@") && !strings.Contains(trimmed, "://") {
+		scp := sanitizeSCPGitSource(trimmed)
+		if scp == "" {
+			return ""
+		}
+		return gitPrefix + scp
+	}
+	parsed, err := url.Parse(trimmed)
+	if err != nil || parsed.Opaque != "" || parsed.Host == "" ||
+		strings.HasSuffix(parsed.Host, ":") || parsed.Hostname() == "" {
+		return ""
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	switch scheme {
+	case "oci", "http", "https", "ssh":
+	default:
+		return ""
+	}
+	// Reject split-userinfo URLs (e.g. https://user:123/pw@host/...,
+	// https://secret?x=@host/..., https://secret#frag@host/...) where
+	// net/url.Parse places credentials inside Host and the real host inside
+	// Path, RawQuery, or Fragment; allow '@' in Path only for a single trailing
+	// OCI digest (@sha256:<hex> / @sha512:<hex>).
+	if strings.Contains(parsed.RawQuery, "@") || strings.Contains(parsed.Fragment, "@") {
+		return ""
+	}
+	if strings.Contains(parsed.Path, "@") &&
+		(scheme != "oci" || !hasValidTrailingOCIDigest(parsed.Path)) {
+		return ""
+	}
+	parsed.User = nil
+	parsed.ForceQuery = false
+	parsed.RawQuery = ""
+	parsed.Fragment = ""
+	return gitPrefix + parsed.String()
+}
+
+// hasValidTrailingOCIDigest reports whether path contains a single '@'
+// followed by a lowercase sha256 (64 hex chars) or sha512 (128 hex chars)
+// OCI digest.
+func hasValidTrailingOCIDigest(path string) bool {
+	if strings.Count(path, "@") != 1 {
+		return false
+	}
+	_, digest, ok := strings.Cut(path, "@")
+	if !ok {
+		return false
+	}
+	var hexPart string
+	var wantLen int
+	switch {
+	case strings.HasPrefix(digest, "sha256:"):
+		hexPart = strings.TrimPrefix(digest, "sha256:")
+		wantLen = 64
+	case strings.HasPrefix(digest, "sha512:"):
+		hexPart = strings.TrimPrefix(digest, "sha512:")
+		wantLen = 128
+	default:
+		return false
+	}
+	if len(hexPart) != wantLen {
+		return false
+	}
+	for i := 0; i < len(hexPart); i++ {
+		c := hexPart[i]
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+// sanitizeSCPGitSource validates SCP-style git@<host>:<path> references and
+// strips any trailing query or fragment. Embedded credentials (additional '@'),
+// ASCII control bytes, and malformed shapes fail closed to "".
+func sanitizeSCPGitSource(raw string) string {
+	for i := 0; i < len(raw); i++ {
+		if raw[i] < 0x20 || raw[i] == 0x7f {
+			return ""
+		}
+	}
+	if strings.Count(raw, "@") != 1 {
+		return ""
+	}
+	if idx := strings.IndexAny(raw, "?#"); idx >= 0 {
+		raw = raw[:idx]
+	}
+	rest := strings.TrimPrefix(raw, "git@")
+	host, path, ok := strings.Cut(rest, ":")
+	if !ok || host == "" || path == "" {
+		return ""
+	}
+	if strings.ContainsAny(host, " \t/:") || strings.ContainsAny(path, " \t") {
+		return ""
+	}
+	return "git@" + host + ":" + path
 }
 
 // isExternalKCLSource reports whether a function-kcl source is a reference to

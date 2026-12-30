@@ -34,8 +34,10 @@
 // docs/public/languages/flux.md).
 // GitLab CI pipelines are likewise dispatched by filename:
 // one GitlabPipeline row per .gitlab-ci.yml plus one GitlabJob row per top-level
-// job (hidden/template jobs and reserved global keywords excluded). DecodeDocuments and SanitizeTemplating remain available for parent
-// compatibility paths that decode YAML-side metadata. Argo CD Application rows preserve the legacy
+// job (hidden/template jobs and reserved global keywords excluded). DecodeDocuments,
+// SanitizeTemplating, and ExtractCrossplaneKCLResourceNames remain available for parent
+// compatibility paths and downstream collectors that decode YAML-side metadata or
+// resolve co-located Crossplane KCL files. Argo CD Application rows preserve the legacy
 // singular source fields while adding positional source tuple fields that keep
 // repo, path, revision, and root values aligned by source index. The package
 // also emits metadata-only declared Grafana, Prometheus/Mimir, Loki, and Tempo
