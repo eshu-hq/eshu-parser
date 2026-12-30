@@ -194,6 +194,36 @@ func TestCyclomaticComplexityCatchAndDefaultArms(t *testing.T) {
 			functionName: "run",
 			want:         1,
 		},
+		// JavaScript / TypeScript: catch counts as a decision point; finally
+		// and switch `default` (distinct `switch_default` node) do not.
+		{
+			name:         "js_catch",
+			fileName:     "catch.js",
+			source:       "function run() {\n  try { work(); } catch (e) { recover(); }\n  return 0;\n}\n",
+			functionName: "run",
+			want:         2,
+		},
+		{
+			name:         "js_try_finally_only",
+			fileName:     "finally.js",
+			source:       "function run() {\n  try { work(); } finally { cleanup(); }\n  return 0;\n}\n",
+			functionName: "run",
+			want:         1,
+		},
+		{
+			name:         "ts_case_default",
+			fileName:     "sw.ts",
+			source:       "export function run(x: number): number {\n  switch (x) {\n    case 1: return 1;\n    default: return 0;\n  }\n}\n",
+			functionName: "run",
+			want:         2,
+		},
+		{
+			name:         "ts_only_default",
+			fileName:     "swd.ts",
+			source:       "export function run(x: number): number {\n  switch (x) {\n    default: return 0;\n  }\n}\n",
+			functionName: "run",
+			want:         1,
+		},
 	}
 
 	engine, err := DefaultEngine()

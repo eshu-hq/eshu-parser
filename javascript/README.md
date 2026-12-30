@@ -83,6 +83,17 @@ The `embedded_shell_commands` payload bucket records import-backed
 `child_process` calls with function, line, API, and language metadata only. It
 does not retain command strings, arguments, or environment values.
 
+Every emitted entry in the `functions` bucket carries `cyclomatic_complexity`
+computed through `shared.CyclomaticComplexity` over `jsComplexitySet`
+(`complexity.go`), counting conditionals (`if_statement`), loops
+(`for_statement`, `for_in_statement`, `while_statement`, `do_statement`),
+`switch_case` arms (excluding `switch_default`), `catch_clause` handlers
+(excluding `finally`), runtime `ternary_expression` (excluding TypeScript
+`conditional_type`), short-circuit `&&`/`||`/`??` binary operators, and ES2021
+`&&=`/`||=`/`??=` logical assignment operators (omitting optional chaining `?.`
+and computed method property keys) while stopping at nested function, method,
+and class definitions.
+
 `PreScan` uses a declaration-only AST walk for functions, classes, interfaces,
 function-valued variables, and function-valued object pairs. It intentionally
 skips tsconfig/package resolution, framework semantics, shell evidence,
@@ -247,7 +258,8 @@ javascript_test`, so they exercise JavaScript/TypeScript/TSX extraction the way
 callers reach it — through `parser.DefaultEngine().ParsePath` — rather than
 through package internals: `engine_ast_conversion_test.go`,
 `engine_call_metadata_test.go`,
-`engine_computed_property_test.go`, `engine_handler_test.go`,
+`engine_computed_property_test.go`,
+`engine_cyclomatic_complexity_test.go`, `engine_handler_test.go`,
 `engine_koa_fastify_nestjs_route_entries_test.go`,
 `engine_koa_router_require_route_entries_test.go`,
 `engine_nextjs_route_entries_test.go`,

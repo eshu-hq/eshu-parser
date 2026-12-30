@@ -442,35 +442,33 @@ func appendFunctionDeclaration(
 	}
 
 	declarationNode := node
-	if node != nil && node.Kind() == "variable_declarator" {
-		if valueNode := node.ChildByFieldName("value"); syntax.IsFunctionValue(valueNode) {
-			declarationNode = valueNode
-		}
-	}
-	if node != nil && node.Kind() == "pair" {
-		if valueNode := node.ChildByFieldName("value"); syntax.IsFunctionValue(valueNode) {
-			declarationNode = valueNode
-		}
-	}
-	// CommonJS export assignments (`module.exports = function ...`,
-	// `exports.foo = (...) => ...`) carry the function under `right`, not
-	// `body`: without this unwrap the call below fingerprints the
-	// assignment node itself and records no_body for every exported
-	// function.
-	if node != nil && node.Kind() == "assignment_expression" {
-		if valueNode := node.ChildByFieldName("right"); syntax.IsFunctionValue(valueNode) {
-			declarationNode = valueNode
+	if node != nil {
+		switch node.Kind() {
+		case "variable_declarator", "pair":
+			if valueNode := node.ChildByFieldName("value"); syntax.IsFunctionValue(valueNode) {
+				declarationNode = valueNode
+			}
+		// CommonJS export assignments (`module.exports = function ...`,
+		// `exports.foo = (...) => ...`) carry the function under `right`, not
+		// `body`: without this unwrap the call below fingerprints the
+		// assignment node itself and records no_body for every exported
+		// function.
+		case "assignment_expression":
+			if valueNode := node.ChildByFieldName("right"); syntax.IsFunctionValue(valueNode) {
+				declarationNode = valueNode
+			}
 		}
 	}
 
 	item := map[string]any{
-		"name":            name,
-		"line_number":     nodeLine(nameNode),
-		"end_line":        nodeEndLine(declarationNode),
-		"decorators":      syntax.Decorators(declarationNode, source, deadCodeRoots.Parents),
-		"type_parameters": syntax.TypeParameters(declarationNode, source),
-		"parameter_count": syntax.ParameterCount(declarationNode.ChildByFieldName("parameters"), source),
-		"lang":            lang,
+		"name":                  name,
+		"line_number":           nodeLine(nameNode),
+		"end_line":              nodeEndLine(declarationNode),
+		"decorators":            syntax.Decorators(declarationNode, source, deadCodeRoots.Parents),
+		"type_parameters":       syntax.TypeParameters(declarationNode, source),
+		"parameter_count":       syntax.ParameterCount(declarationNode.ChildByFieldName("parameters"), source),
+		"cyclomatic_complexity": cyclomaticComplexity(declarationNode, source),
+		"lang":                  lang,
 	}
 	if rootKinds := deadcode.RootKinds(path, node, name, source, deadCodeRoots); len(rootKinds) > 0 {
 		item["dead_code_root_kinds"] = rootKinds
