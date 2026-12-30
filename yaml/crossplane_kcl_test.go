@@ -30,6 +30,13 @@ spec:
         kind: KCLInput
         spec:
           source: oci://user:topsecret@registry.example.org/org/kcl-s3:v1.0.0?token=abc#frag
+    - step: http-cred
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: http://user:pass@example.com/org/kcl-http.k?token=secret#frag
     - step: https-comma
       functionRef:
         name: function-kcl
@@ -94,6 +101,7 @@ spec:
 			"git::git@example.com:org/kcl-prefixed.git",
 			"git::https://example.com/org/kcl-mod.git",
 			"git@example.com:org/kcl-mod.git",
+			"http://example.com/org/kcl-http.k",
 			"https://example.com/a,b/mod.k",
 			"https://example.com/bare-query/mod.k",
 			"oci://registry.example.org/org/kcl-s3:v1.0.0",
