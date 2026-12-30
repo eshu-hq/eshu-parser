@@ -5,9 +5,10 @@
 // parser payload consumed by the parent dispatcher.
 //
 // The package owns tree-sitter extraction, import and re-export rows, component
-// evidence, TypeScript declarations, call metadata, structural child_process
-// shell-command evidence, dead-code root evidence, tsconfig.json import
-// resolution, and package.json public surface modeling.
+// evidence, TypeScript declarations, call metadata, McCabe cyclomatic
+// complexity on emitted function entries (complexity.go), structural
+// child_process shell-command evidence, dead-code root evidence, tsconfig.json
+// import resolution, and package.json public surface modeling.
 // Receiver type metadata is limited to local syntax evidence such as
 // constructor assignments, typed fields, typed parameters, and simple typed
 // function returns.

@@ -301,6 +301,52 @@ func TestCyclomaticComplexityPerLanguage(t *testing.T) {
 			functionName: "branchy",
 			want:         4,
 		},
+		{
+			name:         "javascript_straight_line",
+			fileName:     "straight.js",
+			source:       "function straight(x) {\n  return x + 1;\n}\n",
+			functionName: "straight",
+			want:         1,
+		},
+		{
+			name:     "javascript_branches_and_boolean",
+			fileName: "branchy.js",
+			// base 1 + if 1 + && 1 + for 1 + while 1 + case 1 + catch 1 +
+			// ?? 1 + ternary 1 = 9. The switch `default` is a distinct node.
+			source:       "function branchy(x) {\n  if (x > 0 && x < 10) {}\n  for (let i = 0; i < x; i++) {}\n  while (x > 0) { x--; }\n  switch (x) { case 1: break; default: break; }\n  try {} catch (e) {}\n  const y = x ?? 0;\n  return y > 0 ? 1 : 0;\n}\n",
+			functionName: "branchy",
+			want:         9,
+		},
+		{
+			name:         "typescript_straight_line",
+			fileName:     "straight.ts",
+			source:       "export function straight(x: number): number {\n  return x + 1;\n}\n",
+			functionName: "straight",
+			want:         1,
+		},
+		{
+			name:     "typescript_branches_and_boolean",
+			fileName: "branchy.ts",
+			// base 1 + if 1 + || 1 + for..of 1 + ternary 1 = 5
+			source:       "export function branchy(x: number, xs: number[]): number {\n  if (x > 0 || x < -10) {}\n  for (const item of xs) {}\n  return x > 0 ? 1 : 0;\n}\n",
+			functionName: "branchy",
+			want:         5,
+		},
+		{
+			name:         "tsx_straight_line",
+			fileName:     "Straight.tsx",
+			source:       "export function Straight({ label }: { label: string }) {\n  return <span>{label}</span>;\n}\n",
+			functionName: "Straight",
+			want:         1,
+		},
+		{
+			name:     "tsx_branches_and_boolean",
+			fileName: "Branchy.tsx",
+			// base 1 + && 1 + ternary 1 = 3
+			source:       "export function Branchy({ show, ok }: { show: boolean; ok: boolean }) {\n  return <div>{show && (ok ? <span>yes</span> : <span>no</span>)}</div>;\n}\n",
+			functionName: "Branchy",
+			want:         3,
+		},
 	}
 
 	engine, err := DefaultEngine()
