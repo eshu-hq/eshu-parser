@@ -319,7 +319,7 @@ type prescanFile struct {
 	resolvedPath string
 	packageDir   string
 	importPath   string
-	evidence     *golangparser.PrescanFileEvidence
+	evidence     *golangparser.FileEvidence
 }
 
 // runPackagePrescanPass dispatches one job per file index across a worker

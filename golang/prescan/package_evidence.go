@@ -12,7 +12,7 @@ import (
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
-// PrescanFileEvidence carries every per-file Go evidence type the parent
+// FileEvidence carries every per-file Go evidence type the parent
 // package's PreScanGoPackageSemanticRoots loop needs to aggregate, so the
 // parent can collect each file's contribution in a single tree-sitter parse
 // instead of one parse per evidence type.
@@ -24,7 +24,7 @@ import (
 // Pass 5 in the parent loop (chained method call roots using package-level
 // interface returns) still runs in a second per-file parse because its input
 // is only known after the parent finishes aggregating per-file returns.
-type PrescanFileEvidence struct {
+type FileEvidence struct {
 	ImportedInterfaceParamMethods       shared.GoImportedInterfaceParamMethods
 	ExportedInterfaceParamMethods       shared.GoImportedInterfaceParamMethods
 	ImportedDirectMethodCallRoots       shared.GoDirectMethodCallRoots
@@ -34,9 +34,14 @@ type PrescanFileEvidence struct {
 	MethodDeclarationKeys               []string
 }
 
+// PrescanFileEvidence is a backward-compatible alias for FileEvidence.
+//
+// Deprecated: Use FileEvidence instead.
+type PrescanFileEvidence = FileEvidence
+
 // PreScanFileEvidence reads, parses, and walks a single Go source file once
 // to populate every evidence type the parent package prescan needs. The
-// returned *PrescanFileEvidence carries the same values the per-evidence
+// returned *FileEvidence carries the same values the per-evidence
 // public functions in this package produce; the parent prescan loop calls
 // this in place of seven separate read+parse+walk passes.
 //
@@ -44,14 +49,10 @@ type PrescanFileEvidence struct {
 // parser alive for the duration of the call and close it when done. The
 // function reuses the parser across files because tree-sitter parsers are
 // stateful but reusable when callers serialize access.
-//
-// Note: PreScanFileEvidence (capital S) and PrescanFileEvidence (lowercase s)
-// retain their historic capitalization for published API compatibility with
-// existing callers and golang/compat_prescan.go aliases.
 func PreScanFileEvidence(
 	parser *tree_sitter.Parser,
 	path string,
-) (*PrescanFileEvidence, error) {
+) (*FileEvidence, error) {
 	source, err := shared.ReadSource(path)
 	if err != nil {
 		return nil, err
@@ -69,7 +70,7 @@ func PreScanFileEvidence(
 	variableTypeIndex := symbols.BuildImportedVariableTypeIndex(root, source, importAliases, lookup)
 	localInterfaceReturns := symbols.LocalInterfaceImportedMethodReturns(root, source, importAliases)
 
-	return &PrescanFileEvidence{
+	return &FileEvidence{
 		ImportedInterfaceParamMethods:       symbols.FunctionParamImportedInterfaceMethods(root, source),
 		ExportedInterfaceParamMethods:       extractExportedInterfaceParamMethods(root, source, interfaceMethods),
 		ImportedDirectMethodCallRoots:       extractImportedDirectMethodCallRoots(root, source, importAliases, variableTypeIndex, localInterfaceReturns),
