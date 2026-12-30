@@ -47,22 +47,24 @@ var (
 )
 
 // collectCrossplaneCompositionResources returns the sorted composed-resource
-// names and the sorted, deduplicated pipeline function names of a Composition
-// spec.
+// names, the sorted, deduplicated pipeline function names, and any sorted,
+// deduplicated external function-kcl source references (oci://, git::,
+// http(s)://, etc.) of a Composition spec.
 //
 // A legacy Composition (no spec.pipeline) keeps the original behavior exactly:
 // the spec.resources[] names, sorted, with no deduplication. Once
 // spec.pipeline is present, names from every source are deduplicated so a
 // resource declared by two steps counts once.
-func collectCrossplaneCompositionResources(spec map[string]any) ([]string, []string) {
+func collectCrossplaneCompositionResources(spec map[string]any) ([]string, []string, []string) {
 	names := legacyCompositionResourceNames(spec)
 	steps, _ := spec["pipeline"].([]any)
 	if len(steps) == 0 {
 		sort.Strings(names)
-		return names, nil
+		return names, nil, nil
 	}
 
 	functions := make([]string, 0, len(steps))
+	kclSources := make([]string, 0)
 	for _, item := range steps {
 		step, ok := item.(map[string]any)
 		if !ok {
@@ -72,13 +74,19 @@ func collectCrossplaneCompositionResources(spec map[string]any) ([]string, []str
 		if functionName != "" {
 			functions = append(functions, functionName)
 		}
-		names = append(names, pipelineStepResourceNames(step, functionName)...)
+		stepNames, externalSource := pipelineStepResourceNames(step, functionName)
+		names = append(names, stepNames...)
+		if externalSource != "" {
+			kclSources = append(kclSources, externalSource)
+		}
 	}
 	names = dedupeNonEmptyStrings(names)
 	sort.Strings(names)
 	functions = dedupeNonEmptyStrings(functions)
 	sort.Strings(functions)
-	return names, functions
+	kclSources = dedupeNonEmptyStrings(kclSources)
+	sort.Strings(kclSources)
+	return names, functions, kclSources
 }
 
 func legacyCompositionResourceNames(spec map[string]any) []string {
@@ -102,21 +110,29 @@ func pipelineStepFunctionName(step map[string]any) string {
 }
 
 // pipelineStepResourceNames extracts the statically declared composed-resource
-// names from one pipeline step. A step may match more than one extractor; the
-// results are merged by the caller.
-func pipelineStepResourceNames(step map[string]any, functionName string) []string {
+// names from one pipeline step, along with an external KCL module reference
+// (if any) when a function-kcl step points to a remote source instead of
+// inline code. A step may match more than one extractor; the results are
+// merged by the caller.
+func pipelineStepResourceNames(step map[string]any, functionName string) ([]string, string) {
 	input, _ := step["input"].(map[string]any)
 	if len(input) == 0 {
-		return nil
+		return nil, ""
 	}
 	inputKind := cleanYAMLString(input["kind"])
 	lowerFunction := strings.ToLower(functionName)
 
 	names := patchAndTransformInputNames(input)
+	externalKCLSource := ""
 	if strings.Contains(lowerFunction, "kcl") || inputKind == "KCLInput" {
 		spec, _ := input["spec"].(map[string]any)
 		if source, ok := spec["source"].(string); ok {
-			names = append(names, kclSourceResourceNames(source)...)
+			trimmed := strings.TrimSpace(source)
+			if isExternalKCLSource(trimmed) && !strings.ContainsAny(trimmed, "\r\n") {
+				externalKCLSource = trimmed
+			} else {
+				names = append(names, kclSourceResourceNames(source)...)
+			}
 		}
 	}
 	if strings.Contains(lowerFunction, "go-templating") || inputKind == "GoTemplate" {
@@ -125,7 +141,7 @@ func pipelineStepResourceNames(step map[string]any, functionName string) []strin
 			names = append(names, goTemplateResourceNames(template)...)
 		}
 	}
-	return names
+	return names, externalKCLSource
 }
 
 // patchAndTransformInputNames reads input.resources[].name, the shape
@@ -145,6 +161,20 @@ func patchAndTransformInputNames(input map[string]any) []string {
 	return names
 }
 
+// ExtractCrossplaneKCLResourceNames returns the sorted, deduplicated literal
+// Crossplane composition resource names (krm.kcl.dev/composition-resource-name)
+// declared in KCL source text. Comments, triple-quoted docstrings, external
+// source references (oci://, git::, http(s)://), and dynamic/interpolated
+// names (${...}, .format() placeholders {}/ {0} / {name}) are ignored.
+func ExtractCrossplaneKCLResourceNames(source string) []string {
+	names := dedupeNonEmptyStrings(kclSourceResourceNames(source))
+	if len(names) == 0 {
+		return nil
+	}
+	sort.Strings(names)
+	return names
+}
+
 // kclSourceResourceNames returns the resource names declared inline in a
 // function-kcl source. External references are never resolved, so they yield
 // no names.
@@ -158,7 +188,7 @@ func kclSourceResourceNames(source string) []string {
 	names := make([]string, 0, len(matches))
 	for _, match := range matches {
 		name := strings.TrimSpace(match[1] + match[2])
-		if !isStaticResourceName(name, "${") {
+		if !isStaticResourceName(name, "${") || strings.ContainsAny(name, "{}") {
 			continue
 		}
 		names = append(names, name)

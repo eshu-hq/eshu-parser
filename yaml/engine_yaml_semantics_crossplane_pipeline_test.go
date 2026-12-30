@@ -5,8 +5,11 @@ package yaml_test
 
 import (
 	"path/filepath"
+	"slices"
 	"sort"
 	"testing"
+
+	esyaml "github.com/eshu-hq/eshu-parser/yaml"
 )
 
 // parseCrossplaneComposition parses body as a single YAML file and returns the
@@ -274,6 +277,112 @@ spec:
 	}
 	if got := row["pipeline_functions"]; got != "function-auto-ready,function-kcl" {
 		t.Errorf("pipeline_functions = %#v, want function-auto-ready,function-kcl", got)
+	}
+	if got := row["kcl_sources"]; got != "oci://registry.example.org/modules/thing:1.0.0" {
+		t.Errorf("kcl_sources = %#v, want oci://registry.example.org/modules/thing:1.0.0", got)
+	}
+}
+
+func TestCrossplanePipelineKCLSourcesDedupAndLegacyOmission(t *testing.T) {
+	t.Parallel()
+
+	multi := parseCrossplaneCompositionRow(t, `apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: multi-external
+spec:
+  mode: Pipeline
+  pipeline:
+    - step: second
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: oci://registry.example.org/modules/zeta:v2.0.0
+    - step: first
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: oci://registry.example.org/modules/alpha:v1.0.0
+    - step: dup
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: oci://registry.example.org/modules/alpha:v1.0.0
+    - step: guard
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: |
+            items = []
+`, "multi-external")
+	assertCompositionRow(t, multi, 0, "")
+	wantSources := "oci://registry.example.org/modules/alpha:v1.0.0,oci://registry.example.org/modules/zeta:v2.0.0"
+	if got := multi["kcl_sources"]; got != wantSources {
+		t.Errorf("kcl_sources = %#v, want %q", got, wantSources)
+	}
+
+	inline := parseCrossplaneCompositionRow(t, `apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: inline-only
+spec:
+  mode: Pipeline
+  pipeline:
+    - step: render
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: |
+            _b = { "krm.kcl.dev/composition-resource-name" = "bucket" }
+`, "inline-only")
+	assertCompositionRow(t, inline, 1, "bucket")
+	if _, present := inline["kcl_sources"]; present {
+		t.Errorf("inline-only composition unexpectedly emitted kcl_sources: %#v", inline["kcl_sources"])
+	}
+}
+
+func TestExtractCrossplaneKCLResourceNamesAndFormatPlaceholders(t *testing.T) {
+	t.Parallel()
+
+	src := `
+# "krm.kcl.dev/composition-resource-name" = "commented"
+_a = {
+    "krm.kcl.dev/composition-resource-name" = "s3-bucket"
+}
+_b = {
+    "krm.kcl.dev/composition-resource-name": 'public-access-block'
+}
+_c.metadata.annotations["krm.kcl.dev/composition-resource-name"] = "s3-bucket"
+_dyn1 = {
+    "krm.kcl.dev/composition-resource-name" = "target-attachment-{}".format(i)
+}
+_dyn2 = {
+    "krm.kcl.dev/composition-resource-name" = "sg-ingress-rule-{0}".format(i)
+}
+_dyn3 = {
+    "krm.kcl.dev/composition-resource-name" = "rule-${name}"
+}
+_doc = """
+"krm.kcl.dev/composition-resource-name" = "in-docstring"
+"""
+`
+	got := esyaml.ExtractCrossplaneKCLResourceNames(src)
+	want := []string{"public-access-block", "s3-bucket"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("ExtractCrossplaneKCLResourceNames() = %#v, want %#v", got, want)
+	}
+	if ext := esyaml.ExtractCrossplaneKCLResourceNames("oci://registry.example.org/modules/s3:v0.0.1"); len(ext) != 0 {
+		t.Fatalf("ExtractCrossplaneKCLResourceNames(external) = %#v, want empty", ext)
 	}
 }
 

@@ -194,17 +194,23 @@ values (KCL `#` comments and triple-quoted strings are ignored), and
 `function-go-templating` inline-template
 `gotemplating.fn.crossplane.io/composition-resource-name` annotations. The
 extraction is static and fail-closed: an external KCL source (`oci://`, `git::`,
-`http(s)://`) is never fetched, and names built from `${...}` or `{{...}}`
+`http(s)://`) is never fetched (its reference is preserved in `kcl_sources` so
+repository-level collectors can resolve co-located `kcl/` modules), and names
+built from `${...}`, `{{...}}`, or `.format(...)` (`{}` / `{0}` / `{name}`)
 expressions are skipped, so a pipeline with no literal names reports
 `resource_count: 0`. Names are deduplicated across steps. Rows also carry
-`composition_mode` (when `spec.mode` is set) and `pipeline_functions` (sorted,
+`composition_mode` (when `spec.mode` is set), `pipeline_functions` (sorted,
 deduplicated `functionRef.name` values, only when `spec.pipeline` is
-non-empty); a legacy composition keeps its original row shape.
+non-empty), and `kcl_sources` (sorted, deduplicated external `function-kcl`
+source refs, only when present); a legacy composition keeps its original row
+shape. `ExtractCrossplaneKCLResourceNames` exports the same static KCL
+resource-name extractor for callers scanning `.k` files directly.
 
 ## Exported surface
 
 The godoc contract is in doc.go. Current exports are Parse, Options,
-DecodeDocuments, and SanitizeTemplating (`templating.go`).
+DecodeDocuments, SanitizeTemplating (`templating.go`), and
+ExtractCrossplaneKCLResourceNames (`crossplane_pipeline.go`).
 
 ## Dependencies
 

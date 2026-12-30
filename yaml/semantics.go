@@ -96,7 +96,7 @@ func isCrossplaneComposition(apiVersion string, kind string) bool {
 func parseCrossplaneComposition(document map[string]any, metadata map[string]any, path string, lineNumber int) map[string]any {
 	spec, _ := document["spec"].(map[string]any)
 	compositeRef, _ := spec["compositeTypeRef"].(map[string]any)
-	resourceNames, pipelineFunctions := collectCrossplaneCompositionResources(spec)
+	resourceNames, pipelineFunctions, kclSources := collectCrossplaneCompositionResources(spec)
 	row := map[string]any{
 		"name":                  cleanYAMLString(metadata["name"]),
 		"line_number":           lineNumber,
@@ -107,14 +107,17 @@ func parseCrossplaneComposition(document map[string]any, metadata map[string]any
 		"path":                  path,
 		"lang":                  "yaml",
 	}
-	// composition_mode and pipeline_functions are emitted only when the
-	// manifest declares them, so legacy Patch-and-Transform compositions keep
-	// their original row shape.
+	// composition_mode, pipeline_functions, and kcl_sources are emitted only
+	// when the manifest declares them, so legacy Patch-and-Transform
+	// compositions keep their original row shape.
 	if mode := cleanYAMLString(spec["mode"]); mode != "" {
 		row["composition_mode"] = mode
 	}
 	if len(pipelineFunctions) > 0 {
 		row["pipeline_functions"] = strings.Join(pipelineFunctions, ",")
+	}
+	if len(kclSources) > 0 {
+		row["kcl_sources"] = strings.Join(kclSources, ",")
 	}
 	return row
 }
