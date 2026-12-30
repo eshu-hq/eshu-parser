@@ -326,7 +326,7 @@ Two guards live outside this package and are not re-asserted here:
   the engine because the priming that collapses the two reads lives in
   `ParsePath`.
 - `go/internal/parser/json/dependency_coverage.go` carries the `*.csproj` row
-  behind [Dependency Coverage](../../../../docs/public/reference/dependency-coverage.md)
+  behind [Dependency Coverage](https://github.com/eshu-hq/eshu/blob/main/docs/public/reference/dependency-coverage.md)
   and names this package as its `SourceReference`.
   `TestDependencyCoverage` there asserts the row stays `Covered` and cites some
   non-empty source; it does not check that the cited path exists, so a rename

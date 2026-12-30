@@ -84,7 +84,7 @@ jobs:
   go-ci:
     name: go-ci
     needs: [changes]
-    uses: eshu-hq/.github/.github/workflows/go-collector-ci.yml@fecda785da16a7f265ee1cde2752434ca263118e # v3
+    uses: eshu-hq/.github/.github/workflows/go-collector-ci.yml@84ec542767d3c917279e78f09f7a8b15092ce055 # v3
     with:
       module: eshu-parser
       working-directory: .
