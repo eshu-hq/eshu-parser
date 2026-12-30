@@ -29,14 +29,15 @@ See `doc.go` for the full godoc contract. The surface is:
 
 - `PreScan(parser, path) ([]string, error)` — sorted function, struct, and
   interface names for one file's import-map prescan.
-- `PreScanFileEvidence(parser, path) (*PrescanFileEvidence, error)` — the
+- `PreScanFileEvidence(parser, path) (*FileEvidence, error)` — the
   single-parse aggregate of every per-file evidence type below, for
   `internal/parser`'s package-level prescan loop.
-- `PrescanFileEvidence` — the struct `PreScanFileEvidence` populates:
+- `FileEvidence` — the struct `PreScanFileEvidence` populates:
   `ImportedInterfaceParamMethods`, `ExportedInterfaceParamMethods`,
   `ImportedDirectMethodCallRoots`, `LocalInterfaceImportedMethodReturns`,
   `LocalInterfaceMethods`, `GenericConstraintInterfaceNames`,
-  `MethodDeclarationKeys`.
+  `MethodDeclarationKeys`. (`PrescanFileEvidence` remains as a deprecated
+  type alias for external callers.)
 - `ImportedInterfaceParamMethods`, `ExportedInterfaceParamMethods`,
   `ImportedDirectMethodCallRoots`,
   `ImportedDirectMethodCallRootsWithInterfaceReturns`,

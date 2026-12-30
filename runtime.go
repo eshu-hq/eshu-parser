@@ -12,9 +12,9 @@ import (
 	tree_sitter_dart "github.com/UserNobody14/tree-sitter-dart/bindings/go"
 	tree_sitter_perl "github.com/alexaandru/go-sitter-forest/perl"
 	tree_sitter_sql "github.com/alexaandru/go-sitter-forest/sql"
+	tree_sitter_swift "github.com/alexaandru/go-sitter-forest/swift"
 	tree_sitter_groovy "github.com/dekobon/tree-sitter-groovy/bindings/go"
 	tree_sitter_elixir "github.com/eshu-hq/tree-sitter-elixir/bindings/go"
-	tree_sitter_swift "github.com/indigo-net/Brf.it/pkg/parser/treesitter/grammars/swift"
 	tree_sitter_kotlin "github.com/tree-sitter-grammars/tree-sitter-kotlin/bindings/go"
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 	tree_sitter_c_sharp "github.com/tree-sitter/tree-sitter-c-sharp/bindings/go"
@@ -205,7 +205,7 @@ var builtinLanguageLoaders = map[string]languageLoader{
 	"rust":       tree_sitter_rust.Language,
 	"scala":      tree_sitter_scala.Language,
 	"sql":        tree_sitter_sql.GetLanguage,
-	"swift":      tree_sitter_swift.Language,
+	"swift":      tree_sitter_swift.GetLanguage,
 	"tsx":        tree_sitter_typescript.LanguageTSX,
 	"typescript": tree_sitter_typescript.LanguageTypescript,
 }

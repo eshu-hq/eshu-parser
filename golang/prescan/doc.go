@@ -14,8 +14,9 @@
 // Parse-only payload work; a package-level import-map prescan runs once per
 // file before the real parse, so it must stay cheap.
 //
-// PreScanFileEvidence reads, parses, and walks a file once to populate every
-// evidence type internal/parser's PreScanGoPackageSemanticRoots loop needs:
+// PreScanFileEvidence reads, parses, and walks a file once to populate a
+// FileEvidence value carrying every evidence type internal/parser's
+// PreScanGoPackageSemanticRoots loop needs:
 // imported interface parameter contracts (both all-function and
 // exported-only), imported direct method call roots, local interface method
 // returns, local interface methods, generic constraint interface names, and

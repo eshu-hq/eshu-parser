@@ -25,7 +25,7 @@ flowchart LR
 
 | Family | Languages / Formats | Engine |
 | --- | --- | --- |
-| Systems | C (`v0.24.2`), C++ (`v0.23.4`), Go (`v0.25.0`), Rust (`v0.24.2`), Swift (`Brf.it v0.21.0`), Dart (`a9bdfa3`), C# (`v0.25.1`) | Tree-sitter (`go-tree-sitter v0.25.0`) |
+| Systems | C (`v0.24.2`), C++ (`v0.23.4`), Go (`v0.25.0`), Rust (`v0.24.2`), Swift (`v1.9.5`), Dart (`a9bdfa3`), C# (`v0.25.1`) | Tree-sitter (`go-tree-sitter v0.25.0`) |
 | JVM | Java (`v0.23.5`), Kotlin (`v1.1.0`), Scala (`v0.26.15`), Groovy (`v0.9.0`), Gradle, Maven, sbt | Tree-sitter + structured parsers |
 | Scripting & Web | JavaScript / JSX (`v0.25.0`), TypeScript / TSX (`v0.23.2`), Python (`v0.25.0`), Ruby (`v0.23.1`), PHP (`v0.26.0`), Elixir (`v0.3.5-eshu.1`), Perl (`v1.9.9`), Haskell (`v0.24.1`) | Tree-sitter |
 | Data & Queries | SQL (`v1.9.13`), dbt SQL, SCIP (`v0.10.0`) | Tree-sitter + protobuf |

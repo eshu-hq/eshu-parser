@@ -40,8 +40,8 @@ import (
 	"strings"
 	"testing"
 
+	tree_sitter_swift "github.com/alexaandru/go-sitter-forest/swift"
 	"github.com/eshu-hq/eshu-parser/shared"
-	tree_sitter_swift "github.com/indigo-net/Brf.it/pkg/parser/treesitter/grammars/swift"
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
@@ -55,7 +55,7 @@ func TestDogfoodSwiftRealRepoSnapshot(t *testing.T) {
 
 	paths := swiftDogfoodCorpusPaths(t)
 	parser := tree_sitter.NewParser()
-	if err := parser.SetLanguage(tree_sitter.NewLanguage(tree_sitter_swift.Language())); err != nil {
+	if err := parser.SetLanguage(tree_sitter.NewLanguage(tree_sitter_swift.GetLanguage())); err != nil {
 		t.Fatalf("SetLanguage(swift) error = %v, want nil", err)
 	}
 	defer parser.Close()

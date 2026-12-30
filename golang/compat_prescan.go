@@ -26,10 +26,15 @@ import (
 	tree_sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
-// PrescanFileEvidence carries every per-file Go evidence type the parent
+// FileEvidence carries every per-file Go evidence type the parent
 // package's PreScanGoPackageSemanticRoots loop needs to aggregate. See
-// prescan.PrescanFileEvidence for the full contract.
-type PrescanFileEvidence = prescan.PrescanFileEvidence
+// prescan.FileEvidence for the full contract.
+type FileEvidence = prescan.FileEvidence
+
+// PrescanFileEvidence is a backward-compatible alias for FileEvidence.
+//
+// Deprecated: Use FileEvidence or prescan.FileEvidence instead.
+type PrescanFileEvidence = prescan.FileEvidence
 
 // PreScan returns deterministic Go symbols used by collector import-map
 // prescans. See prescan.PreScan for the full contract.
@@ -40,7 +45,7 @@ func PreScan(parser *tree_sitter.Parser, path string) ([]string, error) {
 // PreScanFileEvidence reads, parses, and walks a single Go source file once
 // to populate every evidence type the parent package prescan needs. See
 // prescan.PreScanFileEvidence for the full contract.
-func PreScanFileEvidence(parser *tree_sitter.Parser, path string) (*PrescanFileEvidence, error) {
+func PreScanFileEvidence(parser *tree_sitter.Parser, path string) (*FileEvidence, error) {
 	return prescan.PreScanFileEvidence(parser, path)
 }
 
