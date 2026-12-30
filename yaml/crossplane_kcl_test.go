@@ -65,6 +65,13 @@ spec:
         kind: KCLInput
         spec:
           source: https://example.com/bare-query/mod.k?
+    - step: oci-digest
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: oci://user:secret@registry.example.org/org/kcl-s3@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef?token=t
     - step: ssh-block-scalar
       functionRef:
         name: function-kcl
@@ -83,6 +90,7 @@ spec:
 			"https://example.com/a,b/mod.k",
 			"https://example.com/bare-query/mod.k",
 			"oci://registry.example.org/org/kcl-s3:v1.0.0",
+			"oci://registry.example.org/org/kcl-s3@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
 			"ssh://git.example.com/org/kcl-ssh.git",
 		}
 		got, ok := row["kcl_sources"].([]string)
@@ -91,7 +99,7 @@ spec:
 		}
 	})
 
-	t.Run("malformed SCP and disallowed git inner schemes fail closed", func(t *testing.T) {
+	t.Run("malformed URLs, split-userinfo, bad SCP, and disallowed git inner schemes fail closed", func(t *testing.T) {
 		t.Parallel()
 
 		row := parseCrossplaneCompositionRow(t, `apiVersion: apiextensions.crossplane.io/v1
@@ -101,6 +109,48 @@ metadata:
 spec:
   mode: Pipeline
   pipeline:
+    - step: empty-oci
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: oci://
+    - step: empty-git-prefix
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: "git::"
+    - step: bad-port-url
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: https://example.com:badport/org/mod.k
+    - step: split-userinfo-empty-port
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: https://user:/pw@example.com/org/mod.k
+    - step: split-userinfo-numeric-port
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: https://user:123/pw@example.com/org/mod.k
+    - step: oci-fake-digest-userinfo
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: oci://user:123/pw@example.com/org/mod
     - step: empty-scp
       functionRef:
         name: function-kcl
@@ -168,7 +218,7 @@ metadata:
 spec:
   mode: Pipeline
   pipeline:
-    - step: bad
+    - step: bad-oci
       functionRef:
         name: function-kcl
       input:
@@ -177,6 +227,15 @@ spec:
           source: |
             oci://registry.example.org/org/kcl-s3:v1.0.0
             _x = { "krm.kcl.dev/composition-resource-name" = "should-not-extract" }
+    - step: bad-scp
+      functionRef:
+        name: function-kcl
+      input:
+        kind: KCLInput
+        spec:
+          source: |
+            git@example.com:org/kcl-mod.git
+            second-line-without-spaces
 `, "multiline-external")
 
 		assertCompositionRow(t, row, 0, "")
@@ -192,6 +251,9 @@ func TestExtractCrossplaneKCLResourceNamesRejectsDynamicTrailingExpressions(t *t
 	src := `
 _static = {
     "krm.kcl.dev/composition-resource-name" = "static-bucket"
+}
+_brace_only_template = {
+    "krm.kcl.dev/composition-resource-name" = "rule-{name}"
 }
 _concat = {
     "krm.kcl.dev/composition-resource-name" = "target-attachment-" + "{}".format(i)
@@ -211,18 +273,29 @@ _cond = {
 _or_expr = {
     "krm.kcl.dev/composition-resource-name" = "fallback" or other
 }
+_and_expr = {
+    "krm.kcl.dev/composition-resource-name" = "prefix" and suffix
+}
 _repeat = {
     "krm.kcl.dev/composition-resource-name" = "x" * 2
 }
 _subscript = {
     "krm.kcl.dev/composition-resource-name" = "abc"[0]
 }
+_line_cont = {
+    "krm.kcl.dev/composition-resource-name" = "s3-bucket-" \
+        + name
+}
+_next_line_operator = {
+    "krm.kcl.dev/composition-resource-name" = "static-before-next-line"
+    + other
+}
 _comment_after = {
     "krm.kcl.dev/composition-resource-name" = "literal-with-comment" # + trailing comment
 }
 `
 	got := esyaml.ExtractCrossplaneKCLResourceNames(src)
-	want := []string{"literal-with-comment", "static-bucket"}
+	want := []string{"literal-with-comment", "static-before-next-line", "static-bucket"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("ExtractCrossplaneKCLResourceNames() = %#v, want %#v", got, want)
 	}

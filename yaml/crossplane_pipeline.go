@@ -212,7 +212,8 @@ func kclSourceResourceNames(source string) []string {
 // hasDynamicKCLTrailingToken reports whether the text immediately following a
 // closing quote on the same line continues the string as a dynamic KCL
 // expression (concatenation +, %-formatting %, method call .format/.join,
-// repetition *, subscript [, adjacent string literal, or inline if/or).
+// repetition *, subscript [, line continuation \, adjacent string literal, or
+// inline if/or/and).
 func hasDynamicKCLTrailingToken(rest string) bool {
 	if nl := strings.IndexAny(rest, "\r\n"); nl >= 0 {
 		rest = rest[:nl]
@@ -222,10 +223,10 @@ func hasDynamicKCLTrailingToken(rest string) bool {
 		return false
 	}
 	switch trimmed[0] {
-	case '+', '%', '.', '*', '[', '"', '\'':
+	case '+', '%', '.', '*', '[', '\\', '"', '\'':
 		return true
 	}
-	for _, kw := range []string{"if", "or"} {
+	for _, kw := range []string{"if", "or", "and"} {
 		if strings.HasPrefix(trimmed, kw) && len(trimmed) > len(kw) &&
 			(trimmed[len(kw)] == ' ' || trimmed[len(kw)] == '\t' || trimmed[len(kw)] == '(') {
 			return true
@@ -238,8 +239,8 @@ func hasDynamicKCLTrailingToken(rest string) bool {
 // parameters, and fragments from external KCL references so payload rows
 // preserve only module coordinates. URL schemes are restricted to oci, http,
 // https, and ssh (optionally prefixed once by git::), and SCP-style references
-// must match git@<host>:<path>. Malformed or disallowed references fail closed
-// to "".
+// must match git@<host>:<path>. Malformed, split-userinfo, or disallowed
+// references fail closed to "".
 func sanitizeExternalKCLSource(raw string) string {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" || strings.ContainsAny(trimmed, " \t") {
@@ -258,12 +259,21 @@ func sanitizeExternalKCLSource(raw string) string {
 		return gitPrefix + scp
 	}
 	parsed, err := url.Parse(trimmed)
-	if err != nil || parsed.Host == "" {
+	if err != nil || parsed.Opaque != "" || parsed.Host == "" ||
+		strings.HasSuffix(parsed.Host, ":") || parsed.Hostname() == "" {
 		return ""
 	}
-	switch strings.ToLower(parsed.Scheme) {
+	scheme := strings.ToLower(parsed.Scheme)
+	switch scheme {
 	case "oci", "http", "https", "ssh":
 	default:
+		return ""
+	}
+	// Reject split-userinfo URLs (e.g. https://user:123/pw@host/...) where
+	// net/url.Parse places the password and real host inside Path; allow '@'
+	// in Path only for a single trailing OCI digest (@sha256:<hex> / @sha512:<hex>).
+	if strings.Contains(parsed.Path, "@") &&
+		(scheme != "oci" || !hasValidTrailingOCIDigest(parsed.Path)) {
 		return ""
 	}
 	parsed.User = nil
@@ -271,6 +281,41 @@ func sanitizeExternalKCLSource(raw string) string {
 	parsed.RawQuery = ""
 	parsed.Fragment = ""
 	return gitPrefix + parsed.String()
+}
+
+// hasValidTrailingOCIDigest reports whether path contains a single '@'
+// followed by a lowercase sha256 (64 hex chars) or sha512 (128 hex chars)
+// OCI digest.
+func hasValidTrailingOCIDigest(path string) bool {
+	if strings.Count(path, "@") != 1 {
+		return false
+	}
+	_, digest, ok := strings.Cut(path, "@")
+	if !ok {
+		return false
+	}
+	var hexPart string
+	var wantLen int
+	switch {
+	case strings.HasPrefix(digest, "sha256:"):
+		hexPart = strings.TrimPrefix(digest, "sha256:")
+		wantLen = 64
+	case strings.HasPrefix(digest, "sha512:"):
+		hexPart = strings.TrimPrefix(digest, "sha512:")
+		wantLen = 128
+	default:
+		return false
+	}
+	if len(hexPart) != wantLen {
+		return false
+	}
+	for i := 0; i < len(hexPart); i++ {
+		c := hexPart[i]
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
+	}
+	return true
 }
 
 // sanitizeSCPGitSource validates SCP-style git@<host>:<path> references and
