@@ -13,8 +13,7 @@ import (
 // k8s_resources parser (parseK8sResource), which drops every nested spec
 // field except a handful of well-known ones -- spec.url and spec.ref, the
 // fields a Flux Kustomization's sourceRef actually reconciles against, were
-// silently lost. Dedicated walkers capture them as typed evidence (issue
-// ).
+// silently lost. Dedicated walkers capture them as typed evidence.
 const fluxSourceToolkitGroup = "source.toolkit.fluxcd.io/"
 
 // isFluxGitRepository reports whether a document is a Flux CD GitRepository

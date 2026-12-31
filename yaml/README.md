@@ -46,9 +46,9 @@ list, skipping an entry that declares only `name` with none of
 version override, so it does not get a phantom row (review).
 Both producers' rows are sorted deterministically by full row content
 (`sortImageOverrideRowsByContent`) before dedupe and before the caller's own
-bucket sort, so the same file always parses to the same row order (issue
- review; see Performance below for why an unsorted input would
-otherwise make that order vary run to run). Both producers also dedupe
+bucket sort, so the same file always parses to the same row order (see
+Performance below for why an unsorted input would otherwise make that order
+vary run to run). Both producers also dedupe
 exact-duplicate rows (`dedupeImageOverrideRows`): two declarations identical
 on every field carry no distinguishing information, so they collapse to
 one; a row differing in any field (the same repository under a different
@@ -143,8 +143,8 @@ Flux CD source-of-truth custom resources it reconciles against
 `k8s_resources`/`parseK8sResource` path and lost `spec.url`/`spec.ref`/
 `spec.bucketName`. All four buckets (`flux_kustomizations`,
 `flux_git_repositories`, `flux_oci_repositories`, `flux_buckets`) are
-registered content entities reachable through `get_entity_context` (issue
- PR A). The `RECONCILES_FROM` correlation edge from a
+registered content entities reachable through `get_entity_context`. The
+`RECONCILES_FROM` correlation edge from a
 `FluxKustomization` to its source CR is not materialized by this package --
 see `docs/public/languages/flux.md`.
 

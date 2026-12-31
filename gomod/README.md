@@ -27,8 +27,7 @@ This package owns:
   `ambiguous=true`. The reducer never admits these as consumption because
   `go.sum` records every module version any tool has verified, not the
   currently selected version.
-- `go.work` parsing via `modfile.ParseWork` (issue
-  ): one
+- `go.work` parsing via `modfile.ParseWork`: one
   `config_kind=workspace_use` row per `use` entry, section `use`. `value` is
   the raw path, untrimmed. `name` is the raw path too, except that a path
   blank after trimming (`use ""`, which the go command resolves to the
