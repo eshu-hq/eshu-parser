@@ -10,7 +10,7 @@ require (
 	github.com/dekobon/tree-sitter-groovy v0.9.0
 	github.com/eshu-hq/eshu-sdk/factschema v0.4.0
 	github.com/eshu-hq/eshu-sdk/parsercontract v0.1.0
-	github.com/eshu-hq/eshu-sdk/runtimecontract v0.5.0
+	github.com/eshu-hq/eshu-sdk/runtimecontract v0.6.1
 	github.com/eshu-hq/eshu-sdk/terraformschema v0.1.0
 	github.com/eshu-hq/tree-sitter-elixir v0.3.5-eshu.1
 	github.com/hashicorp/hcl/v2 v2.26.0
