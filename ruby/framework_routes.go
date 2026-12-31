@@ -149,7 +149,7 @@ func (s *rubySyntax) rubyResolveRouteContext(node *tree_sitter.Node, topLevelSin
 
 // isRailsRoutesDraw and rubyRailsRouteSetMethods live in
 // framework_routes_ambiguity.go (shared by rubyResolveRouteContext here and
-// the/-P1 ambiguity scan there).
+// the ambiguity scan there).
 
 func (s *rubySyntax) classExtendsSinatraBase(node *tree_sitter.Node) bool {
 	superclass := node.ChildByFieldName("superclass")

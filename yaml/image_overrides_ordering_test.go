@@ -102,16 +102,14 @@ func TestImageOverrideKeyStaysInSyncWithRowShape(t *testing.T) {
 }
 
 // TestParseHelmValuesImageOverridesRowOrderIsDeterministic is a regression
-// guard for a P1 nondeterminism defect (independent review, issue #5440):
-// two Helm image_overrides rows that tie on the ONLY two keys
-// shared.SortNamedBucket sorts by -- line_number, which Helm hardcodes to 1
-// (helmImageOverrideRow), and name, which is identical here since both
-// "image:" blocks declare the SAME repository under different sibling
-// `tag:` keys -- used to fall through to whatever order they arrived in
+// guard for deterministic ordering: two Helm image_overrides rows that tie on
+// the ONLY two keys shared.SortNamedBucket sorts by -- line_number, which Helm
+// hardcodes to 1 (helmImageOverrideRow), and name, which is identical here
+// since both "image:" blocks declare the SAME repository under different
+// sibling `tag:` keys -- used to fall through to whatever order they arrived in
 // from collectHelmImageOverrides's map walk. Go deliberately randomizes map
-// iteration order per call, so that arrival order varied run to run before
-// this fix (reviewer reproduction: 300 parses of the byte-identical input
-// produced 5 different row orderings).
+// iteration order per call, so arrival order varied run to run before
+// sortImageOverrideRowsByContent was added.
 //
 // slices.SortFunc (shared.SortNamedMaps) is documented as NOT stable, so it
 // does not resolve the tie itself -- it only produces a repeatable OUTPUT

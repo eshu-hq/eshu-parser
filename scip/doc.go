@@ -39,15 +39,14 @@
 // go/internal/reducer depends on that survival; its round-trip proof is
 // parsed_file_data_contract_test.go in this directory.
 //
-// No-Regression Evidence: SCIP parsing runs only when collector configuration
-// explicitly enables it, an allowed language group is present, and the matching
-// external scip-* binary is on PATH. It supplements native parser output rather
-// than replacing it; selected files absent from an index.scip document set
-// still reach full coverage through the native parser path, so a missing
-// indexer degrades enrichment, never file coverage.
+// Activation: SCIP parsing runs only when collector configuration explicitly
+// enables it, an allowed language group is present, and the matching external
+// scip-* binary is on PATH. It supplements native parser output rather than
+// replacing it; selected files absent from an index.scip document set still
+// reach full coverage through the native parser path, so a missing indexer
+// degrades enrichment rather than file coverage.
 //
-// No-Observability-Change: this package emits no metric, span, status field,
-// or runtime knob of its own. It is diagnosed through the collector snapshot
-// parse-stage logs and the existing file parse duration metric that already
-// cover the calling path.
+// Telemetry: this package emits no metric, span, status field, or runtime knob
+// of its own. It is diagnosed through the collector snapshot parse-stage logs
+// and the file parse duration metric on the calling path.
 package scip

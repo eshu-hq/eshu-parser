@@ -30,7 +30,7 @@ func pythonLambdaHandlerRoots(repoRoot string, sourcePath string) pythonLambdaHa
 	handlers := make(pythonLambdaHandlerSet)
 	repoRoot = pythonLambdaRepoRoot(repoRoot, sourcePath)
 	for _, configPath := range pythonLambdaConfigCandidates(repoRoot, sourcePath) {
-		source, err := shared.ReadFileCapped(configPath) // #nosec G304 -- reads a Lambda config file at a path derived from the scan target repo root; capped at shared.SourceReadCap (#8986)
+		source, err := shared.ReadFileCapped(configPath) // #nosec G304 -- reads a Lambda config file at a path derived from the scan target repo root; capped at shared.SourceReadCap
 		if err != nil {
 			continue
 		}

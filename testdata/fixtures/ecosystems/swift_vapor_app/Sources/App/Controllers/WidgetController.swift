@@ -1,4 +1,4 @@
-// Widget route collection for the swift_vapor_app golden-corpus fixture
+// Widget route collection for the swift_vapor_app ecosystem fixture
 // (#5569). Mirrors the RouteCollection shape from
 // tests/fixtures/dogfood/swift_real_repo/Sources/App/Controllers/UserController.swift
 // so the fixture exercises a real controller layer alongside the

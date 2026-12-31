@@ -1,7 +1,7 @@
 # helm-template-chart fixture
 
-Synthetic single Helm chart for the B-7 golden corpus gate's rc-35 correlation
-(`HELM_TEMPLATE_VALUE_REFERENCE`).
+Synthetic single Helm chart for the End-to-End Integration Suite
+`HELM_TEMPLATE_VALUE_REFERENCE` scenario.
 
 `templates/deployment.yaml` uses `{{ .Values.<dotted.path> }}` expressions
 (`replicaCount`, `image.repository`, `image.tag`, `image.pullPolicy`,
@@ -12,7 +12,8 @@ content entity per `values.yaml` leaf. The projector structural-edge phase links
 each usage to its definition with a `REFERENCES` edge carrying
 `evidence_kinds=["HELM_TEMPLATE_VALUE_REFERENCE"]`.
 
-The gate asserts at least one such edge exists and that the count is provably
-zero without this fixture (no other corpus repo defines these node labels).
+The integration suite asserts at least one such edge exists and that the count
+is provably zero without this fixture (no other fixture repo defines these node
+labels).
 
 All data is fabricated; there are no real registries, services, or hosts.

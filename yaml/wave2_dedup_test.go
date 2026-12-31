@@ -5,10 +5,10 @@ package yaml
 
 import "testing"
 
-// TestAppliedResourceNameFallsBackToDefaults pins the Wave 2 migration of the
-// observability row builders to textutil.FirstNonEmpty: a resource with blank
-// kind and name renders with the "resource"/"unknown" fallbacks, and padded
-// values are trimmed before composing the identity.
+// TestAppliedResourceNameFallsBackToDefaults pins the observability row
+// builders' use of textutil.FirstNonEmpty: a resource with blank kind and name
+// renders with the "resource"/"unknown" fallbacks, and padded values are
+// trimmed before composing the identity.
 func TestAppliedResourceNameFallsBackToDefaults(t *testing.T) {
 	t.Parallel()
 

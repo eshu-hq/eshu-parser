@@ -92,8 +92,7 @@ def private_helper():
 // TestDefaultEngineParsePathPythonConcatenatedAllExportsAreRoots proves that the
 // split `__all__ = [...] + [...]` pattern still marks every exported symbol as a
 // python.module_all_export root. The AST right-hand side is a binary_operator,
-// not a list, so the export names must be collected from both operands (#3544
-// Codex P2 regression).
+// not a list, so the export names must be collected from both operands.
 func TestDefaultEngineParsePathPythonConcatenatedAllExportsAreRoots(t *testing.T) {
 	t.Parallel()
 

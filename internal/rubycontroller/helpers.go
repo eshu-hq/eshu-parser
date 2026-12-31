@@ -55,25 +55,23 @@ func classNamespaceOf(classKey string) string {
 // "Admin::Base" that exists elsewhere in the corpus) SILENTLY MASK the true
 // bare top-level referent for a compact-colon declaration — SuffixMatches
 // only returns STRICT offset>0 matches, so the true offset-0 top-level
-// referent is not reachable any other way once masked. That is the exact
-// false-downgrade defect/ promise never to reintroduce. Returning
-// the union at every level keeps every plausible candidate in play for
-// onwardHop's any-path-keeps aggregation instead of picking one, which keeps
-// the restriction provably additive (candidates only ever grow relative to
-// the pre- reg.ExactMatches(ref) lookup, so it can only rescue via
-// any-path-keeps, never mask a candidate the prior lookup would have found).
+// referent is not reachable any other way once masked. Returning the union at
+// every level keeps every plausible candidate in play for onwardHop's
+// any-path-keeps aggregation instead of picking one, which keeps the
+// restriction provably additive (candidates only ever grow relative to a bare
+// reg.ExactMatches(ref) lookup, so it can only rescue via any-path-keeps,
+// never mask a candidate the prior lookup would have found).
 //
 // When absolute is true — ref was declared with an explicit leading "::"
 // ("class Foo < ::Base") — the enclosing-namespace search is skipped
 // entirely: real Ruby resolves an absolute constant path starting at Object
 // with NO Module.nesting search, so scope-prefixed candidates like
 // "Admin::Base" are never even considered by the Ruby runtime for this ref.
-// Only the bare top-level reg.ExactMatches(ref) applies ( P1, codex
-// review). Before this parameter existed, an absolute ref's leading
-// "::" was stripped before reaching this function, making it
-// indistinguishable from a relative "Base" and letting the namespace search
-// wrongly exact-match an unrelated in-corpus class sharing the referencing
-// class's own enclosing namespace and last segment.
+// Only the bare top-level reg.ExactMatches(ref) applies. Before this parameter
+// existed, an absolute ref's leading "::" was stripped before reaching this
+// function, making it indistinguishable from a relative "Base" and letting the
+// namespace search wrongly exact-match an unrelated in-corpus class sharing
+// the referencing class's own enclosing namespace and last segment.
 func lexicalExactMatch(reg Registry, namespace, ref string, absolute bool) []string {
 	if absolute {
 		return reg.ExactMatches(ref)

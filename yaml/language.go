@@ -340,8 +340,7 @@ func appendYAMLDocument(payload map[string]any, path string, filename string, do
 		// imageOverrideDirectoryEnvironment (image_overrides.go), not
 		// environmentFromPath directly: it requires <env> to be a real
 		// directory and lowercases the result, matching the guards
-		// helmImageOverrideEnvironment applies for the Helm producer
-		//  (independent review).
+		// helmImageOverrideEnvironment applies for the Helm producer.
 		environment := imageOverrideDirectoryEnvironment(path)
 		for _, row := range collectKustomizeImageOverrides(document, path, environment, lineNumber) {
 			shared.AppendBucket(payload, "image_overrides", row)

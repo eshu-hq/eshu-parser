@@ -9,11 +9,11 @@ import (
 )
 
 // TestSelectReadTargetsCapTruncatesDeterministically proves the
-// sqlSourceTablesCap bound on view/function source_tables (#5345): a
-// pathological view that selects from more than sqlSourceTablesCap distinct
-// tables must stamp exactly the first sqlSourceTablesCap names in sorted order,
-// so the payload stays bounded and golden-corpus/cassette output stays stable
-// regardless of mention order.
+// sqlSourceTablesCap bound on view/function source_tables: a pathological view
+// that selects from more than sqlSourceTablesCap distinct tables must stamp
+// exactly the first sqlSourceTablesCap names in sorted order, so the payload
+// stays bounded and integration/cassette output stays stable regardless of
+// mention order.
 func TestSelectReadTargetsCapTruncatesDeterministically(t *testing.T) {
 	const overCap = sqlSourceTablesCap + 6
 

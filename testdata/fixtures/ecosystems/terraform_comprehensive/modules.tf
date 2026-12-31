@@ -20,7 +20,7 @@ module "s3_bucket" {
 }
 
 module "eks" {
-  # #5441 golden-corpus fix: this source previously pointed at
+  # Integration fixture note: this source previously pointed at
   # github.com/example/terraform-aws-eks.git, an org not in the 20-repo
   # catalog, so it never resolved to a real USES_MODULE edge -- exactly the
   # "no in-corpus target" gap that let source_revision sit uncovered before

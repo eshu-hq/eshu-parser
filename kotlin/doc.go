@@ -21,15 +21,11 @@
 // AST nesting itself, so nested classes, companion objects, lambdas, and guarded
 // blocks resolve receivers without brace-depth bookkeeping.
 //
-// No-Regression Evidence: `go test ./internal/parser -run Kotlin -count=1`,
-// `go test ./internal/reducer/code/call -run Kotlin -count=1`, and
-// `go test ./internal/parser/goldenaudit -count=1` pass unchanged after the
-// regex/line-scan extraction was replaced by AST node-walking. The payload
-// map[string]any keys and value shapes Kotlin emits are byte-identical to the
-// prior hybrid parser; the AST walk adds one bounded tree traversal per file
-// (plus the existing bounded sibling-file parse for return types) within the
-// per-file parse budget measured by `eshu_dp_file_parse_duration_seconds`.
-// No-Observability-Change: this parser-local change adds no metric, span, log,
-// status field, queue behavior, graph query, environment variable, or runtime
-// knob.
+// Compatibility: payload map[string]any keys and value shapes stay stable
+// across the tree-sitter AST extraction path, verified by package unit tests
+// and the `goldenaudit` suite. The AST walk performs one bounded tree traversal
+// per file plus the bounded sibling-file parse for return types.
+//
+// Telemetry: this package emits no metric, span, log, status field, or runtime
+// knob of its own. Parse timing remains owned by the caller.
 package kotlin

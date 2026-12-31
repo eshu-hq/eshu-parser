@@ -5,10 +5,10 @@ package config
 
 import "testing"
 
-// TestBuildVariableRowDatasourceIDPrefersFirstNonBlank pins the Wave 2
-// migration of buildVariableRow to textutil.FirstNonEmpty: the datasource row
-// name uses the first non-blank of datasource name, JNDI name, host, then the
-// "default" fallback, with surrounding whitespace trimmed.
+// TestBuildVariableRowDatasourceIDPrefersFirstNonBlank pins buildVariableRow's
+// use of textutil.FirstNonEmpty: the datasource row name uses the first
+// non-blank of datasource name, JNDI name, host, then the "default" fallback,
+// with surrounding whitespace trimmed.
 func TestBuildVariableRowDatasourceIDPrefersFirstNonBlank(t *testing.T) {
 	t.Parallel()
 

@@ -14,9 +14,9 @@ import (
 	"testing"
 )
 
-// minBenchmarkLOC is the floor for benchmark input size. B-3 (#3796) requires
-// each parser to report ns/op and allocs/op against a ~10K-LOC input so the
-// numbers reflect repo-scale parse cost, not a tiny-file fast path.
+// minBenchmarkLOC is the floor for benchmark input size. Each parser reports
+// ns/op and allocs/op against a ~10K-LOC input so the numbers reflect
+// repo-scale parse cost, not a tiny-file fast path.
 const minBenchmarkLOC = 10_000
 
 // parseBenchCase binds one language sub-benchmark to its real regression

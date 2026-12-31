@@ -1,8 +1,8 @@
 # salt-formulas
 
-B-7 corpus fixture. A Salt master config (`master.yaml`) whose `gitfs_remotes`
-list sources the `deployable-source` formula from the in-corpus
-`deployable-source` repository via gitfs:
+End-to-End Integration Suite fixture. A Salt master config (`master.yaml`)
+whose `gitfs_remotes` list sources the `deployable-source` formula from the
+in-corpus `deployable-source` repository via gitfs:
 
 ```yaml
 fileserver_backend:
@@ -19,11 +19,11 @@ gitfs_remotes:
 
 This produces a `SALT_FORMULA_REFERENCE` evidence fact that resolves to the
 in-corpus `deployable-source` repository, materialising a
-`(:Repository)-[:DEPENDS_ON]->(:Repository)` edge. The golden-corpus gate's
-`rc-36` asserts it as an evidence-filtered required correlation so the Salt
-gitfs formula-dependency verb is isolated from the package-consumption (`rc-3`),
-Ansible role (`rc-30`), Puppet module (`rc-32`) and Chef cookbook (`rc-33`)
-`DEPENDS_ON` edges (see the snapshot's `evidence_kinds` predicate).
+`(:Repository)-[:DEPENDS_ON]->(:Repository)` edge. The End-to-End Integration
+Suite asserts it as an evidence-filtered required correlation so the Salt gitfs
+formula-dependency verb is isolated from package-consumption, Ansible role,
+Puppet module, and Chef cookbook `DEPENDS_ON` edges (see the Expected
+Snapshot's `evidence_kinds` predicate).
 
 The `network-formulas` remote (single-key map form) demonstrates the per-remote
 options syntax Salt supports; it is not staged as a corpus repository, so it

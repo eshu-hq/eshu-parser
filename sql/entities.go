@@ -13,7 +13,7 @@ import (
 // sqlSourceTablesCap bounds the number of source tables stamped onto a
 // view/function entity's source_tables metadata. Kept consistent with the
 // other bounded-collection caps in the parser package (e.g.
-// interproc.maxFindingTrailPorts = 64) so payloads and golden-corpus fixtures
+// interproc.maxFindingTrailPorts = 64) so payloads and integration fixtures
 // stay stable for pathological fan-out queries.
 const sqlSourceTablesCap = 64
 

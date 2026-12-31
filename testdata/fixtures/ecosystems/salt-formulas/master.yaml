@@ -2,10 +2,10 @@
 # gitfs_remotes list names the formula git repositories Salt serves. Each remote
 # names a formula-owning repository; the acme deployable-source formula is sourced
 # from the in-corpus deployable-source repository, which makes this repo
-# DEPENDS_ON deployable-source. This mirrors the package-consumption (rc-3),
-# Ansible role (rc-30), Puppet module (rc-32) and Chef cookbook (rc-33)
+# DEPENDS_ON deployable-source. This mirrors package-consumption,
+# Ansible role, Puppet module, and Chef cookbook
 # DEPENDS_ON edges but expressed through Salt gitfs formula resolution,
-# exercising the SALT_FORMULA_REFERENCE evidence path in the B-7 gate.
+# exercising the SALT_FORMULA_REFERENCE evidence path in integration tests.
 
 fileserver_backend:
   - gitfs

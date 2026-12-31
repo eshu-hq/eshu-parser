@@ -1,4 +1,4 @@
-// Request-logging middleware for the swift_vapor_app golden-corpus fixture
+// Request-logging middleware for the swift_vapor_app ecosystem fixture
 // (#5569). Exercises Vapor's Middleware protocol conformance shape alongside
 // the route-handler and model/controller layers already in this fixture, so
 // the fixture reads as an app-shaped Vapor server rather than a single route

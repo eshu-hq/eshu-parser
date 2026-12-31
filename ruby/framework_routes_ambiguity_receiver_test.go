@@ -45,10 +45,10 @@ func TestIsRailsRouteSetReceiver(t *testing.T) {
 	}
 }
 
-// TestParseRecognizesCustomNamedEngineRouteSet is the #5772 positive parse guard
-// (codex PR #5774 P1: a Rails engine need not be named `Engine`): a route-set
-// registered on a custom-named engine class must still be captured for exact
-// routing, not missed and left to a false `route_unreachable` downgrade.
+// TestParseRecognizesCustomNamedEngineRouteSet verifies that a Rails engine
+// need not be named `Engine`: a route-set registered on a custom-named engine
+// class must still be captured for exact routing, not missed and left to a
+// false `route_unreachable` downgrade.
 func TestParseRecognizesCustomNamedEngineRouteSet(t *testing.T) {
 	t.Parallel()
 
@@ -106,10 +106,9 @@ end
 	}
 }
 
-// TestParseDoesNotTreatArbitraryDotRoutesReceiverAsRails is the #5729 follow-up
-// regression guard (codex PR #5768 P1): recognizing mountable-engine route-sets
-// must NOT promote an arbitrary `.routes` accessor on a non-Rails receiver to
-// Rails truth. `foo.routes.draw { ... }` is a plain Ruby DSL on some lowercase
+// TestParseDoesNotTreatArbitraryDotRoutesReceiverAsRails is a regression guard:
+// recognizing mountable-engine route-sets must NOT promote an arbitrary
+// `.routes` accessor on a non-Rails receiver to Rails truth. `foo.routes.draw { ... }` is a plain Ruby DSL on some lowercase
 // builder `foo`, not the application (`Rails.application.routes`) or a constant
 // engine route-set. Treating it as Rails would emit a false
 // framework_semantics.rails.route_entries (and, once WidgetsController.show

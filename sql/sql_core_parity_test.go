@@ -110,20 +110,20 @@ $purge$;
 	// relation-read walk tags an UPDATE target's object_reference as "select"
 	// at the same offset the update clause records it as a write; that spurious
 	// read must not survive, so touch_audit (whose only statement is an UPDATE)
-	// has NO READS_FROM edge (#5345, codex P1).
+	// has NO READS_FROM edge.
 	assertSQLRelationshipMissing(t, got, "READS_FROM", "public.touch_audit", "public.audit_logs")
 
 	procedure := parsertest.AssertBucketItemByName(t, got, "sql_functions", "public.archive_audit")
 	parsertest.AssertStringFieldValue(t, procedure, "routine_kind", "procedure")
 	parsertest.AssertStringFieldValue(t, procedure, "function_language", "plpgsql")
 	// public.audit_archive is the INSERT target, not a read; a write must
-	// never be stamped as a READS_FROM edge (#5345).
+	// never be stamped as a READS_FROM edge.
 	assertSQLRelationshipMissing(t, got, "READS_FROM", "public.archive_audit", "public.audit_archive")
 	assertSQLRelationship(t, got, "READS_FROM", "public.archive_audit", "public.audit_logs")
 
 	// public.purge_audit's only statement is DELETE FROM public.audit_archive —
-	// a write target that must never be stamped as a read (#5345, codex P1). The
-	// DELETE-target-as-select shadow is dropped like the UPDATE case above.
+	// a write target that must never be stamped as a read. The DELETE-target-as-
+	// select shadow is dropped like the UPDATE case above.
 	parsertest.AssertBucketItemByName(t, got, "sql_functions", "public.purge_audit")
 	assertSQLRelationshipMissing(t, got, "READS_FROM", "public.purge_audit", "public.audit_archive")
 }

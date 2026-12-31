@@ -279,7 +279,7 @@ func cachedPackageManifest(manifestPath string) (packageManifest, bool) {
 
 // readPackageManifest performs the actual uncached package.json read+parse.
 func readPackageManifest(manifestPath string) (packageManifest, bool) {
-	body, err := shared.ReadFileCapped(manifestPath) // #nosec G304 -- reads a package.json at a path derived from the scan target repo tree; capped at shared.SourceReadCap (#8986)
+	body, err := shared.ReadFileCapped(manifestPath) // #nosec G304 -- reads a package.json at a path derived from the scan target repo tree; capped at shared.SourceReadCap
 	if err != nil {
 		return packageManifest{}, false
 	}

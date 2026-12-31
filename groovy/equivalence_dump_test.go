@@ -16,10 +16,10 @@ import (
 	"github.com/eshu-hq/eshu-parser/shared"
 )
 
-// TestDumpGroovyParseCorpus is a manual, opt-in 0/0 differential harness for
-// issue #4845. It is NOT a CI gate: standing protection for this package is
-// the package test suite plus the B-12 golden snapshot. Set GROOVY_PARSE_DUMP
-// to run it; it walks GROOVY_PARSE_CORPUS (default ../../../../tests/fixtures)
+// TestDumpGroovyParseCorpus is a manual, opt-in 0/0 differential harness. It is
+// NOT a CI gate: standing protection for this package is the package test suite
+// plus the End-to-End Integration Suite Expected Snapshot. Set GROOVY_PARSE_DUMP
+// to run it; it walks GROOVY_PARSE_CORPUS (default ../testdata/fixtures)
 // for *.groovy, *.gradle, and Jenkinsfile* files, parses each with
 // shared.Options{IndexSource: true}, and prints one canonical
 // "path\tvariant\tsha256" line per file to stdout in sorted order. Run once

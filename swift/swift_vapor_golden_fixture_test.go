@@ -12,14 +12,13 @@ import (
 )
 
 // TestSwiftVaporGoldenFixtureDiscriminatesRouteHandler pins the swift_vapor_app
-// golden-corpus fixture's positive-vs-foil discrimination for the #5337
+// ecosystem fixture's positive-vs-foil discrimination for the
 // vapor_route_handler dead-code root: routes.swift has `import Vapor` so its
 // `use: healthCheck` handler is rooted, while plain.swift carries the identical
 // `use:` shape without `import Vapor`, so its statusReport handler must NOT be
-// rooted. This is the parser-tier proof that the golden fixture staged in
-// scripts/verify-golden-corpus-gate.sh actually exercises the detector; the
-// end-to-end proof is the B-7 gate's dead-code query shape scoped to
-// swift_vapor_app.
+// rooted. This is the unit/package-layer proof that the fixture exercises the
+// detector; end-to-end verification runs in the End-to-End Integration Suite
+// dead-code scenario scoped to swift_vapor_app.
 func TestSwiftVaporGoldenFixtureDiscriminatesRouteHandler(t *testing.T) {
 	t.Parallel()
 

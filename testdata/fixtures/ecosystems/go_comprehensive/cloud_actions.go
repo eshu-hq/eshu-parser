@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2025-2026 eshu-hq
 
-// cloud_actions.go exercises AWS SDK v2 call-site detection (rc-10 fixture).
+// cloud_actions.go exercises AWS SDK v2 call-site detection.
 //
 // The Go parser's import-binding analysis detects the receiver variable bound to
 // s3.NewFromConfig and records receiver_sdk_service = "s3" on every method call
@@ -19,8 +19,8 @@ import (
 
 // UploadObject uploads content to an S3 bucket using the AWS SDK v2.
 // This function intentionally exercises the INVOKES_CLOUD_ACTION edge path so
-// the golden-corpus gate can assert that at least one
-// Function-[:INVOKES_CLOUD_ACTION]->CloudAction edge materializes (rc-10).
+// integration tests can assert that at least one
+// Function-[:INVOKES_CLOUD_ACTION]->CloudAction edge materializes.
 func UploadObject(ctx context.Context, cfg interface{}, bucket, key string, body []byte) error {
 	client := s3.NewFromConfig(cfg)
 	_, err := client.PutObject(ctx, nil)

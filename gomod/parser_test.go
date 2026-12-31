@@ -272,10 +272,9 @@ golang.org/x/sys v0.10.0 h1:SqB5JfTtaUKvLLOZpd3KO6tjg2Ws9Vc4VYx7g2OdN90=
 	}
 }
 
-// TestParseGoSumSurfacesScannerErrorAsMalformedState guards against the
-// silent-truncation failure mode Copilot called out: bufio.Scanner can hit
-// an error (for example, a line longer than its buffer) and stop scanning
-// without panicking. If we ignored scanner.Err() the payload would still
+// TestParseGoSumSurfacesScannerErrorAsMalformedState guards against a
+// silent-truncation failure mode: bufio.Scanner can hit an error (for example,
+// a line longer than its buffer) and stop scanning without panicking. If we ignored scanner.Err() the payload would still
 // claim state=parsed and a partial set of rows, masking missing-evidence
 // risk. This test forces a scanner.ErrTooLong by writing a single line that
 // exceeds the 1 MiB scan buffer and asserts the state envelope flips to

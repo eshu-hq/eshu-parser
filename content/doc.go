@@ -22,12 +22,12 @@
 // language fallback in the parent package so both route on the same
 // dot-suffix semantics.
 //
-// No-Regression Evidence: moving inference behind ShouldSkip changes no
-// persisted payload. The gate is a pure skip-or-compute decision over the
-// same Infer both branches call, and the equivalence test fails on any input
-// where the gate would skip a file Infer classifies non-zero.
+// Equivalence: moving inference behind ShouldSkip changes no persisted
+// payload. The gate is a pure skip-or-compute decision over the same Infer
+// both branches call, and the equivalence test fails on any input where the
+// gate would skip a file Infer classifies non-zero.
 //
-// No-Observability-Change: this package emits no metric, span, status field,
-// or runtime knob of its own. Inference cost is visible through the existing
-// file parse duration metric on the calling path.
+// Telemetry: this package emits no metric, span, status field, or runtime knob
+// of its own. Inference cost is visible through the existing file parse
+// duration metric on the calling path.
 package content

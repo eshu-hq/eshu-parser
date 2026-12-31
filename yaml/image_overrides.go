@@ -22,26 +22,14 @@ import (
 // The `environment` field's resolution logic (helmImageOverrideEnvironment,
 // imageOverrideDirectoryEnvironment, helmValuesEnvironment, and the token
 // allowlist) lives in image_overrides_environment.go, split out to keep
-// both files under the repo's 500-line package-file cap (
-// round-3 review).
+// both files under the repo's 500-line package-file cap.
 //
-// Consumer routing (verified against live issue bodies, round-4 review; an
-// earlier round of this work cited here and at seven other
-// sites -- is "iac: persist relationship Details and Terraform
-// attributes at the graph write" and has nothing to do with this bucket, a
-// misattribution corrected across all eight sites in the same commit as
-// this comment): this bucket has no consumer yet. ("contract
-// the extraction surface: registry entries + typed accessors") governs the
-// typed-accessor CONTRACT this bucket follows -- registering Helm/
-// Kustomize/Terraform/ArgoCD parsed_file_data shapes behind typed
-// accessors instead of raw map reads. ("vuln: tiered
-// deployed-version resolution") aims to judge a vulnerability finding's
-// version from the strongest available tier, including branch-resolved
-// manifest evidence; a Helm/Kustomize declared image tag/digest (this
-// bucket's data) is the kind of evidence that tier would use, though
-// does not yet name this bucket explicitly -- do not read that as a
-// commitment. Graph projection of this bucket (a node label and reducer
-// materialization) has no assigned issue.
+// Downstream routing: this bucket has no consumer yet. It follows the
+// typed-accessor extraction contract for Helm/Kustomize/Terraform/Argo CD
+// parsed_file_data shapes so future deployment-version resolution can read
+// declared image tags and digests without raw map lookups. Graph projection
+// of this bucket (node labels and reducer materialization) is out of scope
+// for this package.
 
 // collectHelmImageOverrides walks a Helm values document for maps nested
 // under an "image" parent key, mirroring collectHelmImageRepositories's walk

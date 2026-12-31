@@ -1,7 +1,7 @@
-"""Orders API service (rc-2 fixture).
+"""Orders API service (code-to-runtime fixture).
 
-A Flask app whose route handlers are deployed as a Kubernetes workload, so the
-golden-corpus gate can assert the code->runtime bridge edge
+A Flask app whose route handlers are deployed as a Kubernetes workload, so
+integration tests can assert the code->runtime bridge edge
 (Function)-[:RUNS_IN]->(Workload): the parser detects the @app.route handlers,
 HANDLES_ROUTE binds each handler Function to its Endpoint, and runs_in binds the
 handler Function to the Workload this repository DEFINES via k8s/deployment.yaml.

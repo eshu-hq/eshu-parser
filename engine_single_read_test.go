@@ -152,7 +152,7 @@ func Hello%d() string {
 }
 
 // TestParsePathConcurrentSamePathDoesNotTearReads is an integration-level
-// companion to the #4657 codex P2 finding covered deterministically by
+// companion to the refcount concurrency tests
 // shared.TestPrimeSourceFirstWriterWinsUnderRefcount and
 // shared.TestClearSourceSurvivesUntilLastRefcountDecrement: the single-read
 // cache in shared.go is a global keyed by absolute path, so two concurrent

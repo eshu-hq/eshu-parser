@@ -2,9 +2,9 @@
 # explicit `git:` source names the cookbook-owning repository. The acme-base
 # cookbook is sourced from the in-corpus deployable-source repository, which
 # makes this repo DEPENDS_ON deployable-source. This mirrors the
-# package-consumption (rc-3), Ansible role (rc-30) and Puppet module (rc-32)
+# package-consumption, Ansible role, and Puppet module
 # DEPENDS_ON edges but expressed through Chef cookbook resolution, exercising
-# the CHEF_COOKBOOK_DEPENDENCY evidence path in the B-7 gate.
+# the CHEF_COOKBOOK_DEPENDENCY evidence path in integration tests.
 
 source 'https://supermarket.chef.io'
 

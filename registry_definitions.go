@@ -334,7 +334,7 @@ func defaultDefinitions() []Definition {
 			// Closed schema (Yarn rejects unknown settings in strict mode): the
 			// credential settings are npmAuthToken and npmAuthIdent, matched at
 			// any nesting (top level, npmScopes.*, npmRegistries.*), and the
-			// userinfo of the four URL settings (arbiter ruling, 2026-10-24).
+			// userinfo of the four URL settings.
 			ContentStore: ContentStore{
 				Policy:          ContentStoreRedact,
 				Redactor:        RedactorMarker,

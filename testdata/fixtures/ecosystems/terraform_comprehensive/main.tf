@@ -9,9 +9,9 @@ terraform {
   }
 
   # bucket/key intentionally match testdata/cassettes/terraformstate/
-  # supply-chain-demo.json's backend locator (issue #5442) so
+  # supply-chain-demo.json's backend locator so
   # tfstatebackend.ResolveConfigCommitForBackend resolves this repo as the
-  # sole owner of that state snapshot in the golden corpus, letting the
+  # sole owner of that state snapshot in the fixture corpus, letting the
   # terraform_config_state_drift domain materialize real drift findings
   # (this fixture's declared resources vs. the cassette's ECS/EC2 state
   # resources; all but one address pair are deliberately non-overlapping, so

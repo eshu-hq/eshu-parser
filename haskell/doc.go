@@ -22,19 +22,12 @@
 // caller-owned runtime parser without importing parser dispatcher internals.
 // PreScan returns declaration names from the same payload path.
 //
-// No-Regression Evidence: the AST migration replaces a per-line text scan
-// (`strings.Split` plus eight compiled regexps over every line, layered with a
-// partial tree-sitter augmentation pass) with a single recursive walk of the
-// tree-sitter parse tree the parser already builds for the file. The walk visits
-// each named declaration once, so work is bounded by AST node count rather than
-// line count times pattern count. No allocation-per-line, goroutine, channel,
-// lock, queue, or graph-write behavior is introduced; the package stays
-// single-threaded under the caller-owned parser. Verified by `go test
-// ./internal/parser/haskell -count=1` (byte-parity characterization goldens plus
-// behavior tests) and `go test ./internal/parser/... ./internal/reducer
-// ./internal/query -count=1`.
+// Performance and parity: AST extraction walks the tree-sitter parse tree once
+// per file instead of scanning lines with regexps, so work scales with AST node
+// count rather than line count times pattern count. The package stays
+// single-threaded under the caller-owned parser and is verified by the package
+// unit and characterization tests (`go test ./haskell -count=1`).
 //
-// No-Observability-Change: this package emits no metrics, spans, logs, or
-// status. The change is parse-internal and adds none, so operator-facing signals
-// are identical before and after.
+// Telemetry: this package emits no metrics, spans, logs, or status fields.
+// Parse timing remains owned by the caller.
 package haskell

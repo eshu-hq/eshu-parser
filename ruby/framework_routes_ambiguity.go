@@ -21,13 +21,12 @@ import (
 // in isRailsRoutesDraw. A controller action routed ONLY inside an
 // `.append`/`.prepend` block, or ONLY inside an engine's own routes file, is
 // just as real as one routed inside the main `.draw` -- treating only `.draw`
-// as route-registration context (the pre-P1-fix behavior), or gating on the
-// exact literal `Rails.application.routes` receiver (the behavior),
-// let such an action bypass BOTH exact-route capture (rubyResolveRouteContext
-// in framework_routes.go would never resolve "rails" for it) AND the ambiguity
-// scan below (only triggered for a call this set matches), silently
-// downgrading a live controller to route_unreachable in an otherwise
-// exact-only repo.
+// as route-registration context, or gating solely on the exact literal
+// `Rails.application.routes` receiver, let such an action bypass BOTH
+// exact-route capture (rubyResolveRouteContext in framework_routes.go would
+// never resolve "rails" for it) AND the ambiguity scan below (only triggered
+// for a call this set matches), silently downgrading a live controller to
+// route_unreachable in an otherwise exact-only repo.
 var rubyRailsRouteSetMethods = map[string]struct{}{
 	"draw":    {},
 	"append":  {},

@@ -296,8 +296,8 @@ $$;
 	// refresh_users' only statement is UPDATE public.users — a write, not a
 	// read. The generic relation-read walk tags the UPDATE target as "select"
 	// at the same offset it is recorded as a write; that spurious read is
-	// dropped, so refresh_users has NO READS_FROM edge (#5345, codex P1). This
-	// assertion previously encoded the latent write-as-read bug.
+	// dropped, so refresh_users has NO READS_FROM edge. This assertion guards
+	// against reintroducing the write-as-read bug.
 	assertSQLRelationshipMissing(t, got, "READS_FROM", "public.refresh_users", "public.users")
 }
 

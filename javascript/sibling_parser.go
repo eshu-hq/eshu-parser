@@ -92,7 +92,7 @@ func (p *javaScriptSiblingParser) parseFile(path string) (*tree_sitter.Node, *tr
 	if !ok {
 		return nil, nil, nil
 	}
-	source, err := shared.ReadFileCapped(path) // #nosec G304 -- reads a sibling source file at a path derived from the scan target repo tree; capped at shared.SourceReadCap (#8986)
+	source, err := shared.ReadFileCapped(path) // #nosec G304 -- reads a sibling source file at a path derived from the scan target repo tree; capped at shared.SourceReadCap
 	if err != nil || len(source) == 0 {
 		return nil, nil, nil
 	}

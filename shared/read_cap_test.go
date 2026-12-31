@@ -22,9 +22,9 @@ func writeReadCapFile(t *testing.T, size int) string {
 	return path
 }
 
-// TestSourceReadCapDefault pins the documented default (#8986): 64 MiB, far
-// above the largest lock file measured in the repository and golden corpus
-// (274,035 bytes), and the test setter restores it.
+// TestSourceReadCapDefault pins the documented default: 64 MiB, far above the
+// largest lock file measured in the repository and integration fixture suite
+// (274,035 bytes), and verifies the test setter restores it.
 func TestSourceReadCapDefault(t *testing.T) {
 	if got := SourceReadCap(); got != MaxSourceBytes {
 		t.Fatalf("SourceReadCap() = %d, want MaxSourceBytes %d", got, MaxSourceBytes)
@@ -42,8 +42,8 @@ func TestSourceReadCapDefault(t *testing.T) {
 	}
 }
 
-// TestReadFileCappedEnforcesTheCap (#8986) covers the boundary: a file at the
-// cap reads whole, a file one byte over returns ErrSourceTooLarge and no body.
+// TestReadFileCappedEnforcesTheCap covers the boundary: a file at the cap
+// reads whole, and a file one byte over returns ErrSourceTooLarge and no body.
 // Not parallel: it lowers the process-wide cap.
 func TestReadFileCappedEnforcesTheCap(t *testing.T) {
 	defer SetSourceReadCapForTest(16)()
