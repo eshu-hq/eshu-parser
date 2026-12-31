@@ -127,21 +127,19 @@ end
 	})
 }
 
-// TestParseEmitsQualifiedBasesPreservesAbsoluteMarker pins the #5733 P1 fix
-// (codex review of #5500): a superclass declared with an explicit absolute
-// constant path (`class Admin::OrdersController < ::Base`) is real Ruby's
-// signal to resolve the base starting at Object with NO enclosing-namespace
-// search — it is semantically different from the bare relative "Base", which
-// Ruby resolves via Module.nesting. Before this fix, superclassQualifiedName
-// stripped the leading "::" when building qualified_bases, so the absolute
-// reference was indistinguishable from a relative one once persisted. The
-// #5500 lexical-scope-aware candidate restriction (rubycontroller.onwardHop)
-// then wrongly searched the enclosing namespace for an absolute ref, letting
-// an unrelated in-corpus class sharing the same last segment and namespace
-// (e.g. "Admin::Base") masquerade as the true (possibly external/gem)
-// top-level "::Base" referent. qualified_bases must carry the leading "::" so
-// the reducer's repo-wide registry — and, through it, rubycontroller — can
-// keep it out of the enclosing-namespace search.
+// TestParseEmitsQualifiedBasesPreservesAbsoluteMarker pins absolute constant
+// path preservation: a superclass declared with an explicit leading "::"
+// (`class Admin::OrdersController < ::Base`) resolves starting at Object with
+// NO enclosing-namespace search — semantically different from the bare relative
+// "Base", which Ruby resolves via Module.nesting. Before this fix,
+// superclassQualifiedName stripped the leading "::" when building
+// qualified_bases, so the absolute reference was indistinguishable from a
+// relative one once persisted, letting lexical-scope-aware candidate
+// restriction (rubycontroller.onwardHop) wrongly search the enclosing namespace
+// and match an unrelated in-corpus class (e.g. "Admin::Base"). qualified_bases
+// must carry the leading "::" so the reducer's repo-wide registry — and,
+// through it, rubycontroller — can keep it out of the enclosing-namespace
+// search.
 func TestParseEmitsQualifiedBasesPreservesAbsoluteMarker(t *testing.T) {
 	t.Parallel()
 

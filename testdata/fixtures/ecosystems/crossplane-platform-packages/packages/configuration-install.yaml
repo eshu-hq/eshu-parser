@@ -5,7 +5,7 @@ metadata:
 spec:
   package: ghcr.io/acme/crossplane-config-base:v1.0.0
 ---
-# Upstream community package not indexed in the golden corpus: must stay
+# Upstream community package not indexed in the fixture corpus: must stay
 # unresolved (fail-closed) and emit no DEPLOYS_FROM edge or artifact.
 apiVersion: pkg.crossplane.io/v1
 kind: Provider

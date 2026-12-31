@@ -1,17 +1,16 @@
-/// Call-graph shapes for the golden-corpus gate (eshu-hq/eshu#5349).
+/// Call-graph shapes for the End-to-End Integration Suite.
 ///
 /// Every shape below mirrors a committed regression test in
-/// go/internal/parser/dart/calls_ast_test.go and calls_shapes_test.go — the
-/// eshu-hq/eshu#5332 fix for the declaration-vs-call-site self-loop bug (a
-/// pre-fix raw byte-scanner recorded every function/method/constructor
-/// declaration as a spurious call to itself). Staging this fixture in the
-/// golden 20-repo corpus (scripts/verify-golden-corpus-gate.sh) and pinning
-/// its exact CALLS self-loop count in the B-12 snapshot
-/// (testdata/golden/e2e-20repo-snapshot.json, sl-dart-calls-recursion) is what
-/// #5332 shipped without: Dart was not in the corpus, so the corruption class
-/// had no durable end-to-end gate.
+/// dart/calls_ast_test.go and calls_shapes_test.go — covering the fix for the
+/// declaration-vs-call-site self-loop bug (where a pre-fix raw byte-scanner
+/// recorded every function/method/constructor declaration as a spurious call to
+/// itself). Staging this fixture in the integration corpus and pinning its
+/// exact CALLS self-loop count in the Expected Snapshot ensures this corruption
+/// class stays covered end to end.
+///
+/// Keep the declaration-only shapes below free of genuine call sites.
 
-// Declaration-only class: zero call sites. A pre-#5332 scanner recorded every
+// Declaration-only class: zero call sites. A pre-fix scanner recorded every
 // declaration below (two constructors, a getter, a setter, a method) as a
 // spurious self-call; the AST-based extractor must emit zero function_calls
 // rows for this class.

@@ -12,16 +12,16 @@ import (
 )
 
 // TestJenkinsGroovyGoldenFixtureDiscriminatesPipeline pins the
-// jenkins-ci-pipelines golden-corpus fixture's positive-vs-foil discrimination
-// for the #5337 Jenkins-artifact gating: the repo-root Jenkinsfile (a real
-// Jenkins artifact with a `pipeline { ... }` block) yields the synthetic
-// "Jenkinsfile" entrypoint rooted as groovy.jenkins_pipeline_entrypoint, while
+// jenkins-ci-pipelines ecosystem fixture's positive-vs-foil discrimination for
+// Jenkins-artifact gating: the repo-root Jenkinsfile (a real Jenkins artifact
+// with a `pipeline { ... }` block) yields the synthetic "Jenkinsfile"
+// entrypoint rooted as groovy.jenkins_pipeline_entrypoint, while
 // src/DeployHelper.groovy — an ordinary source file that also contains a
 // `pipelineDeploy(` call — is NOT a Jenkins artifact, so its deployApp method is
 // unrooted and the genuine AST call survives only in function_calls (not as
-// gated pipeline_calls metadata). Parser-tier proof for the staged fixture; the
-// end-to-end proof is the B-7 gate's dead-code query shape scoped to
-// jenkins-ci-pipelines.
+// gated pipeline_calls metadata). Unit/package-layer proof for the fixture;
+// end-to-end verification runs in the End-to-End Integration Suite dead-code
+// scenario scoped to jenkins-ci-pipelines.
 func TestJenkinsGroovyGoldenFixtureDiscriminatesPipeline(t *testing.T) {
 	t.Parallel()
 

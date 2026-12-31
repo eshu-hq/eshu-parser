@@ -53,27 +53,27 @@ func TestParseHelmValuesImageOverridesEnvironmentFromPath(t *testing.T) {
 			wantEnv: "weirdname",
 		},
 		{
-			// P1-a accuracy defect (independent review): a values file sitting
-			// DIRECTLY inside a directory literally named "environments/" has no
-			// author-declared environment -- environmentFromPath would otherwise
-			// return the file's OWN BASENAME as the "environment". The <env>
-			// segment must be a real DIRECTORY (at least one further path segment
-			// must follow it), matching the identical guard already applied to
-			// the values.schema.yaml filename case.
+			// A values file sitting DIRECTLY inside a directory literally named
+			// "environments/" has no author-declared environment --
+			// environmentFromPath would otherwise return the file's OWN BASENAME
+			// as the "environment". The <env> segment must be a real DIRECTORY
+			// (at least one further path segment must follow it), matching the
+			// identical guard already applied to the values.schema.yaml filename
+			// case.
 			name:    "environments_directly_containing_the_file_is_not_an_environment_signal",
 			relPath: "environments/values.yaml",
 			wantEnv: "",
 		},
 		{
-			// Same P1-a defect, nested deeper: "environments/" is not the repo
-			// root here either.
+			// Same directory-guard case, nested deeper: "environments/" is not
+			// the repo root here either.
 			name:    "nested_environments_directly_containing_the_file_is_not_an_environment_signal",
 			relPath: "charts/foo/environments/values.yaml",
 			wantEnv: "",
 		},
 		{
 			// A charts/environments/values.yaml layout is the same shape as the
-			// nested case above, named explicitly per the review's own probe.
+			// nested case above.
 			name:    "charts_environments_directly_containing_the_file_is_not_an_environment_signal",
 			relPath: "charts/environments/values.yaml",
 			wantEnv: "",
@@ -84,33 +84,30 @@ func TestParseHelmValuesImageOverridesEnvironmentFromPath(t *testing.T) {
 			wantEnv: "prod",
 		},
 		{
-			// P1-b accuracy defect (independent review): the path signal returned
-			// raw case ("Prod"), fragmenting the same environment into two
-			// distinct strings against the filename signal's lowercase output.
-			// Case fragmentation would matter the moment any consumer treats
-			// this field as a join key, so it must be canonicalized to
-			// lowercase now.
+			// Lowercase canonicalization: returning raw case ("Prod") would
+			// fragment the same environment into two distinct strings against
+			// the filename signal's lowercase output, breaking any consumer
+			// that treats this field as a join key.
 			name:    "environments_directory_signal_is_lowercased",
 			relPath: "environments/Prod/values.yaml",
 			wantEnv: "prod",
 		},
 		{
-			// P2-1 accuracy defect (round-2 independent review): the FIRST
-			// "environments" marker ("modules/environments/") satisfies the
-			// directory guard (a "scripts" segment follows it), so a
-			// first-marker-wins scan wrongly stops there and returns "scripts".
-			// The LAST marker ("scripts/environments/prod/") is the more
-			// specific, closest-to-the-file declaration and must win instead.
+			// Multiple markers: the FIRST "environments" marker
+			// ("modules/environments/") satisfies the directory guard (a
+			// "scripts" segment follows it), so a first-marker-wins scan
+			// wrongly stops there and returns "scripts". The LAST marker
+			// ("scripts/environments/prod/") is the more specific,
+			// closest-to-the-file declaration and must win instead.
 			name:    "later_more_specific_environments_marker_wins_over_an_earlier_valid_one",
 			relPath: "modules/environments/scripts/environments/prod/values.yaml",
 			wantEnv: "prod",
 		},
 		{
-			// Same defect class, reviewer's second repro: the FIRST marker's
-			// captured segment happens to be the literal string "environments"
-			// (the name of the SECOND marker directory), which is a
-			// syntactically plausible but wrong answer -- exactly the "worse
-			// than empty" case the fix must eliminate.
+			// Same multi-marker case when the FIRST marker's captured segment
+			// happens to be the literal string "environments" (the name of the
+			// SECOND marker directory), which must not win over the later real
+			// environment directory.
 			name:    "later_environments_marker_wins_even_when_earlier_capture_looks_like_a_real_word",
 			relPath: "charts/environments/environments/prod/values.yaml",
 			wantEnv: "prod",
@@ -123,32 +120,23 @@ func TestParseHelmValuesImageOverridesEnvironmentFromPath(t *testing.T) {
 			wantEnv: "prod",
 		},
 		{
-			// Judgment call (round-2 independent review, documented here per
-			// the coordinator's request): the LAST "environments" marker sits
+			// Last valid marker wins: the LAST "environments" marker sits
 			// directly against the file (charts/environments/values.yaml
-			// shape, fails the directory guard on its own), but an EARLIER
-			// marker ("environments/prod/") is a fully valid, independent
-			// directory declaration. The earlier valid declaration is real
-			// information -- an author genuinely laid this repo out with a
-			// "prod" environment directory -- while the later invalid
-			// occurrence carries none (it fails the same guard that rejects
-			// environments/values.yaml on its own, so it must be skipped, not
-			// blindly preferred for being "closer to the file"). The correct
-			// behavior is therefore "last VALID marker wins", which falls
-			// back to this earlier one rather than emitting "" and discarding
-			// a real author declaration.
+			// shape, failing the directory guard on its own), while an EARLIER
+			// marker ("environments/prod/") is a valid directory declaration.
+			// Skipping invalid markers preserves the earlier declaration rather
+			// than emitting "".
 			name:    "last_marker_fails_the_guard_earlier_valid_marker_still_wins",
 			relPath: "environments/prod/subdir/environments/values.yaml",
 			wantEnv: "prod",
 		},
 		{
-			// P2 accuracy defect (round-3 independent review): the captured
-			// <env> segment can itself BE the marker keyword "environments"
-			// when two markers sit back to back -- at index 0 the directory
-			// guard passes because parts[1] is the START of the next marker,
-			// not a real environment name. That phantom value must not
-			// survive as the final answer; there is no other valid marker
-			// here, so the correct result is "".
+			// Adjacent markers: the captured <env> segment can itself BE the
+			// marker keyword "environments" when two markers sit back to back --
+			// at index 0 the directory guard passes because parts[1] is the
+			// START of the next marker, not a real environment name. That
+			// phantom value must not survive as the final answer; with no other
+			// valid marker here, the result must be "".
 			name:    "adjacent_environments_markers_capture_the_keyword_itself_is_not_an_environment",
 			relPath: "environments/environments/values.yaml",
 			wantEnv: "",
@@ -207,11 +195,10 @@ image:
 }
 
 // TestImageOverrideDirectoryEnvironmentRejectsInvalidCapturedSegments is a
-// defense-in-depth regression guard (issue #5440 round-4 review) for
-// imageOverrideDirectoryEnvironment's general validity check on a captured
-// <env> segment: it must be non-empty after trimming and must not be
-// composed solely of dots (a generalization of the existing marker-keyword
-// rejection, same skip-don't-clear semantics).
+// defense-in-depth regression guard for imageOverrideDirectoryEnvironment's
+// general validity check on a captured <env> segment: it must be non-empty
+// after trimming and must not be composed solely of dots (a generalization of
+// the existing marker-keyword rejection, same skip-don't-clear semantics).
 //
 // This is NOT a fix for a reachable production defect. Every real path
 // reaching this function comes from the collector's file discovery, which

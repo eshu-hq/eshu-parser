@@ -1,7 +1,7 @@
 # crossplane-platform-packages
 
-Minimal B-7 golden-corpus fixture repository exercising Crossplane package OCI
-correlation end-to-end (issues #12641, #12665):
+Minimal End-to-End Integration Suite fixture repository exercising Crossplane
+package OCI correlation end-to-end:
 
 - `packages/configuration-install.yaml` declares a `pkg.crossplane.io/v1`
   `Configuration` installing `ghcr.io/acme/crossplane-config-base:v1.0.0`,
@@ -13,5 +13,5 @@ correlation end-to-end (issues #12641, #12665):
   `DEPENDS_ON` edge (`CROSSPLANE_PACKAGE_DEPENDENCY`, `source_tool=crossplane`)
   and an `EvidenceArtifact` with `matched_value=acme/crossplane-config-network`.
 - Both files also include an upstream `xpkg.upbound.io/crossplane-contrib/provider-aws`
-  reference that is not indexed in the golden corpus and must stay unresolved
+  reference that is not indexed in the fixture corpus and must stay unresolved
   (fail-closed).

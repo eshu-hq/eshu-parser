@@ -30,10 +30,11 @@ func isHelmValuesFile(filename string) bool {
 // isHelmBaseValuesFile reports whether the filename is a chart's base values
 // file (values.yaml/values.yml), excluding environment overrides such as
 // values-prod.yaml. Only the base file defines the chart's canonical values, so
-// HelmValueDefinition nodes (and the rc-35 template usage -> definition edge)
-// are derived from it alone; an override file's definitions would otherwise
-// overwrite the base in the chart-keyed resolution index, letting a usage link
-// to an environment override instead of the chart definition.
+// HelmValueDefinition nodes (and the HELM_TEMPLATE_VALUE_REFERENCE template
+// usage -> definition edge) are derived from it alone; an override file's
+// definitions would otherwise overwrite the base in the chart-keyed resolution
+// index, letting a usage link to an environment override instead of the chart
+// definition.
 func isHelmBaseValuesFile(filename string) bool {
 	lower := strings.ToLower(filename)
 	return lower == "values.yaml" || lower == "values.yml"

@@ -209,9 +209,9 @@ func TestTerragruntParseRemoteStateResolvesFromIncludeChain(t *testing.T) {
 }
 
 // TestTerragruntParseRemoteStateLocalBackendSourcePathDoesNotShadowPath
-// regression-tests the original Copilot finding: when the local backend
-// declares its own path attribute, the parser's source-file path must not
-// overwrite it (and vice versa). Both values must coexist in the row.
+// guards against attribute shadowing: when the local backend declares its own
+// path attribute, the parser's source-file path must not overwrite it (and vice
+// versa). Both values must coexist in the row.
 func TestTerragruntParseRemoteStateLocalBackendSourcePathDoesNotShadowPath(t *testing.T) {
 	t.Parallel()
 

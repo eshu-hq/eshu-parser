@@ -1,8 +1,8 @@
-# The PARTIALLY comparable runtime-drift pair for the golden corpus (#5861).
+# The PARTIALLY comparable runtime-drift pair for integration testing.
 #
 # This lives in its own file, deliberately. Terraform reads every .tf in the
 # directory, so config-owner resolution works identically either way -- but
-# entity ids in the corpus are content-derived, and the B-12 snapshot pins
+# entity ids in the corpus are content-derived, and the Expected Snapshot pins
 # `content-entity:e_1130fc33095d` for main.tf's aws_s3_bucket.data. Editing
 # main.tf at all re-hashes that id and breaks the investigate_resource shape,
 # which is a blast radius this fixture has no reason to incur.
@@ -11,8 +11,8 @@
 # one comparable value (ami), so it can only ever produce a fully readable
 # comparison or none at all. Lambda is covered for two -- image_uri and
 # version -- which is the only shape where a pass can prove drift on one
-# attribute while being unable to READ another. That is what #5861 changed, and
-# without this pair the B-7 gate has nothing to assert it against: the behaviour
+# attribute while being unable to READ another. Without this pair the
+# End-to-End Integration Suite has nothing to assert it against: the behaviour
 # would be exercised by unit tests only, and a regression in replay, payload
 # writing, or HTTP/MCP readback of the coverage gap would ship green.
 #

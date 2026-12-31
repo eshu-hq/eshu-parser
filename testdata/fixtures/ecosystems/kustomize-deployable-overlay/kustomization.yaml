@@ -5,9 +5,9 @@ kind: Kustomization
 # from the deployable-source repository (a remote Kustomize base), which makes
 # this repo DEPLOYS_FROM deployable-source. This mirrors the ArgoCD
 # deployable-config -> deployable-source mapping but expressed through Kustomize,
-# exercising the KUSTOMIZE_RESOURCE_REFERENCE evidence path in the B-7 gate.
+# exercising the KUSTOMIZE_RESOURCE_REFERENCE evidence path in integration tests.
 #
-# The local ./base entry is a SEPARATE fixture concern (issue #5445 slice 3):
+# The local ./base entry is a SEPARATE fixture concern:
 # a same-repo Kustomize base (tests/fixtures/ecosystems/kustomize-deployable-overlay/base),
 # exercising the EXTENDS_BASE graph edge (KustomizeOverlay -> KustomizeOverlay),
 # distinct from the remote deployable-source base above.

@@ -143,7 +143,7 @@ func readLock(path string) (lockIndex, bool) {
 		return lockIndex{}, false
 	}
 	return lockCache.Get(path, stat, func() lockIndex {
-		content, err := shared.ReadFileCapped(path) // #nosec G304 -- reads an indexed repository composer.lock at a path found by the nearest-file walk under the scan target; capped at shared.SourceReadCap (#8986)
+		content, err := shared.ReadFileCapped(path) // #nosec G304 -- reads an indexed repository composer.lock at a path found by the nearest-file walk under the scan target; capped at shared.SourceReadCap
 		if err != nil {
 			return lockIndex{}
 		}

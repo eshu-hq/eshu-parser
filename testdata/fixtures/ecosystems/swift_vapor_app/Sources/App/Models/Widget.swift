@@ -1,4 +1,4 @@
-// Widget domain model for the swift_vapor_app golden-corpus fixture (#5569).
+// Widget domain model for the swift_vapor_app ecosystem fixture.
 // Added alongside routes.swift/plain.swift so the fixture exercises more than
 // a two-file Vapor route-handler sliver: a Content-backed model plus an
 // in-memory store, in the same shape as

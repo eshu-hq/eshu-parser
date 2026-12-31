@@ -47,7 +47,7 @@ func isFluxHelmRelease(apiVersion string, kind string) bool {
 // exactly-one-of chart/chartRef non-link guard: a HelmRelease with an empty
 // spec.chart block AND a spec.chartRef is invalid (Flux rejects it at
 // admission), and without this signal the resolver would fabricate a chartRef
-// edge for a CR that can never reconcile (codex-P1). It is omitted only when
+// edge for a CR that can never reconcile. It is omitted only when
 // spec.chart is entirely absent, so a legitimate chartRef-only HelmRelease
 // keeps chart_present unset and resolves normally.
 //

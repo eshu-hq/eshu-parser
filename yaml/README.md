@@ -63,12 +63,12 @@ own is NOT a signal, only `environments/<env>/values.yaml` is), the result
 is lowercased, and when a path contains more than one `environments/`
 marker the LAST one that satisfies the directory guard wins -- the
 declaration closest to the file, not the first one encountered in the path
-( P1 and P2-1, independent review; a later marker that fails the
-directory guard is skipped, not treated as clearing an earlier valid one).
+(a later marker that fails the directory guard is skipped rather than
+clearing an earlier valid one).
 A captured `<env>` segment that is itself the marker keyword
 `"environments"` (two markers back to back, e.g.
 `environments/environments/values.yaml`) is ALSO treated as guard-failing,
-never recorded as a value (round-3 independent review) --
+never recorded as a value --
 recording it would be worse than `""`: `helmImageOverrideEnvironment` only
 falls through to the filename inference when the path signal is empty, so a
 phantom `"environments"` path result would silently suppress a correct
@@ -85,21 +85,13 @@ an INFERENCE, not a declaration -- and IS gated behind
 non-environment suffix such as `values.schema.yaml` or `values.example.yaml`
 resolves to `""` rather than a fabricated environment. Neither signal scans
 arbitrary path segments for environment-like keywords -- broader
-environment detection is 's scope.
+environment detection is out of scope for this parser.
 
-This bucket has no consumer yet (round-4 review corrected an earlier,
-inaccurate citation here and at seven other sites -- is "iac:
-persist relationship Details and Terraform attributes at the graph write"
-and has nothing to do with image_overrides). ("contract the
-extraction surface: registry entries + typed accessors") governs the
-typed-accessor CONTRACT this bucket follows. ("vuln: tiered
-deployed-version resolution") aims to judge a vulnerability finding's
-version from the strongest available tier, including branch-resolved
-manifest evidence -- a Helm/Kustomize declared image tag/digest is the kind
-of evidence that tier would use, though does not yet name this bucket
-explicitly. Graph projection of this bucket (a node label and reducer
-materialization) has no assigned issue; it is not this package's scope
-regardless.
+This bucket has no downstream consumer yet. It follows the typed-accessor
+extraction contract for Helm/Kustomize/Terraform/Argo CD `parsed_file_data`
+shapes so future deployment-version resolution can consume declared image tags
+and digests without raw map reads. Graph projection of this bucket (node labels
+and reducer materialization) is not this package's scope.
 
 Argo CD Application rows preserve the existing singular `source_repo`,
 `source_path`, `source_revision`, and `source_root` fields from the primary
@@ -328,51 +320,39 @@ dominates `Parse()`, not the O(n^2) comparison scan, which allocates nothing
 and only matters at file sizes far beyond what a real Helm values file or
 kustomization images[] list declares.
 
-Determinism-fix follow-up (same issue, same benchmarks): a second
-independent review found `image_overrides` row order was nondeterministic
-for Helm -- two rows tied on `line_number` (Helm hardcodes it to 1) and
-`name` (the same repository declared under two different tags) fell through
-to `collectHelmImageOverrides`'s map-walk arrival order, and Go deliberately
-randomizes map iteration per call (reviewer reproduction: 300 parses of
-byte-identical input, 5 different orderings). `sortImageOverrideRowsByContent`
-(image_overrides.go) now content-sorts both producers' rows before dedupe,
-using the same `imageOverrideRowFields` list dedupe compares on
-(`slices.SortFunc`). The same round also skips a Kustomize no-op
-`images[]` entry (only `name`, no `newName`/`newTag`/`digest`) rather than
-emitting a phantom override row (review) -- the 20/200-image
-Kustomize fixtures below each have roughly 1-in-3 such entries by
-construction, so this round's numbers include that legitimate row-count
-reduction alongside the sort's own cost. `-count=5`, same session:
+Determinism and no-op filtering benchmarks: `image_overrides` row order for
+Helm previously fell through to `collectHelmImageOverrides`'s randomized Go map
+iteration when two rows tied on `line_number` (hardcoded to `1`) and `name`
+(the same repository declared under two different tags).
+`sortImageOverrideRowsByContent` (`image_overrides.go`) now content-sorts both
+producers' rows before dedupe using `imageOverrideRowFields`
+(`slices.SortFunc`). Kustomize also skips no-op `images[]` entries (only `name`,
+with no `newName`/`newTag`/`digest`) rather than emitting a phantom override
+row; the 20/200-image Kustomize fixtures below each include roughly 1-in-3
+no-op entries, so the delta reflects both row filtering and sorting (`-count=5`):
 
 | Fixture | ns/op (prev -> now) | B/op (prev -> now) | allocs/op (prev -> now) |
 | --- | --- | --- | --- |
 | Helm 20 images | 397.2us -> ~410.4us (+3.3%) | 266,848 -> 266,844 (flat) | 3,945 -> 3,945 (+0) |
 | Helm 200 images | ~4.06ms -> ~4.20ms (+3.4%) | 2,427,953 -> 2,427,990 (flat) | 37,173 -> 37,174 (+1) |
-| Kustomize 20 images | ~123.4us -> ~116.5us (-5.6%, P2 fewer rows) | 84,989 -> 80,266 (-5.6%, P2) | 1,136 -> 1,087 (-49, P2) |
-| Kustomize 200 images | ~1.25ms -> ~1.03ms (-17.6%, P2 fewer rows) | 666,084 -> 614,540 (-7.7%, P2) | 9,126 -> 8,597 (-5.8%, P2) |
+| Kustomize 20 images | ~123.4us -> ~116.5us (-5.6%, fewer rows) | 84,989 -> 80,266 (-5.6%) | 1,136 -> 1,087 (-49) |
+| Kustomize 200 images | ~1.25ms -> ~1.03ms (-17.6%, fewer rows) | 666,084 -> 614,540 (-7.7%) | 9,126 -> 8,597 (-5.8%) |
 
 The sort itself adds zero measurable allocations (`slices.SortFunc` sorts a
 slice already in memory) and a small, expected CPU cost on Helm, where the
 fixture has no no-op entries to mask it (+3.3-3.4%, an `O(n log n)`
-content-comparison sort over 15-20 already-in-memory rows). Kustomize's
-numbers move in the OPPOSITE direction -- faster, less memory -- because its
-representative fixture's 1-in-3 no-op entries are now skipped entirely
-(P2), a real, intended reduction in work, not noise. No fixture shows a
-regression that would concern the repo-scale performance contract; the sort
-runs once per file, over a small in-memory row count, inside the same async
-parse stage as everything else in this package.
+content-comparison sort over 15-20 already-in-memory rows). Kustomize runs
+faster with less memory because its representative fixture's 1-in-3 no-op
+entries are skipped instead of emitted. No fixture shows a regression against
+the parse performance budget; the sort runs once per file over a small in-memory
+slice.
 
-Marker-selection-fix follow-up (same issue, same benchmarks): a third
-independent review found `imageOverrideDirectoryEnvironment` returned on
-the FIRST `environments` path marker that satisfied the directory guard,
-which is not necessarily the correct one --
-`modules/environments/scripts/environments/prod/values.yaml` resolved to
-`"scripts"` instead of `"prod"` (review-1). The fix scans
-every marker instead of stopping at the first, keeping the LAST
-guard-passing one. None of this package's benchmark fixtures contain an
-`environments/` path segment, so this is a pure correctness fix with no
-expected cost on the representative/large fixtures; re-measured to confirm
-rather than assumed. `-count=5`, same session:
+Marker-selection benchmarks: `imageOverrideDirectoryEnvironment` scans every
+`environments` path marker and keeps the LAST guard-passing one rather than
+stopping at the first (so
+`modules/environments/scripts/environments/prod/values.yaml` resolves to
+`"prod"`, not `"scripts"`). None of this package's benchmark fixtures contain
+an `environments/` path segment; re-measured with `-count=5`:
 
 | Fixture | ns/op (prev -> now) | B/op (prev -> now) | allocs/op (prev -> now) |
 | --- | --- | --- | --- |
@@ -381,22 +361,14 @@ rather than assumed. `-count=5`, same session:
 | Kustomize 20 images | ~116.5us -> ~113.9us (noise) | 80,266 -> 80,266 (flat) | 1,087 -> 1,087 (+0) |
 | Kustomize 200 images | ~1.03ms -> ~1.03ms (flat) | 614,540 -> 614,544 (flat) | 8,597 -> 8,597 (+0) |
 
-Confirmed, not assumed: B/op and allocs/op are unchanged (within a few
-bytes -- normal small map-growth variance) on every fixture, and ns/op
-deltas are within the same few-percent run-to-run band this session has
-shown throughout, not a directional regression.
+`B/op` and `allocs/op` remain flat on every fixture, and `ns/op` stays within
+normal run-to-run noise.
 
-Keyword-collision-fix follow-up (same issue, same benchmarks): a fourth
-independent review found the captured `<env>` segment could itself be the
-marker keyword `"environments"` when two markers sit back to back
-(`environments/environments/values.yaml` -> `"environments"`), and that this
-phantom value silently suppressed a correct filename-inferred fallback
-(`environments/environments/values-prod.yaml` -> `"environments"` instead of
-`"prod"`) -- P2, round-3 independent review. The fix adds one
-more string comparison per marker occurrence (reject a captured segment
-equal to `"environments"`, case-insensitively). No benchmark fixture
-contains an `environments/` path segment, so again no cost is expected;
-re-measured to confirm:
+Keyword-collision guard benchmarks: rejecting a captured `<env>` segment equal
+to the literal marker keyword `"environments"` (so
+`environments/environments/values-prod.yaml` falls through to `"prod"` instead
+of recording `"environments"`) adds one string comparison per marker occurrence.
+Re-measured with `-count=5`:
 
 | Fixture | ns/op (prev -> now) | B/op (prev -> now) | allocs/op (prev -> now) |
 | --- | --- | --- | --- |
@@ -405,13 +377,8 @@ re-measured to confirm:
 | Kustomize 20 images | ~113.9us -> ~128.6us (noise, elevated jitter this run) | 80,266 -> 80,266 (flat) | 1,087 -> 1,087 (+0) |
 | Kustomize 200 images | ~1.03ms -> ~1.02ms (flat) | 614,544 -> 614,539 (flat) | 8,597 -> 8,597 (+0) |
 
-B/op and allocs/op -- the reliable, deterministic signal -- are unchanged on
-every fixture, exactly as expected for a branch that only executes when a
-captured segment equals the literal marker keyword, which none of these
-fixtures' paths ever produce. The Kustomize 20-image ns/op figure is the
-noisiest measurement across this whole session (it has shown a wide spread
-independent of any code change since round 3); it is reported as-is rather
-than smoothed over.
+`B/op` and `allocs/op` are unchanged on every fixture, as expected for a branch
+that only executes when a captured segment equals the literal marker keyword.
 
 ## Gotchas / invariants
 

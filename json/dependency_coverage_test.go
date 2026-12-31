@@ -4,16 +4,16 @@
 package json
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/eshu-hq/eshu-parser/shared"
 )
 
-// TestDependencyCoverageMatrixIsStableAndExhaustive guards the contract
-// behind issue #571. The repository dependency coverage matrix is the only
-// place that names which ecosystem manifests and lockfiles produce
-// content_entity dependency facts. Every entry must declare a status, and the
+// TestDependencyCoverageMatrixIsStableAndExhaustive guards the repository
+// dependency coverage matrix contract: it is the only place that names which
+// ecosystem manifests and lockfiles produce content_entity dependency facts. Every entry must declare a status, and the
 // matrix must keep at least one Covered entry per emitter we already ship so
 // the supply-chain readiness story does not silently regress.
 func TestDependencyCoverageMatrixIsStableAndExhaustive(t *testing.T) {
@@ -163,8 +163,8 @@ func TestDependencyCoverageGapsDoNotEmitDependencyRows(t *testing.T) {
 }
 
 // TestSBTCoverageNotesStateTheRegistryJoinRule pins the build.sbt coverage row
-// to the join rule of the shared sbt key helper (#8961): a %% row joins only
-// the suffixed artifact, and a row without a known Scala binary version joins
+// to the join rule of the shared sbt key helper: a %% row joins only the
+// suffixed artifact, and a row without a known Scala binary version joins
 // nothing. The matrix and the public coverage page are the contract operators
 // read, so the rule must stay stated in the row.
 func TestSBTCoverageNotesStateTheRegistryJoinRule(t *testing.T) {
@@ -177,6 +177,17 @@ func TestSBTCoverageNotesStateTheRegistryJoinRule(t *testing.T) {
 	for _, want := range []string{"sbt_binary_artifact", "joins"} {
 		if !strings.Contains(entry.Notes, want) {
 			t.Errorf("build.sbt coverage notes must state the registry join rule (missing %q): %s", want, entry.Notes)
+		}
+	}
+}
+
+func TestDependencyCoverageNotesExcludeRawTrackerRefs(t *testing.T) {
+	t.Parallel()
+
+	rawTrackerRef := regexp.MustCompile(`#\d{3,5}\b`)
+	for _, entry := range DependencyCoverage() {
+		if match := rawTrackerRef.FindString(entry.Notes); match != "" {
+			t.Errorf("%s/%s coverage notes contain raw tracker ref %q: %s", entry.Ecosystem, entry.FilePattern, match, entry.Notes)
 		}
 	}
 }

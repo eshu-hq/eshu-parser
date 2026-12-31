@@ -8,15 +8,15 @@ import (
 	"testing"
 )
 
-// TestHelmTemplateChartB7FixtureProducesValueReference guards the B-7 corpus
-// fixture tests/fixtures/ecosystems/helm-template-chart against drift. It parses
-// the committed values.yaml and templates/deployment.yaml with the real parser
-// and asserts at least one `.Values.<path>` usage resolves to a values.yaml leaf
-// definition of the same dotted path — the contract the golden-corpus gate's
-// rc-35 (HELM_TEMPLATE_VALUE_REFERENCE) asserts on the real graph backend. This
-// is the fast, Docker-free proof that the fixture content produces the
-// usage->definition edge the gate requires.
-func TestHelmTemplateChartB7FixtureProducesValueReference(t *testing.T) {
+// TestHelmTemplateChartFixtureProducesValueReference guards the ecosystem
+// fixture testdata/fixtures/ecosystems/helm-template-chart against drift. It
+// parses the committed values.yaml and templates/deployment.yaml with the real
+// parser and asserts at least one `.Values.<path>` usage resolves to a
+// values.yaml leaf definition of the same dotted path — the contract the
+// End-to-End Integration Suite (HELM_TEMPLATE_VALUE_REFERENCE) asserts on the
+// real graph backend. This is the fast, Docker-free proof that the fixture
+// content produces the usage->definition edge the integration suite requires.
+func TestHelmTemplateChartFixtureProducesValueReference(t *testing.T) {
 	t.Parallel()
 
 	chartDir := filepath.Join("..", "testdata", "fixtures",
@@ -51,8 +51,8 @@ func TestHelmTemplateChartB7FixtureProducesValueReference(t *testing.T) {
 		t.Fatalf("no usage resolves to a definition; usages=%v definitions=%v", usages, definitions)
 	}
 
-	// Lock the headline references the rc-35 description names so a fixture edit
-	// that drops them fails here, not silently in the slow gate.
+	// Lock the headline references the HELM_TEMPLATE_VALUE_REFERENCE scenario
+	// expects so a fixture edit that drops them fails here first.
 	for _, want := range []string{"replicaCount", "image.repository", "image.tag", "service.port"} {
 		if _, ok := usages[want]; !ok {
 			t.Errorf("fixture template missing .Values usage %q", want)

@@ -7,13 +7,12 @@ import (
 	"testing"
 )
 
-// TestParseYarnClassicLockfileEmitsRowPerVersionForDuplicateNames pins the
-// Copilot review finding from PR #664: yarn lockfiles routinely contain
-// multiple blocks for the same package name when different ranges resolve
-// to different versions. Keying internal maps only by name silently
-// overwrites versions and edges. Each (name, version) instance must show
-// up as its own dependency row so vulnerability impact can see all
-// installed copies.
+// TestParseYarnClassicLockfileEmitsRowPerVersionForDuplicateNames pins multi-
+// version retention: yarn lockfiles routinely contain multiple blocks for the
+// same package name when different ranges resolve to different versions. Keying
+// internal maps only by name silently overwrites versions and edges. Each
+// (name, version) instance must show up as its own dependency row so
+// vulnerability impact can see all installed copies.
 func TestParseYarnClassicLockfileEmitsRowPerVersionForDuplicateNames(t *testing.T) {
 	t.Parallel()
 

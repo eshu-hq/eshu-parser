@@ -1,6 +1,6 @@
 {
   "_readme": [
-    "Synthetic lock for the #7601 golden corpus fixture."
+    "Synthetic lock for the cross-repository PHP fixture."
   ],
   "content-hash": "00000000000000000000000000000000",
   "packages": [

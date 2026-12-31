@@ -9,8 +9,8 @@ import (
 	"github.com/eshu-hq/eshu-parser/shared"
 )
 
-// TestExtractRuntimePrefersExplicitPkgVerOverPattern pins the Wave 2 migration
-// of extractRuntimeFromPackageName to textutil.FirstNonEmpty: an explicit
+// TestExtractRuntimePrefersExplicitPkgVerOverPattern pins
+// extractRuntimeFromPackageName's use of textutil.FirstNonEmpty: an explicit
 // package version wins over the versions captured from the artifact name, and
 // a padded explicit version is trimmed before recording.
 func TestExtractRuntimePrefersExplicitPkgVerOverPattern(t *testing.T) {

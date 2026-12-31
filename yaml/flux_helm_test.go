@@ -136,8 +136,8 @@ func TestParseFluxHelmReleaseCapturesChartRef(t *testing.T) {
 	}
 }
 
-// TestParseFluxHelmReleaseEmptyChartBlockEmitsChartPresent is the codex-P1
-// parser-signal proof: a spec.chart block present but EMPTY (no chart name, no
+// TestParseFluxHelmReleaseEmptyChartBlockEmitsChartPresent proves the parser
+// presence signal: a spec.chart block present but EMPTY (no chart name, no
 // sourceRef) still records chart_present="true" so the edge resolver can
 // enforce the exactly-one-of chart/chartRef non-link rule against a malformed
 // CR that also sets spec.chartRef. The chart/source_ref_* value fields stay

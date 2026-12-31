@@ -2,7 +2,7 @@ terraform {
   required_version = ">= 1.5.0"
 }
 
-# Issue #5572 golden-corpus fixture for the "derived" outcome. This directory
+# Integration fixture for the "derived" module-resolution outcome. This directory
 # sits at the EXACT path modules.tf's
 #   module "vpc" { source = "terraform-aws-modules/vpc/aws" }
 # resolves to under path.Clean(path.Join(callSiteDir, source)) when treated
@@ -27,17 +27,16 @@ terraform {
 # BuildCandidates attaches a terraform_module_resolution_confidence evidence
 # atom (value "external_registry") to the added_in_config finding, and the
 # reducer writer downgrades that finding's outcome from "exact" to "derived"
-# -- proving issue #5572 end to end through the live golden-corpus gate, not
+# -- proving this path end to end through the End-to-End Integration Suite, not
 # only in go/internal/storage/postgres/tfstate/drift_evidence_module_confidence_test.go's
 # unit and loader-integration tests.
 #
-# depth_exceeded (issue #5572's OTHER documented cause) deliberately has no
-# golden-corpus fixture: it requires an 11-level-deep module chain to exceed
+# depth_exceeded (the other documented cause) deliberately has no integration
+# fixture: it requires an 11-level-deep module chain to exceed
 # maxModulePrefixDepth, a fixture heavy enough for a rare production shape
 # that unit/integration coverage already proves precisely (including the
-# depth-comparison fix itself). See
-# (#5572)
-# for that explicit scoping decision.
+# depth-comparison fix itself).
+# (intentionally omitted from the integration corpus).
 resource "aws_security_group" "vpc_endpoints" {
   name        = "vpc-endpoints-sg"
   description = "Security group for VPC interface endpoints"

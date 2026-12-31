@@ -35,11 +35,11 @@ CASCADE;
 	assertSQLBucketMissingName(t, got, "sql_tables", "legacy.events")
 }
 
-// TestGoldenCorpusDropMigrationRecordsBothTargets exercises the exact static
-// fixture that B-7 copies into sql_comprehensive. Its one-line IF EXISTS comma
-// list must retain both targets, not only the grammar production's one parsed
-// object_reference (#5482).
-func TestGoldenCorpusDropMigrationRecordsBothTargets(t *testing.T) {
+// TestEcosystemFixtureDropMigrationRecordsBothTargets exercises the static
+// sql_comprehensive migration fixture used by the End-to-End Integration Suite.
+// Its one-line IF EXISTS comma list must retain both targets, not only the
+// grammar production's one parsed object_reference.
+func TestEcosystemFixtureDropMigrationRecordsBothTargets(t *testing.T) {
 	t.Parallel()
 
 	path := filepath.Join(
@@ -49,7 +49,7 @@ func TestGoldenCorpusDropMigrationRecordsBothTargets(t *testing.T) {
 	)
 	targets := sqlMigrationTargetsForTool(t, parseSQLTestFile(t, path), "flyway")
 	if got, want := len(targets), 2; got != want {
-		t.Fatalf("B-7 DROP migration target count = %d, want %d: %#v", got, want, targets)
+		t.Fatalf("DROP migration target count = %d, want %d: %#v", got, want, targets)
 	}
 	payload := map[string]any{"sql_migrations": []map[string]any{{"tool": "flyway", "migration_targets": targets}}}
 	assertSQLMigrationTarget(t, payload, "flyway", "SqlTable", "public.users", "drop", 2)

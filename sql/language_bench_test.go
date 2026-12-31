@@ -79,9 +79,8 @@ ALTER TABLE public.users ADD COLUMN last_seen TIMESTAMPTZ;
 `
 
 // BenchmarkParseComprehensive measures one full SQL parse over a representative
-// multi-construct document. It is the tracked baseline for the regex-to-AST
-// migration recorded in README.md (Performance Evidence / No-Regression
-// Evidence). Run with:
+// multi-construct document. It is the tracked baseline for the AST parser
+// recorded in README.md. Run with:
 //
 //	go test ./internal/parser/sql -run '^$' -bench BenchmarkParseComprehensive -benchmem
 func BenchmarkParseComprehensive(b *testing.B) {

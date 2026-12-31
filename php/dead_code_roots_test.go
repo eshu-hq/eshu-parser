@@ -61,13 +61,12 @@ func cloneNodeForTest(n *tree_sitter.Node) *tree_sitter.Node {
 	return &clone
 }
 
-// TestPHPClassConstantClassNameSkipsNonClassConstants locks in a codex-found
-// correctness fix for #4844 (PR #4913): the search must keep scanning past a
-// class_constant_access_expression that is NOT a `::class` literal (e.g. a
-// plain enum/const value used as a ternary condition) and take the first one
-// that actually is `Class::class`, exactly as the old shared.WalkNamed
-// callback did (it only stopped once the text ended in "::class"). A version
-// that matches on node kind alone and checks the "::class" suffix only after
+// TestPHPClassConstantClassNameSkipsNonClassConstants verifies that the search
+// keeps scanning past a class_constant_access_expression that is NOT a `::class`
+// literal (e.g. a plain enum/const value used as a ternary condition) and takes
+// the first one that actually is `Class::class`, matching shared.WalkNamed
+// semantics (only stopping once the text ends in "::class"). A version that
+// matches on node kind alone and checks the "::class" suffix only after
 // stopping the search silently drops the route target whenever a non-::class
 // class-constant access appears earlier in the subtree, e.g. a feature-flag
 // gated controller selection or an Elvis-operator fallback.

@@ -242,19 +242,18 @@ func TestDecide(t *testing.T) {
 			wantReason: rubycontroller.ReasonAccepted,
 		},
 		{
-			// #5733 P1 (codex review of #5500): an ABSOLUTE reference "::Base"
+			// An ABSOLUTE reference "::Base"
 			// (Ruby: `class Admin::OrdersController < ::Base`) must resolve ONLY
 			// through the top-level bare name, never through the enclosing
 			// namespace search real Ruby applies to a RELATIVE reference. The
 			// real "::Base" is external to the corpus (e.g. a gem); the
 			// in-corpus "Admin::Base" is an unrelated, coincidentally-named
-			// class that merely shares OrdersController's own namespace. Before
-			// the fix, the leading "::" was stripped before reaching the
-			// lexical-scope search, so it wrongly exact-matched "Admin::Base"
-			// and downgraded a controller whose true base cannot be resolved
-			// in-corpus. With zero true top-level candidates, this must fall to
-			// the pre-#5500 suffix-only ambiguous keep, exactly as it did before
-			// #5500 ever ran.
+			// class that merely shares OrdersController's own namespace. Without
+			// preserving the leading "::" into the lexical-scope search, it
+			// wrongly exact-matched "Admin::Base" and downgraded a controller
+			// whose true base cannot be resolved in-corpus. With zero true
+			// top-level candidates, this must fall back to suffix-only ambiguous
+			// keep.
 			name:  "absolute top-level reference bypasses lexical scope and stays ambiguous-keep",
 			class: "Admin::OrdersController",
 			classes: map[string][]string{

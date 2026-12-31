@@ -89,7 +89,7 @@ func benchmarkDartFixture(b *testing.B) string {
 // extraction-step-only benchmark is no longer separable after the fold (call
 // detection has no standalone entry point).
 //
-// No-Regression Evidence. This is output-preserving: function_calls rows are
+// Output parity: function_calls rows are byte-identical to the two-pass walk
 // byte-identical to the two-pass walk (same names, full_names, line numbers,
 // order), proven 0/0 across the dart_comprehensive corpus (including
 // parameter_defaults.dart, whose call sites live inside the signature subtrees

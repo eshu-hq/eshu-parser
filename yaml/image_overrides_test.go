@@ -74,8 +74,7 @@ image:
 			wantDigest:     "sha256:def789abc012",
 		},
 		{
-			// P3 (independent review): inline digest AND a sibling tag together
-			// -- an untested combination distinct from
+			// Inline digest AND a sibling tag together -- distinct from
 			// sibling_digest_key_plus_sibling_tag above (that case has a
 			// SIBLING digest key; this one has the digest embedded IN the
 			// repository string). Both fields must populate: the sibling `tag:`

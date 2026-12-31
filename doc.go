@@ -30,9 +30,9 @@
 // that LookupByPath resolves by hardcoded path rules outside the binding lists;
 // the table footnote renders them, and a test resolves each example path.
 //
-// No-Regression Evidence: LanguageProvider dispatch is provider-first but
-// preserves legacy built-in adapters when a definition has no provider, so
-// existing parser output remains unchanged.
+// Compatibility: LanguageProvider dispatch is provider-first and preserves
+// built-in adapters when a definition has no registered provider, keeping
+// existing parser output unchanged.
 //
 // Diagnostic Logging: Engine.WithLogger, Options.Logger, and
 // PreScanRequest.Logger inject a *slog.Logger for parser diagnostic events

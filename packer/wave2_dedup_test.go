@@ -5,8 +5,8 @@ package packer
 
 import "testing"
 
-// TestResolveSafePackerVarsResolvesEveryUserVarQuotingForm pins the Wave 2
-// migration of resolveSafePackerVars to textutil.FirstNonEmpty: the legacy
+// TestResolveSafePackerVarsResolvesEveryUserVarQuotingForm pins
+// resolveSafePackerVars's use of textutil.FirstNonEmpty: the legacy
 // {{user ...}} reference resolves whether the variable name arrives in
 // backticks, double quotes, or single quotes, because exactly one capture
 // group carries the name in each form.

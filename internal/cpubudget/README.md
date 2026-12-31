@@ -86,8 +86,8 @@ NOT routed: `interproc` is a standard-library-only SDK package, so importing
   `internal/coordinator` → `internal/collector`, and `internal/runtime` also imports
   `internal/recovery` → `internal/projector` → `internal/reducer`.
   `cpubudget` has zero internal dependencies, so every package that needs
-  the usable-CPU count can import it safely — `internal/parser` included
-   (routed as of).
+  the usable-CPU count can import it safely — `go_package_interface_prescan.go`
+  included.
 - **This relies on the Go toolchain, not on this package, to read cgroups.**
   `TestGoDirectiveSupportsAutomaticGOMAXPROCS` in `cpubudget_test.go` asserts
   this module's `go.mod` `go` directive is `>= 1.25`. If that directive is
@@ -106,9 +106,7 @@ NOT routed: `interproc` is a standard-library-only SDK package, so importing
 
 ## Related docs
 
-- `go/internal/runtime/README.md` — `ConfigureMemoryLimit`, the memory-side
-  sibling. Memory has no Go-runtime-native cgroup awareness, so it still
-  needs its own handwritten cgroup-limit reader and an active configuration
-  call; CPU does not.
-- (retired evidence record) — no-regression
-  evidence for the cgroup-CPU-sizing change and the full routing table.
+- `go/internal/runtime/README.md` (in `eshu`) — `ConfigureMemoryLimit`, the
+  memory-side sibling. Memory has no Go-runtime-native cgroup awareness, so it
+  still needs its own handwritten cgroup-limit reader and an active
+  configuration call; CPU does not.

@@ -18,21 +18,20 @@ terraform {
   # filepath.Join(<this repo's checkout root>, "terraform.tfstate") -- no
   # module-relative directory component.
   #
-  # This fixture exists because, before issue #5594's golden-corpus follow-up,
-  # the corpus had exactly ONE backend fixture (terraform_comprehensive's
-  # `backend "s3" {}`, deliberately aligned with
-  # testdata/cassettes/terraformstate/supply-chain-demo.json by issue #5442)
-  # and ZERO `backend "local" {}` fixtures -- so the default-path fix itself
-  # had no live golden-corpus coverage. The state side of this fixture's
+  # This fixture provides End-to-End Integration Suite coverage for a
+  # `backend "local" {}` block alongside terraform_comprehensive's
+  # `backend "s3" {}` fixture (aligned with
+  # testdata/cassettes/terraformstate/supply-chain-demo.json).
+  # Without it, the default-path resolution for local backends would have no
+  # live integration coverage. The state side of this fixture's
   # backend lives in the SAME cassette file, under a scope whose scope_id is
   # the $LOCAL_BACKEND_SCOPE_ID$ sentinel: a BackendLocal locator is an
   # absolute path rooted at this repo's real, run-time git-checkout location
-  # (scripts/verify-golden-corpus-gate.sh stages every fixture inside a fresh
+  # (the integration runner stages every fixture inside a fresh
   # `mktemp -d` per run), so neither the cassette nor this snapshot can pin
-  # the resolved scope_id as a literal. scripts/verify-golden-corpus-gate.sh
+  # the resolved scope_id as a literal. The integration runner
   # resolves it after bootstrap-index commits this repo's `repository` fact,
-  # via `golden-corpus-gate -print-local-backend-scope-id` (see
-  # go/cmd/golden-corpus-gate/local_backend_scope_id.go), and substitutes it
+  # via the local-backend scope-id helper, and substitutes it
   # into both the cassette and the snapshot's query shapes before the query
   # phase runs.
   #
@@ -42,7 +41,7 @@ terraform {
   # non-vacuous "exact" outcome finding materializes for this scope --
   # distinct from terraform_comprehensive's S3-backed scope, and distinct
   # from the deliberately-unresolvable orphaned-backend scope in the same
-  # cassette (issue #5594) that proves the "unresolved" outcome instead.
+  # cassette that proves the "unresolved" outcome instead.
   backend "local" {}
 }
 

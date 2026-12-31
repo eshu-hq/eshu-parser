@@ -186,9 +186,9 @@ custom_routes = [
 }
 
 func TestBuildPythonFrameworkSemanticsDjangoRequiresDispatcherImport(t *testing.T) {
-	// Negative (Codex P2): a module that imports from django.urls but only
-	// imports non-dispatcher names (reverse) must NOT emit route_entries even
-	// when a local helper shadows a dispatcher name under urlpatterns.
+	// Negative: a module that imports from django.urls but only imports
+	// non-dispatcher names (reverse) must NOT emit route_entries even when a
+	// local helper shadows a dispatcher name under urlpatterns.
 	root, source, closer := parsePythonForTest(t, `from django.urls import reverse
 from django.views import View
 

@@ -42,7 +42,7 @@ collector packages, graph storage, or reducer code.
 `groovy_language_test.go` and `groovy_jenkins_golden_fixture_test.go` (external
 package `groovy_test`, relocated from the parent) drive
 `parser.DefaultEngine().ParsePath` and `PreScanPaths` against Jenkinsfile and
-golden-corpus fixtures: 7 test functions, from
+ecosystem fixtures: 7 test functions, from
 `rg --no-filename -o '^func Test' groovy_language_test.go groovy_jenkins_golden_fixture_test.go | wc -l`.
 They may import `internal/parser` because they sit in the external `groovy_test`
 package: an external test package is compiled separately from `internal/parser`

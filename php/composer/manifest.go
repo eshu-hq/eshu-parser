@@ -98,7 +98,7 @@ func readManifest(path string) (manifest, bool) {
 		return manifest{}, false
 	}
 	return manifestCache.Get(path, stat, func() manifest {
-		content, err := shared.ReadFileCapped(path) // #nosec G304 -- reads an indexed repository composer.json at a path found by the nearest-file walk under the scan target; capped at shared.SourceReadCap (#8986)
+		content, err := shared.ReadFileCapped(path) // #nosec G304 -- reads an indexed repository composer.json at a path found by the nearest-file walk under the scan target; capped at shared.SourceReadCap
 		if err != nil {
 			return manifest{}
 		}

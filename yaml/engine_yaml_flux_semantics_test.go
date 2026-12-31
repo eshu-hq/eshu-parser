@@ -66,10 +66,9 @@ spec:
 	assertBucketContainsFieldValue(t, got, "flux_kustomizations", "target_namespace", "production")
 }
 
-// TestDefaultEngineParsePathYAMLFluxSourceReposGenerateNameStayDistinct is the
-// #5360 PR A codex P2 identity proof: two generateName-only GitRepository docs
-// in one multi-document file must produce TWO distinct flux_git_repositories
-// rows, each with an empty name (never fabricated "<nil>") and its own
+// TestDefaultEngineParsePathYAMLFluxSourceReposGenerateNameStayDistinct proves
+// identity separation: two generateName-only GitRepository docs in one
+// multi-document file must produce TWO distinct flux_git_repositories rows, each with an empty name (never fabricated "<nil>") and its own
 // generate_name, distinguished by the distinct document start line the `---`
 // separator forces. This is the identity boundary the constructor doc comments
 // rely on: (repo_id, path, label, name="", start_line) is unique because two

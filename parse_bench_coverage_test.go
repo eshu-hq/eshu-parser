@@ -72,8 +72,8 @@ func benchmarkedParserKeys() map[string]string {
 	return covered
 }
 
-// TestBenchmarkParseCoversEveryRegisteredParser is the coverage guard for
-// B-3 (#3796): every registered parser definition MUST be either benchmarked by
+// TestBenchmarkParseCoversEveryRegisteredParser is the benchmark coverage
+// guard: every registered parser definition MUST be either benchmarked by
 // BenchmarkParse / BenchmarkParseConfig or listed in benchExemptParsers with a
 // non-empty reason. A registered parser that is neither is a silent gap in the
 // parse-cost matrix and fails this test.

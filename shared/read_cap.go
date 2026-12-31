@@ -16,9 +16,9 @@ import (
 // return ErrSourceTooLarge instead of its bytes, and the git collector skips
 // the file at discovery from its recorded size.
 //
-// The value is 64 MiB. The largest lock file in the repository and the golden
-// corpus measured 274,035 bytes (the root package-lock.json), and the largest
-// golden-corpus lock file 743 bytes, so the cap leaves more than two hundred
+// The value is 64 MiB. The largest lock file in the repository and end-to-end
+// fixture suite measured 274,035 bytes (the root package-lock.json), and the
+// largest fixture lock file 743 bytes, so the cap leaves more than two hundred
 // times headroom over every measured lock file while bounding the memory one
 // parse worker can spend on a single hostile or generated file. Per-parser caps
 // (for example the 2 MiB Gradle catalog cap and the 1 MiB JavaScript and PHP

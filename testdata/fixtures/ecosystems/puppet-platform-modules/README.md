@@ -1,7 +1,8 @@
 # puppet-platform-modules
 
-B-7 corpus fixture. An r10k `Puppetfile` whose `acme-base` module is sourced
-from the `deployable-source` repository, declared with an explicit git source:
+End-to-End Integration Suite fixture. An r10k `Puppetfile` whose `acme-base`
+module is sourced from the `deployable-source` repository, declared with an
+explicit git source:
 
 ```ruby
 mod 'acme-base',
@@ -11,11 +12,10 @@ mod 'acme-base',
 
 This produces a `PUPPET_MODULE_REFERENCE` evidence fact that resolves to the
 in-corpus `deployable-source` repository, materialising a
-`(:Repository)-[:DEPENDS_ON]->(:Repository)` edge. The golden-corpus gate's
-`rc-32` asserts it as an evidence-filtered required correlation so the Puppet
-module-dependency verb is isolated from the package-consumption (`rc-3`) and
-Ansible role (`rc-30`) `DEPENDS_ON` edges (see the snapshot's `evidence_kinds`
-predicate).
+`(:Repository)-[:DEPENDS_ON]->(:Repository)` edge. The End-to-End Integration
+Suite asserts it as an evidence-filtered required correlation so the Puppet
+module-dependency verb is isolated from package-consumption and Ansible role
+`DEPENDS_ON` edges (see the Expected Snapshot's `evidence_kinds` predicate).
 
 Forge-only `mod` entries (no `:git` source) are intentionally inert: the emitter
 resolves only modules that name an explicit git URL, so it never fabricates a

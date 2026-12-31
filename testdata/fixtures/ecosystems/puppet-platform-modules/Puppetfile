@@ -1,10 +1,10 @@
 # r10k Puppetfile for the platform module set. Each `mod` with an explicit
 # `:git` source names the module-owning repository. The acme-base module is
 # sourced from the in-corpus deployable-source repository, which makes this repo
-# DEPENDS_ON deployable-source. This mirrors the package-consumption (rc-3) and
-# Ansible role (rc-30) DEPENDS_ON edges but expressed through Puppet module
-# resolution, exercising the PUPPET_MODULE_REFERENCE evidence path in the B-7
-# gate.
+# DEPENDS_ON deployable-source. This mirrors package-consumption and
+# Ansible role DEPENDS_ON edges but expressed through Puppet module
+# resolution, exercising the PUPPET_MODULE_REFERENCE evidence path in
+# integration tests.
 
 forge 'https://forge.puppet.com'
 

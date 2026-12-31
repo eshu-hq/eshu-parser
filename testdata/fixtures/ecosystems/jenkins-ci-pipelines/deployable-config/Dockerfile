@@ -1,4 +1,4 @@
-# B-7 sibling-seed fixture (#8540). This Dockerfile names the
+# Sibling-seed integration fixture. This Dockerfile names the
 # deployable-config deployable unit for the Jenkins repository, so the
 # workload materializer pairs it SAME_NAME with the deployable-config
 # repository's own workload, giving the catalog SAME_NAME sibling read its
