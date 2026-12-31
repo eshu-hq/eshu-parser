@@ -4,8 +4,8 @@
 package environment
 
 // NamespaceLabelKeys is the documented set of Kubernetes namespace label keys
-// checked, in order, for an alias-recognized environment declaration (issue
-// ): a plain "environment" key plus the Kubernetes-recommended
+// checked, in order, for an alias-recognized environment declaration: a plain
+// "environment" key plus the Kubernetes-recommended
 // "app.kubernetes.io/environment" common label
 // (https://kubernetes.io/docs/concepts/overview/working-with-objects/common-labels/).
 // docs/public/reference/environment-alias-contract.md names no single key, so

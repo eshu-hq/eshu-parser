@@ -8,8 +8,8 @@ import (
 	"strings"
 )
 
-// This file builds the image_overrides parsed_file_data bucket (issue
-// ): per-image container tag/digest version truth for Helm values
+// This file builds the image_overrides parsed_file_data bucket: per-image
+// container tag/digest version truth for Helm values
 // "image:" blocks and Kustomize kustomization.yaml "images:" lists. Both
 // existing producers deliberately discard this information from their own
 // buckets -- helm_values[].image_repositories strips tag/digest

@@ -92,8 +92,7 @@ func stripTrailingCommas(source string) string {
 // stripTrailingCommasWithOffsets is stripTrailingCommas plus a parallel
 // offset map with the same contract as stripJSONCCommentsWithOffsets:
 // offsets[j] is the byte index in source that produced result[j], for every j
-// in [0, len(result)], with offsets[len(result)] == len(source) (issue
-// ).
+// in [0, len(result)], with offsets[len(result)] == len(source).
 func stripTrailingCommasWithOffsets(source string) (string, []int64) {
 	var builder strings.Builder
 	offsets := make([]int64, 0, len(source)+1)

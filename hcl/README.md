@@ -117,8 +117,8 @@ instead of `terraform_providers`. Packer HCL2 files (`*.pkr.hcl` and
 Terraform block path.
 
 A `terraform_resources` row carries `environment` when its file sits under a
-directory that declares one, such as `environments/retail-qa/main.tf` (issue
-). The value is the directory name after `environment.Canonical`, so
+directory that declares one, such as `environments/retail-qa/main.tf`. The
+value is the directory name after `environment.Canonical`, so
 `platform-qa` and `retail-qa` stay distinct and `staging` becomes `stage`. A resource in
 `modules/` or at a root with no such directory has no `environment` key, and
 the infrastructure inventory counts it as `unknown`. The directory is read

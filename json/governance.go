@@ -82,8 +82,8 @@ func governanceOwnerRecord(owner map[string]any, workspace string) map[string]an
 	// it only made the parser payload claim (falsely) that no line existed.
 	// Declaring line_number: 1 explicitly is the honest version of the value
 	// this row will carry regardless, and documents the known limitation
-	// instead of implying an accuracy fix that never took effect (issue
-	// ). Threading a genuine "no source line" sentinel through
+	// instead of implying an accuracy fix that never took effect. Threading a
+	// genuine "no source line" sentinel through
 	// shape.Entity/content.EntityRecord.StartLine -- a Postgres NOT NULL
 	// column read by dozens of query/export/UI call sites across every
 	// language parser, and hard-validated by content_writer.go's Write() --
