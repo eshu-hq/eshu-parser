@@ -119,6 +119,8 @@ func sanitizeTFVarsSkeleton(source []byte) []byte {
 
 func isBareRedactedSkeletonLine(line string) bool {
 	trimmed := strings.TrimSpace(line)
+	trimmed = strings.TrimSuffix(trimmed, ",")
+	trimmed = strings.TrimSpace(trimmed)
 	if !strings.HasPrefix(trimmed, redactedMarkerPrefix) {
 		return false
 	}
@@ -127,7 +129,7 @@ func isBareRedactedSkeletonLine(line string) bool {
 	}
 	for i := len(redactedMarkerPrefix); i < len(trimmed); i++ {
 		c := trimmed[i]
-		if (c < 'A' || c > 'Z') && (c < '0' || c > '9') && c != '_' {
+		if (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (c < '0' || c > '9') && c != '_' {
 			return false
 		}
 	}

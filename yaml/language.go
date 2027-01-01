@@ -391,7 +391,8 @@ func appendYAMLDocument(payload map[string]any, path string, filename string, do
 			for _, row := range rows {
 				shared.AppendBucket(payload, "salt_gitfs_remotes", row)
 			}
-		} else if _, hasParams := payload["config_params"]; !hasParams {
+		}
+		if _, hasParams := payload["config_params"]; !hasParams {
 			attachConfigParams(payload, document)
 		}
 		return

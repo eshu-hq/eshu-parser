@@ -161,7 +161,9 @@ dynamic_key = "${var.env}/terraform.tfstate"
 redacted_v  = "REDACTED_TOKEN"
 db_password = "SUPER_SECRET_PASSWORD"
 tags        = { env = "prod" }
-REDACTED_GENERIC_SECRET
+REDACTED_value
+REDACTED_aws_access_key
+REDACTED_password_literal
 `)
 	got, err := Parse(tfvarsPath, false, shared.Options{})
 	if err != nil {

@@ -15,9 +15,9 @@ Structured parsers for Ruby-DSL configuration management manifests:
 - Comments starting with `#` outside single- or double-quoted strings are
   stripped without altering line numbers; `#` characters inside quoted URLs or
   fragments are preserved.
-- Each `mod` or `cookbook` declaration is scoped independently from its
-  declaration line until the next top-level directive (`mod`, `forge`,
-  `moduledir`, `cookbook`, `source`, `metadata`, `group`, `end`) or blank
-  terminator after a complete non-continuing line, preventing options from
-  bleeding between adjacent declarations.
+- Each parser flushes an open declaration only on its own top-level
+  directives (`mod`, `forge`, `moduledir` in `ExtractPuppetModules`;
+  `cookbook`, `source`, `metadata`, `group`, `end`, `solver` in
+  `ExtractChefCookbooks`). Blank lines do not end a declaration, so
+  blank-separated option lines stay attached to the active entry.
 - Emitted buckets are sorted deterministically by `line_number` and `name`.

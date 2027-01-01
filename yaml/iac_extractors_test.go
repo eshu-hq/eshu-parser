@@ -209,6 +209,7 @@ func TestParseSaltGitFSRemotesAndNegatives(t *testing.T) {
 
 	saltPath := writeYAMLTestFile(t, "master.yaml", `fileserver_backend:
   - gitfs
+gitfs_provider: pygit2
 gitfs_remotes:
   - https://github.com/acme/deployable-source
   - https://github.com/acme/network-formulas:
@@ -224,10 +225,10 @@ gitfs_remotes:
 	if len(remotes) != 2 {
 		t.Fatalf("len(salt_gitfs_remotes) = %d, want 2: %#v", len(remotes), remotes)
 	}
-	if remotes[0]["git_source"] != "https://github.com/acme/deployable-source" || remotes[0]["line_number"] != 4 {
+	if remotes[0]["git_source"] != "https://github.com/acme/deployable-source" || remotes[0]["line_number"] != 5 {
 		t.Errorf("remotes[0] = %#v", remotes[0])
 	}
-	if remotes[1]["git_source"] != "https://github.com/acme/network-formulas" || remotes[1]["line_number"] != 5 {
+	if remotes[1]["git_source"] != "https://github.com/acme/network-formulas" || remotes[1]["line_number"] != 6 {
 		t.Errorf("remotes[1] = %#v", remotes[1])
 	}
 	opts, _ := remotes[1]["options"].(map[string]string)
@@ -236,6 +237,10 @@ gitfs_remotes:
 	}
 	if _, leaked := opts["api_token"]; leaked {
 		t.Fatalf("secret option leaked into salt_gitfs_remotes: %#v", opts)
+	}
+	params, ok := got["config_params"].(map[string]string)
+	if !ok || params["gitfs_provider"] != "pygit2" {
+		t.Fatalf("salt config_params = %#v, want gitfs_provider=pygit2", got["config_params"])
 	}
 
 	negPath := writeYAMLTestFile(t, "nested.yaml", `# gitfs_remotes:
