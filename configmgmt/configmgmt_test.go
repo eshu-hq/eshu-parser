@@ -153,3 +153,45 @@ cookbook 'rocket-ref', :git => 'https://github.com/acme/rocket#frag', :ref => 'd
 		t.Fatalf("ParseBerksfile is non-deterministic")
 	}
 }
+
+func TestParsePuppetfileAndBerksfileStripUserinfoCaseInsensitiveAndBlankLines(t *testing.T) {
+	t.Parallel()
+
+	puppetContent := `MOD 'acme-upper',
+  :GIT => 'https://user:tok@github.com/org/repo.git',
+
+  :REF => 'v1.0.0'
+
+mod 'acme-scp',
+  git: 'git@github.com:org/repo.git'
+`
+	puppetRows := ExtractPuppetModules(puppetContent, "Puppetfile")
+	if len(puppetRows) != 2 {
+		t.Fatalf("len(puppetRows) = %d, want 2: %#v", len(puppetRows), puppetRows)
+	}
+	if puppetRows[0]["name"] != "acme-upper" || puppetRows[0]["git_source"] != "https://github.com/org/repo.git" || puppetRows[0]["ref"] != "v1.0.0" {
+		t.Errorf("puppetRows[0] = %#v", puppetRows[0])
+	}
+	if puppetRows[1]["name"] != "acme-scp" || puppetRows[1]["git_source"] != "git@github.com:org/repo.git" {
+		t.Errorf("puppetRows[1] = %#v", puppetRows[1])
+	}
+
+	chefContent := `COOKBOOK 'acme-upper',
+  GIT: 'https://user:tok@github.com/org/repo.git'
+
+  BRANCH: 'main'
+
+cookbook 'acme-scp',
+  :git => 'git@github.com:org/repo.git'
+`
+	chefRows := ExtractChefCookbooks(chefContent, "Berksfile")
+	if len(chefRows) != 2 {
+		t.Fatalf("len(chefRows) = %d, want 2: %#v", len(chefRows), chefRows)
+	}
+	if chefRows[0]["name"] != "acme-upper" || chefRows[0]["git_source"] != "https://github.com/org/repo.git" || chefRows[0]["branch"] != "main" {
+		t.Errorf("chefRows[0] = %#v", chefRows[0])
+	}
+	if chefRows[1]["name"] != "acme-scp" || chefRows[1]["git_source"] != "git@github.com:org/repo.git" {
+		t.Errorf("chefRows[1] = %#v", chefRows[1])
+	}
+}

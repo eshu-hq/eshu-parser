@@ -4,43 +4,45 @@
 package yaml
 
 import (
-	"strings"
-
 	"github.com/eshu-hq/eshu-parser/shared"
 	yamlv3 "gopkg.in/yaml.v3"
 )
 
 // extractSaltGitFSRemotes extracts top-level Salt `gitfs_remotes` entries
-// (both plain scalar URL entries and single-key mapping entries with nested
-// options) with real YAML node line numbers.
+// (both plain string scalar URL entries and mapping entries whose first key is
+// the URL, including multi-key mappings with sibling options) with real YAML
+// node line numbers, userinfo stripping, and URL deduplication.
 func extractSaltGitFSRemotes(
 	document map[string]any,
 	path string,
 	lineNumber int,
 	rootNode *yamlv3.Node,
 ) []map[string]any {
-	rawRemotes, ok := document["gitfs_remotes"].([]any)
-	if !ok || len(rawRemotes) == 0 {
+	if _, ok := document["gitfs_remotes"].([]any); !ok {
+		return nil
+	}
+	remotesNode := yamlMappingChild(rootNode, "gitfs_remotes")
+	if remotesNode == nil || remotesNode.Kind != yamlv3.SequenceNode || len(remotesNode.Content) == 0 {
 		return nil
 	}
 
-	var itemNodes []*yamlv3.Node
-	if remotesNode := yamlMappingChild(rootNode, "gitfs_remotes"); remotesNode != nil && remotesNode.Kind == yamlv3.SequenceNode {
-		itemNodes = remotesNode.Content
-	}
-
-	rows := make([]map[string]any, 0, len(rawRemotes))
-	for idx, rawEntry := range rawRemotes {
-		var itemNode *yamlv3.Node
-		if idx < len(itemNodes) {
-			itemNode = itemNodes[idx]
+	seen := map[string]struct{}{}
+	rows := make([]map[string]any, 0, len(remotesNode.Content))
+	for _, rawNode := range remotesNode.Content {
+		itemNode := unwrapYAMLAlias(rawNode)
+		if itemNode == nil {
+			continue
 		}
-		switch entry := rawEntry.(type) {
-		case string:
-			url := strings.TrimSpace(entry)
+		switch itemNode.Kind {
+		case yamlv3.ScalarNode:
+			url := shared.StripURLUserinfo(yamlNodeStringScalar(itemNode))
 			if url == "" {
 				continue
 			}
+			if _, exists := seen[url]; exists {
+				continue
+			}
+			seen[url] = struct{}{}
 			rows = append(rows, map[string]any{
 				"name":        url,
 				"line_number": nodeLineOr(itemNode, lineNumber),
@@ -48,64 +50,76 @@ func extractSaltGitFSRemotes(
 				"path":        path,
 				"lang":        "yaml",
 			})
-		case map[string]any:
-			if len(entry) != 1 {
+		case yamlv3.MappingNode:
+			if len(itemNode.Content) < 2 {
 				continue
 			}
-			for key, rawOpts := range entry {
-				url := strings.TrimSpace(key)
-				if url == "" {
-					continue
-				}
-				entryLine := nodeLineOr(itemNode, lineNumber)
-				if itemNode != nil && itemNode.Kind == yamlv3.MappingNode && len(itemNode.Content) >= 2 && itemNode.Content[0].Line > 0 {
-					entryLine = itemNode.Content[0].Line
-				}
-				row := map[string]any{
-					"name":        url,
-					"line_number": entryLine,
-					"git_source":  url,
-					"path":        path,
-					"lang":        "yaml",
-				}
-				if opts := extractSaltRemoteOptions(rawOpts); len(opts) > 0 {
-					row["options"] = opts
-				}
-				rows = append(rows, row)
+			keyNode := itemNode.Content[0]
+			url := shared.StripURLUserinfo(yamlNodeStringScalar(keyNode))
+			if url == "" {
+				continue
 			}
+			if _, exists := seen[url]; exists {
+				continue
+			}
+			seen[url] = struct{}{}
+			entryLine := nodeLineOr(keyNode, nodeLineOr(itemNode, lineNumber))
+			row := map[string]any{
+				"name":        url,
+				"line_number": entryLine,
+				"git_source":  url,
+				"path":        path,
+				"lang":        "yaml",
+			}
+			if opts := extractSaltRemoteNodeOptions(itemNode); len(opts) > 0 {
+				row["options"] = opts
+			}
+			rows = append(rows, row)
 		}
 	}
 	return rows
 }
 
-func extractSaltRemoteOptions(raw any) map[string]string {
+func extractSaltRemoteNodeOptions(mappingNode *yamlv3.Node) map[string]string {
 	opts := map[string]string{}
-	addPair := func(key string, val any) {
-		key = strings.TrimSpace(key)
+	addPair := func(keyNode, valNode *yamlv3.Node) {
+		key := yamlNodeStringScalar(keyNode)
 		if key == "" || shared.IsSecretKeyName(key) {
 			return
 		}
-		strVal := cleanYAMLString(val)
-		if strVal == "" {
+		val := yamlNodeStringScalar(valNode)
+		if val == "" || shared.IsSecretConfigValue(val) {
 			return
 		}
-		opts[key] = strVal
+		opts[key] = shared.StripURLUserinfo(val)
 	}
-	switch typed := raw.(type) {
-	case map[string]any:
-		for _, key := range sortedMapKeysAny(typed) {
-			addPair(key, typed[key])
+	collectMapping := func(m *yamlv3.Node) {
+		m = unwrapYAMLAlias(m)
+		if m == nil || m.Kind != yamlv3.MappingNode {
+			return
 		}
-	case []any:
-		for _, item := range typed {
-			m, ok := item.(map[string]any)
-			if !ok {
-				continue
-			}
-			for _, key := range sortedMapKeysAny(m) {
-				addPair(key, m[key])
+		for i := 0; i+1 < len(m.Content); i += 2 {
+			addPair(m.Content[i], m.Content[i+1])
+		}
+	}
+
+	if len(mappingNode.Content) >= 2 {
+		valNode := unwrapYAMLAlias(mappingNode.Content[1])
+		if valNode != nil {
+			switch valNode.Kind {
+			case yamlv3.MappingNode:
+				collectMapping(valNode)
+			case yamlv3.SequenceNode:
+				for _, item := range valNode.Content {
+					collectMapping(item)
+				}
 			}
 		}
+	}
+	// Multi-key mapping items (e.g. `- https://host/repo:\n  root: salt`) place
+	// option keys as siblings after the first URL key.
+	for i := 2; i+1 < len(mappingNode.Content); i += 2 {
+		addPair(mappingNode.Content[i], mappingNode.Content[i+1])
 	}
 	if len(opts) == 0 {
 		return nil

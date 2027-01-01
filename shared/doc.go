@@ -68,4 +68,10 @@
 // LoggerOrDiscard and Options.LoggerOrDiscard normalize optional *slog.Logger
 // injection for child parser packages, falling back to a shared
 // slog.DiscardHandler logger so library code never writes to slog.Default().
+//
+// StripURLUserinfo strips embedded user[:pass]@ credentials from scheme-bearing
+// URLs while preserving scp-style git@host:org/repo.git references, and
+// IsSecretConfigValue screens scalar configuration values for inline URL
+// userinfo, credential query/connection parameters, Ansible Vault ciphertext,
+// and redaction markers.
 package shared

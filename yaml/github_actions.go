@@ -18,11 +18,27 @@ var ghaWorkflowInputRepoKeys = []string{
 }
 
 func isGitHubActionsWorkflowPath(path string) bool {
-	slashed := strings.ToLower(filepath.ToSlash(path))
-	if !strings.HasSuffix(slashed, ".yml") && !strings.HasSuffix(slashed, ".yaml") {
+	slashed := strings.ToLower(filepath.ToSlash(strings.TrimSpace(path)))
+	var rel string
+	switch {
+	case strings.HasPrefix(slashed, ".github/workflows/"):
+		rel = strings.TrimPrefix(slashed, ".github/workflows/")
+	default:
+		idx := strings.LastIndex(slashed, "/.github/workflows/")
+		if idx < 0 {
+			return false
+		}
+		rel = slashed[idx+len("/.github/workflows/"):]
+	}
+	if rel == "" || strings.Contains(rel, "/") {
 		return false
 	}
-	return strings.HasPrefix(slashed, ".github/workflows/") || strings.Contains(slashed, "/.github/workflows/")
+	for _, ext := range []string{".yml", ".yaml"} {
+		if strings.HasSuffix(rel, ext) && strings.TrimSuffix(rel, ext) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 func isGitHubActionsActionFile(filename string, document map[string]any) bool {
@@ -74,7 +90,7 @@ func extractGitHubWorkflowReferences(
 		jobNode := yamlMappingChild(jobsNode, jobName)
 		jobLine := nodeLineOr(jobNode, lineNumber)
 
-		if uses := cleanYAMLString(jobMap["uses"]); uses != "" {
+		if uses := yamlStringScalar(jobMap["uses"]); uses != "" {
 			usesLine := nodeLineOr(yamlMappingChild(jobNode, "uses"), jobLine)
 			if row := buildGHAReusableWorkflowRow(uses, jobName, path, usesLine); row != nil {
 				rows = append(rows, row)
@@ -143,7 +159,7 @@ func extractGHAStepRows(
 			stepNode = stepNodes[idx]
 		}
 		stepLine := nodeLineOr(stepNode, fallbackLine)
-		uses := cleanYAMLString(stepMap["uses"])
+		uses := yamlStringScalar(stepMap["uses"])
 		if uses == "" {
 			continue
 		}
@@ -151,7 +167,7 @@ func extractGHAStepRows(
 
 		if isGHACheckoutUses(uses) {
 			if withMap, ok := stepMap["with"].(map[string]any); ok {
-				if repo := cleanYAMLString(withMap["repository"]); repo != "" {
+				if repo := yamlStringScalar(withMap["repository"]); repo != "" {
 					withNode := yamlMappingChild(stepNode, "with")
 					repoLine := nodeLineOr(yamlMappingChild(withNode, "repository"), usesLine)
 					row := map[string]any{
@@ -180,7 +196,7 @@ func extractGHAStepRows(
 				"raw_ref":           uses,
 				"action_repository": actionRepo,
 				"repo":              repo,
-				"pinned":            is40CharHexSHA(refName),
+				"pinned":            isPinnedCommitSHA(refName),
 				"path":              path,
 				"lang":              "yaml",
 			}
@@ -242,7 +258,7 @@ func extractGHAInputRepoRows(
 			if idx < len(itemNodes) {
 				itemLine = nodeLineOr(itemNodes[idx], valLine)
 			}
-			add(cleanYAMLString(item), itemLine)
+			add(yamlStringScalar(item), itemLine)
 		}
 	}
 	return rows
@@ -276,7 +292,7 @@ func buildGHAReusableWorkflowRow(uses, jobName, path string, line int) map[strin
 		"raw_ref":       trimmed,
 		"repo":          repo,
 		"workflow_path": workflowPath,
-		"pinned":        is40CharHexSHA(refName),
+		"pinned":        isPinnedCommitSHA(refName),
 		"job_name":      jobName,
 		"path":          path,
 		"lang":          "yaml",
@@ -296,6 +312,7 @@ func normalizeGHALocalReusableWorkflow(uses string) (string, bool) {
 		trimmed = strings.TrimSpace(trimmed[:idx])
 	}
 	trimmed = strings.TrimPrefix(trimmed, "./")
+	trimmed = strings.TrimPrefix(trimmed, "/")
 	if !strings.HasPrefix(trimmed, ".github/workflows/") {
 		return "", false
 	}
@@ -304,7 +321,7 @@ func normalizeGHALocalReusableWorkflow(uses string) (string, bool) {
 
 func parseGHARemoteReusableWorkflow(uses string) (repo, workflowPath, refName string, ok bool) {
 	trimmed := strings.TrimSpace(uses)
-	if trimmed == "" || strings.HasPrefix(trimmed, "./") || strings.HasPrefix(trimmed, ".github/") || strings.HasPrefix(trimmed, "docker://") {
+	if trimmed == "" || strings.HasPrefix(trimmed, "./") || strings.HasPrefix(trimmed, "/") || strings.HasPrefix(trimmed, ".github/") || strings.HasPrefix(trimmed, "docker://") {
 		return "", "", "", false
 	}
 	base := trimmed
@@ -313,7 +330,7 @@ func parseGHARemoteReusableWorkflow(uses string) (repo, workflowPath, refName st
 		refName = strings.TrimSpace(trimmed[at+1:])
 	}
 	parts := strings.Split(base, "/")
-	if len(parts) < 4 || parts[0] == "" || parts[1] == "" {
+	if len(parts) < 3 || parts[0] == "" || parts[0] == "." || parts[1] == "" {
 		return "", "", "", false
 	}
 	if parts[2] != ".github" {
@@ -323,8 +340,7 @@ func parseGHARemoteReusableWorkflow(uses string) (repo, workflowPath, refName st
 }
 
 func isGHACheckoutUses(uses string) bool {
-	lower := strings.ToLower(strings.TrimSpace(uses))
-	return strings.HasPrefix(lower, "actions/checkout@") || lower == "actions/checkout"
+	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(uses)), "actions/checkout@")
 }
 
 // parseGHAActionUses matches the contract of actions/ref.ActionRepo while also
@@ -335,6 +351,7 @@ func parseGHAActionUses(uses string) (actionRepo, repo, actionPath, refName stri
 	if trimmed == "" ||
 		strings.HasPrefix(lower, "docker://") ||
 		strings.HasPrefix(trimmed, "./") ||
+		strings.HasPrefix(trimmed, "/") ||
 		strings.HasPrefix(trimmed, ".github/") ||
 		isGHACheckoutUses(trimmed) {
 		return "", "", "", "", false
@@ -348,7 +365,10 @@ func parseGHAActionUses(uses string) (actionRepo, repo, actionPath, refName stri
 		return "", "", "", "", false
 	}
 	parts := strings.Split(base, "/")
-	if len(parts) < 2 || strings.TrimSpace(parts[0]) == "" || strings.TrimSpace(parts[1]) == "" {
+	if len(parts) < 2 || strings.TrimSpace(parts[0]) == "" || parts[0] == "." || strings.TrimSpace(parts[1]) == "" {
+		return "", "", "", "", false
+	}
+	if len(parts) >= 3 && parts[2] == ".github" {
 		return "", "", "", "", false
 	}
 	repo = parts[0] + "/" + parts[1]
@@ -358,12 +378,13 @@ func parseGHAActionUses(uses string) (actionRepo, repo, actionPath, refName stri
 	return base, repo, actionPath, refName, true
 }
 
-func is40CharHexSHA(ref string) bool {
-	if len(ref) != 40 {
+func isPinnedCommitSHA(ref string) bool {
+	trimmed := strings.TrimSpace(ref)
+	if len(trimmed) != 40 && len(trimmed) != 64 {
 		return false
 	}
-	for i := 0; i < len(ref); i++ {
-		c := ref[i]
+	for i := 0; i < len(trimmed); i++ {
+		c := trimmed[i]
 		if (c < '0' || c > '9') && (c < 'a' || c > 'f') && (c < 'A' || c > 'F') {
 			return false
 		}

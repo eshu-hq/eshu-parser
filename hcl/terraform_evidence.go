@@ -5,6 +5,7 @@ package hcl
 
 import (
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -115,6 +116,33 @@ func sortHCLBuckets(payload map[string]any) {
 	} {
 		shared.SortNamedBucket(payload, bucket)
 	}
+	sortTerraformRepoReferences(payload)
+}
+
+func sortTerraformRepoReferences(payload map[string]any) {
+	items, _ := payload["terraform_repo_references"].([]map[string]any)
+	slices.SortFunc(items, func(left, right map[string]any) int {
+		if delta := shared.IntValue(left["line_number"]) - shared.IntValue(right["line_number"]); delta != 0 {
+			return delta
+		}
+		leftName, _ := left["name"].(string)
+		rightName, _ := right["name"].(string)
+		if cmp := strings.Compare(leftName, rightName); cmp != 0 {
+			return cmp
+		}
+		leftKind, _ := left["ref_kind"].(string)
+		rightKind, _ := right["ref_kind"].(string)
+		if cmp := strings.Compare(leftKind, rightKind); cmp != 0 {
+			return cmp
+		}
+		leftVal, _ := left["value"].(string)
+		rightVal, _ := right["value"].(string)
+		if cmp := strings.Compare(leftVal, rightVal); cmp != 0 {
+			return cmp
+		}
+		return shared.IntValue(left["byte_offset"]) - shared.IntValue(right["byte_offset"])
+	})
+	payload["terraform_repo_references"] = items
 }
 
 // extractTerraformEvidence emits structured terraform_repo_references,

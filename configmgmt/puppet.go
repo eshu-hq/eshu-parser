@@ -12,14 +12,14 @@ import (
 )
 
 var (
-	puppetModDeclPattern = regexp.MustCompile(`^\s*mod\s+['"]([^'"]+)['"](.*)$`)
-	puppetTopDirective   = regexp.MustCompile(`^\s*(?:mod|forge|moduledir)\b`)
+	puppetModDeclPattern = regexp.MustCompile(`(?i)^\s*mod\s+['"]([^'"]+)['"](.*)$`)
+	puppetTopDirective   = regexp.MustCompile(`(?i)^\s*(?:mod|forge|moduledir)\b`)
 	puppetVersionArg     = regexp.MustCompile(`^\s*,\s*['"]([^'"]+)['"]`)
-	puppetOptionGit      = regexp.MustCompile(`(?:^|[,\s])(?::git\s*=>|\bgit\s*:)\s*['"]([^'"]+)['"]`)
-	puppetOptionRef      = regexp.MustCompile(`(?:^|[,\s])(?::ref\s*=>|\bref\s*:)\s*['"]([^'"]+)['"]`)
-	puppetOptionTag      = regexp.MustCompile(`(?:^|[,\s])(?::tag\s*=>|\btag\s*:)\s*['"]([^'"]+)['"]`)
-	puppetOptionBranch   = regexp.MustCompile(`(?:^|[,\s])(?::branch\s*=>|\bbranch\s*:)\s*['"]([^'"]+)['"]`)
-	puppetOptionCommit   = regexp.MustCompile(`(?:^|[,\s])(?::commit\s*=>|\bcommit\s*:)\s*['"]([^'"]+)['"]`)
+	puppetOptionGit      = regexp.MustCompile(`(?i)(?:^|[,\s{])(?::git\s*=>|\bgit\s*:)\s*['"]([^'"]+)['"]`)
+	puppetOptionRef      = regexp.MustCompile(`(?i)(?:^|[,\s{])(?::ref\s*=>|\bref\s*:)\s*['"]([^'"]+)['"]`)
+	puppetOptionTag      = regexp.MustCompile(`(?i)(?:^|[,\s{])(?::tag\s*=>|\btag\s*:)\s*['"]([^'"]+)['"]`)
+	puppetOptionBranch   = regexp.MustCompile(`(?i)(?:^|[,\s{])(?::branch\s*=>|\bbranch\s*:)\s*['"]([^'"]+)['"]`)
+	puppetOptionCommit   = regexp.MustCompile(`(?i)(?:^|[,\s{])(?::commit\s*=>|\bcommit\s*:)\s*['"]([^'"]+)['"]`)
 )
 
 // ParsePuppetfile extracts structured puppet_modules rows from one Puppetfile.
@@ -61,14 +61,11 @@ func ExtractPuppetModules(source string, path string) []map[string]any {
 		cleaned := stripRubyComment(rawLine)
 		trimmed := strings.TrimSpace(cleaned)
 		if trimmed == "" {
-			if current != nil && !hasTrailingContinuation(current.lines) {
-				flush()
-			}
 			continue
 		}
 		if match := puppetModDeclPattern.FindStringSubmatch(cleaned); match != nil {
 			flush()
-			name := strings.TrimSpace(match[1])
+			name := shared.StripURLUserinfo(strings.TrimSpace(match[1]))
 			if name == "" {
 				continue
 			}
@@ -84,11 +81,7 @@ func ExtractPuppetModules(source string, path string) []map[string]any {
 			continue
 		}
 		if current != nil {
-			if hasTrailingContinuation(current.lines) || isOptionContinuationLine(trimmed) {
-				current.lines = append(current.lines, trimmed)
-			} else {
-				flush()
-			}
+			current.lines = append(current.lines, trimmed)
 		}
 	}
 	flush()
@@ -96,7 +89,7 @@ func ExtractPuppetModules(source string, path string) []map[string]any {
 	rows := make([]map[string]any, 0, len(decls))
 	for _, d := range decls {
 		rest := strings.Join(d.lines, " ")
-		gitSource := firstRegexGroup(puppetOptionGit, rest)
+		gitSource := shared.StripURLUserinfo(firstRegexGroup(puppetOptionGit, rest))
 		version := ""
 		if len(d.lines) > 0 {
 			version = firstRegexGroup(puppetVersionArg, d.lines[0])
@@ -167,28 +160,6 @@ func stripRubyComment(line string) string {
 		}
 	}
 	return line
-}
-
-func hasTrailingContinuation(parts []string) bool {
-	if len(parts) == 0 {
-		return false
-	}
-	last := strings.TrimSpace(parts[len(parts)-1])
-	return strings.HasSuffix(last, ",") || strings.HasSuffix(last, "\\")
-}
-
-func isOptionContinuationLine(trimmed string) bool {
-	if strings.HasPrefix(trimmed, ":") {
-		return true
-	}
-	for _, prefix := range []string{
-		"git:", "github:", "path:", "rel:", "ref:", "tag:", "branch:", "commit:",
-	} {
-		if strings.HasPrefix(trimmed, prefix) {
-			return true
-		}
-	}
-	return false
 }
 
 func firstRegexGroup(pattern *regexp.Regexp, input string) string {

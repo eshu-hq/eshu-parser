@@ -11,16 +11,16 @@ import (
 )
 
 var (
-	chefCookbookDeclPattern = regexp.MustCompile(`^\s*cookbook\s+['"]([^'"]+)['"](.*)$`)
-	chefTopDirective        = regexp.MustCompile(`^\s*(?:cookbook|source|metadata|group|end|solver)\b`)
+	chefCookbookDeclPattern = regexp.MustCompile(`(?i)^\s*cookbook\s+['"]([^'"]+)['"](.*)$`)
+	chefTopDirective        = regexp.MustCompile(`(?i)^\s*(?:cookbook|source|metadata|group|end|solver)\b`)
 	chefVersionArg          = regexp.MustCompile(`^\s*,\s*['"]([^'"]+)['"]`)
-	chefOptionGit           = regexp.MustCompile(`(?:^|[,\s])(?::git\s*=>|\bgit\s*:)\s*['"]([^'"]+)['"]`)
-	chefOptionGitHub        = regexp.MustCompile(`(?:^|[,\s])(?::github\s*=>|\bgithub\s*:)\s*['"]([^'"]+)['"]`)
-	chefOptionPath          = regexp.MustCompile(`(?:^|[,\s])(?::path\s*=>|\bpath\s*:)\s*['"]([^'"]+)['"]`)
-	chefOptionRel           = regexp.MustCompile(`(?:^|[,\s])(?::rel\s*=>|\brel\s*:)\s*['"]([^'"]+)['"]`)
-	chefOptionTag           = regexp.MustCompile(`(?:^|[,\s])(?::tag\s*=>|\btag\s*:)\s*['"]([^'"]+)['"]`)
-	chefOptionBranch        = regexp.MustCompile(`(?:^|[,\s])(?::branch\s*=>|\bbranch\s*:)\s*['"]([^'"]+)['"]`)
-	chefOptionRef           = regexp.MustCompile(`(?:^|[,\s])(?::ref\s*=>|\bref\s*:)\s*['"]([^'"]+)['"]`)
+	chefOptionGit           = regexp.MustCompile(`(?i)(?:^|[,\s{])(?::git\s*=>|\bgit\s*:)\s*['"]([^'"]+)['"]`)
+	chefOptionGitHub        = regexp.MustCompile(`(?i)(?:^|[,\s{])(?::github\s*=>|\bgithub\s*:)\s*['"]([^'"]+)['"]`)
+	chefOptionPath          = regexp.MustCompile(`(?i)(?:^|[,\s{])(?::path\s*=>|\bpath\s*:)\s*['"]([^'"]+)['"]`)
+	chefOptionRel           = regexp.MustCompile(`(?i)(?:^|[,\s{])(?::rel\s*=>|\brel\s*:)\s*['"]([^'"]+)['"]`)
+	chefOptionTag           = regexp.MustCompile(`(?i)(?:^|[,\s{])(?::tag\s*=>|\btag\s*:)\s*['"]([^'"]+)['"]`)
+	chefOptionBranch        = regexp.MustCompile(`(?i)(?:^|[,\s{])(?::branch\s*=>|\bbranch\s*:)\s*['"]([^'"]+)['"]`)
+	chefOptionRef           = regexp.MustCompile(`(?i)(?:^|[,\s{])(?::ref\s*=>|\bref\s*:)\s*['"]([^'"]+)['"]`)
 )
 
 // ParseBerksfile extracts structured chef_cookbooks rows from one Berksfile.
@@ -62,14 +62,11 @@ func ExtractChefCookbooks(source string, path string) []map[string]any {
 		cleaned := stripRubyComment(rawLine)
 		trimmed := strings.TrimSpace(cleaned)
 		if trimmed == "" {
-			if current != nil && !hasTrailingContinuation(current.lines) {
-				flush()
-			}
 			continue
 		}
 		if match := chefCookbookDeclPattern.FindStringSubmatch(cleaned); match != nil {
 			flush()
-			name := strings.TrimSpace(match[1])
+			name := shared.StripURLUserinfo(strings.TrimSpace(match[1]))
 			if name == "" {
 				continue
 			}
@@ -85,11 +82,7 @@ func ExtractChefCookbooks(source string, path string) []map[string]any {
 			continue
 		}
 		if current != nil {
-			if hasTrailingContinuation(current.lines) || isOptionContinuationLine(trimmed) {
-				current.lines = append(current.lines, trimmed)
-			} else {
-				flush()
-			}
+			current.lines = append(current.lines, trimmed)
 		}
 	}
 	flush()
@@ -97,8 +90,8 @@ func ExtractChefCookbooks(source string, path string) []map[string]any {
 	rows := make([]map[string]any, 0, len(decls))
 	for _, d := range decls {
 		rest := strings.Join(d.lines, " ")
-		gitSource := firstRegexGroup(chefOptionGit, rest)
-		githubSlug := firstRegexGroup(chefOptionGitHub, rest)
+		gitSource := shared.StripURLUserinfo(firstRegexGroup(chefOptionGit, rest))
+		githubSlug := shared.StripURLUserinfo(firstRegexGroup(chefOptionGitHub, rest))
 		localPath := firstRegexGroup(chefOptionPath, rest)
 		version := ""
 		if len(d.lines) > 0 {

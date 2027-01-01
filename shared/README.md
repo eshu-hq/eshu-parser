@@ -54,7 +54,7 @@ The godoc contract is in `doc.go` and `shared.go`. Current exports are
 `ReadSourceWithOriginal`, `NormalizeLineEndings`, `PrimeSource`, `ClearSource`,
 `SetReadSourceHookForTest`,
 `MaxSourceBytes`, `ErrSourceTooLarge`, `SourceReadCap`, `SetSourceReadCapForTest`,
-`ReadFileCapped` (`read_cap.go`), `RuntimeVersionTokenCap`, `RuntimeEvidence.BindOriginal`, `IsValidOSPackageName`, `IsSecretKeyName`, `IsSecretDependencyName`, `MatchInterpreterPackageRuntime`, `StripShellComment`, `StripTemplateExpressions`, `StripShellRedirects`, `ShellLine`, `ShellWord`, `SanitizeShellScript`, `SplitShellCommandWords`, `ParseShellInstallCommand`, `WalkNamed`, `NodeText`, `NodeLine`, `NodeEndLine`, `CloneNode`,
+`ReadFileCapped` (`read_cap.go`), `RuntimeVersionTokenCap`, `RuntimeEvidence.BindOriginal`, `IsValidOSPackageName`, `IsSecretKeyName`, `IsSecretDependencyName`, `StripURLUserinfo`, `IsSecretConfigValue`, `MatchInterpreterPackageRuntime`, `StripShellComment`, `StripTemplateExpressions`, `StripShellRedirects`, `ShellLine`, `ShellWord`, `SanitizeShellScript`, `SplitShellCommandWords`, `ParseShellInstallCommand`, `WalkNamed`, `NodeText`, `NodeLine`, `NodeEndLine`, `CloneNode`,
 `AppendBucket`, `SortNamedBucket`, `SortNamedMaps`, `CollectBucketNames`,
 `ApplyPathEnvironment` (`path_environment.go`),
 `LoggerOrDiscard` (`logger.go`),

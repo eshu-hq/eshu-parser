@@ -50,4 +50,102 @@ func TestParseGenericJSONEmitsSafeConfigParams(t *testing.T) {
 	if _, leaked := params["nested.db_password"]; leaked {
 		t.Fatalf("nested.db_password leaked into config_params: %#v", params)
 	}
+	if _, truncated := got["config_params_truncated"]; truncated {
+		t.Fatalf("unexpected config_params_truncated on small config: %#v", got["config_params_truncated"])
+	}
+}
+
+func TestParseGenericJSONDropsSecretValuesAndSignalsTruncation(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "secrets.json")
+	content := `{
+  "service": "billing",
+  "dsn": "https://u:tok@host/x",
+  "database_url": "postgres://user:s3cret@db/x",
+  "jdbc_url": "jdbc:postgresql://db/x?user=a&password=hunter2",
+  "connection_string": "Server=a;Password=zzz",
+  "odbc_dsn": "Server=a;Pwd=zzz",
+  "webhook": "https://hooks.example.com/notify?api_key=abc123",
+  "vault_blob": "$ANSIBLE_VAULT;1.1;AES256\ndeadbeef",
+  "redacted": "REDACTED_GENERIC_SECRET",
+  "safe_scp": "git@github.com:org/repo.git",
+  "safe_email": "ops@example.com"
+}`
+	if err := os.WriteFile(cfgPath, []byte(content), 0o644); err != nil {
+		t.Fatalf("WriteFile() error = %v", err)
+	}
+	got, err := Parse(cfgPath, false, shared.Options{}, Config{})
+	if err != nil {
+		t.Fatalf("Parse() error = %v", err)
+	}
+	params, ok := got["config_params"].(map[string]string)
+	if !ok {
+		t.Fatalf("config_params = %T, want map[string]string", got["config_params"])
+	}
+	for _, secretKey := range []string{"dsn", "database_url", "jdbc_url", "connection_string", "odbc_dsn", "webhook", "vault_blob", "redacted"} {
+		if val, leaked := params[secretKey]; leaked {
+			t.Fatalf("secret value leaked under non-secret key %q = %q", secretKey, val)
+		}
+	}
+	if params["service"] != "billing" || params["safe_scp"] != "git@github.com:org/repo.git" || params["safe_email"] != "ops@example.com" {
+		t.Fatalf("safe values altered/dropped: %#v", params)
+	}
+	if _, truncated := got["config_params_truncated"]; truncated {
+		t.Fatalf("secret screening should not set config_params_truncated")
+	}
+
+	// Oversized value (>512 chars) sets config_params_truncated: true.
+	oversizePath := filepath.Join(dir, "oversize.json")
+	longVal := make([]byte, 520)
+	for i := range longVal {
+		longVal[i] = 'a'
+	}
+	if err := os.WriteFile(oversizePath, []byte(`{"ok":"yes","big":"`+string(longVal)+`"}`), 0o644); err != nil {
+		t.Fatalf("WriteFile() error = %v", err)
+	}
+	gotOver, err := Parse(oversizePath, false, shared.Options{}, Config{})
+	if err != nil {
+		t.Fatalf("Parse(oversize) error = %v", err)
+	}
+	if gotOver["config_params_truncated"] != true {
+		t.Fatalf("oversize config_params_truncated = %#v, want true", gotOver["config_params_truncated"])
+	}
+
+	// >256 entries sets config_params_truncated: true; exactly 256 does not.
+	buildJSON := func(n int) []byte {
+		var b []byte
+		b = append(b, '{')
+		for i := 0; i < n; i++ {
+			if i > 0 {
+				b = append(b, ',')
+			}
+			b = append(b, []byte(`"k`+string(rune('0'+i/100))+string(rune('0'+(i/10)%10))+string(rune('0'+i%10))+`":"v"`)...)
+		}
+		b = append(b, '}')
+		return b
+	}
+	exactPath := filepath.Join(dir, "exact256.json")
+	if err := os.WriteFile(exactPath, buildJSON(256), 0o644); err != nil {
+		t.Fatalf("WriteFile() error = %v", err)
+	}
+	gotExact, err := Parse(exactPath, false, shared.Options{}, Config{})
+	if err != nil {
+		t.Fatalf("Parse(exact256) error = %v", err)
+	}
+	if _, truncated := gotExact["config_params_truncated"]; truncated {
+		t.Fatalf("exact 256 entries should not set config_params_truncated")
+	}
+	capPath := filepath.Join(dir, "over256.json")
+	if err := os.WriteFile(capPath, buildJSON(260), 0o644); err != nil {
+		t.Fatalf("WriteFile() error = %v", err)
+	}
+	gotCap, err := Parse(capPath, false, shared.Options{}, Config{})
+	if err != nil {
+		t.Fatalf("Parse(over256) error = %v", err)
+	}
+	if gotCap["config_params_truncated"] != true {
+		t.Fatalf("260 entries config_params_truncated = %#v, want true", gotCap["config_params_truncated"])
+	}
 }

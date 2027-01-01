@@ -44,7 +44,7 @@ func TestExtractAnsiblePlaybookRoleAndTaskReferences(t *testing.T) {
 	if res.RoleReferences[1]["role_name"] != "base" || res.RoleReferences[1]["source_ref"] != "https://github.com/acme/ansible-shared-roles.git" || res.RoleReferences[1]["line_number"] != 7 {
 		t.Errorf("ref[1] = %#v", res.RoleReferences[1])
 	}
-	if res.RoleReferences[2]["role_name"] != "monitoring" || res.RoleReferences[2]["reference_key"] != "include_role" {
+	if res.RoleReferences[2]["role_name"] != "monitoring" || res.RoleReferences[2]["reference_key"] != "ansible.builtin.include_role" {
 		t.Errorf("ref[2] = %#v", res.RoleReferences[2])
 	}
 	if res.RoleReferences[3]["role_name"] != "hardening" || res.RoleReferences[3]["reference_key"] != "import_role" {

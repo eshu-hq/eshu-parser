@@ -9,6 +9,9 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/eshu-hq/eshu-parser/shared"
+	yamlv3 "gopkg.in/yaml.v3"
 )
 
 func isHelmChartFile(filename string) bool {
@@ -62,13 +65,17 @@ func isHelmTemplateManifest(path string) bool {
 }
 
 func parseHelmChart(path string, source []byte) map[string]any {
-	documents, err := DecodeDocuments(string(source))
+	documents, nodes, err := decodeDocumentsWithNodes(string(source))
 	if err != nil || len(documents) == 0 {
 		return nil
 	}
 	document, ok := documents[0].(map[string]any)
 	if !ok {
 		return nil
+	}
+	var rootNode *yamlv3.Node
+	if len(nodes) > 0 {
+		rootNode = nodes[0]
 	}
 	dependencies := make([]string, 0)
 	dependencyRepositories := make([]string, 0)
@@ -89,7 +96,8 @@ func parseHelmChart(path string, source []byte) map[string]any {
 	}
 	sort.Strings(dependencies)
 	sort.Strings(dependencyRepositories)
-	sources := extractHelmChartSources(document["sources"])
+	home := extractHelmChartHome(document["home"], rootNode)
+	sources := extractHelmChartSources(document["sources"], rootNode)
 	return map[string]any{
 		"name":                    strings.TrimSpace(fmt.Sprint(document["name"])),
 		"line_number":             1,
@@ -97,7 +105,7 @@ func parseHelmChart(path string, source []byte) map[string]any {
 		"app_version":             strings.TrimSpace(fmt.Sprint(document["appVersion"])),
 		"chart_type":              fallbackString(document["type"], "application"),
 		"description":             strings.TrimSpace(fmt.Sprint(document["description"])),
-		"home":                    cleanYAMLString(document["home"]),
+		"home":                    home,
 		"sources":                 sources,
 		"dependencies":            strings.Join(dependencies, ","),
 		"dependency_repositories": strings.Join(deduplicateStrings(dependencyRepositories), ","),
@@ -106,16 +114,45 @@ func parseHelmChart(path string, source []byte) map[string]any {
 	}
 }
 
-func extractHelmChartSources(raw any) []string {
+func extractHelmChartHome(raw any, rootNode *yamlv3.Node) string {
+	if rootNode != nil {
+		if homeNode := yamlMappingChild(rootNode, "home"); homeNode != nil {
+			return shared.StripURLUserinfo(yamlNodeStringScalar(homeNode))
+		}
+		return ""
+	}
+	return shared.StripURLUserinfo(yamlStringScalar(raw))
+}
+
+func extractHelmChartSources(raw any, rootNode *yamlv3.Node) []string {
 	sources := make([]string, 0)
+	if rootNode != nil {
+		sourcesNode := yamlMappingChild(rootNode, "sources")
+		if sourcesNode == nil {
+			return sources
+		}
+		switch sourcesNode.Kind {
+		case yamlv3.ScalarNode:
+			if v := shared.StripURLUserinfo(yamlNodeStringScalar(sourcesNode)); v != "" {
+				sources = append(sources, v)
+			}
+		case yamlv3.SequenceNode:
+			for _, item := range sourcesNode.Content {
+				if v := shared.StripURLUserinfo(yamlNodeStringScalar(item)); v != "" {
+					sources = append(sources, v)
+				}
+			}
+		}
+		return sources
+	}
 	switch typed := raw.(type) {
 	case string:
-		if trimmed := strings.TrimSpace(typed); trimmed != "" {
+		if trimmed := shared.StripURLUserinfo(strings.TrimSpace(typed)); trimmed != "" {
 			sources = append(sources, trimmed)
 		}
 	case []any:
 		for _, item := range typed {
-			if value := cleanYAMLString(item); value != "" {
+			if value := shared.StripURLUserinfo(yamlStringScalar(item)); value != "" {
 				sources = append(sources, value)
 			}
 		}
@@ -168,7 +205,7 @@ func normalizeHelmRepositoryRef(raw string) string {
 	if trimmed == "" || trimmed == "<nil>" {
 		return ""
 	}
-	return strings.TrimPrefix(trimmed, "file://")
+	return shared.StripURLUserinfo(strings.TrimPrefix(trimmed, "file://"))
 }
 
 func collectHelmImageRepositories(document map[string]any) []string {

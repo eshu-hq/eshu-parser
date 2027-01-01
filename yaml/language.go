@@ -69,9 +69,7 @@ func parseFile(
 					shared.AppendBucket(payload, "image_overrides", row)
 				}
 				shared.SortNamedBucket(payload, "image_overrides")
-				if params := flattenSafeConfigParams(document); len(params) > 0 {
-					payload["config_params"] = params
-				}
+				attachConfigParams(payload, document)
 			}
 		}
 		// Only the base values.yaml defines the chart's canonical values; emitting
@@ -394,9 +392,7 @@ func appendYAMLDocument(payload map[string]any, path string, filename string, do
 				shared.AppendBucket(payload, "salt_gitfs_remotes", row)
 			}
 		} else if _, hasParams := payload["config_params"]; !hasParams {
-			if params := flattenSafeConfigParams(document); len(params) > 0 {
-				payload["config_params"] = params
-			}
+			attachConfigParams(payload, document)
 		}
 		return
 	}

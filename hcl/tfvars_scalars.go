@@ -15,7 +15,10 @@ import (
 	"github.com/zclconf/go-cty/cty"
 )
 
-const redactedMarkerPrefix = "REDACTED_"
+const (
+	redactedMarkerPrefix = "REDACTED_"
+	maxTFVarsNumberExp   = 300
+)
 
 func isTFVarsPath(path string) bool {
 	base := strings.ToLower(filepath.Base(path))
@@ -86,7 +89,7 @@ func extractTFVarsScalarValues(body *hclsyntax.Body) map[string]string {
 			continue
 		}
 		trimmed := strings.TrimSpace(rendered)
-		if trimmed == "" || isRedactedTFValue(trimmed) || isDynamicTFBackendValue(trimmed) {
+		if trimmed == "" || isRedactedTFValue(trimmed) || isDynamicTFBackendValue(trimmed) || shared.IsSecretConfigValue(trimmed) {
 			continue
 		}
 		values[name] = trimmed
@@ -107,16 +110,29 @@ func renderTFVarsScalar(v cty.Value) (string, bool) {
 		}
 		return "false", true
 	case cty.Number:
-		bf := v.AsBigFloat()
-		if bf.IsInt() {
-			if i, acc := bf.Int64(); acc == big.Exact {
-				return strconv.FormatInt(i, 10), true
-			}
-		}
-		return bf.Text('f', -1), true
+		return renderBoundedBigFloat(v.AsBigFloat())
 	default:
 		return "", false
 	}
+}
+
+func renderBoundedBigFloat(bf *big.Float) (string, bool) {
+	if bf == nil || bf.IsInf() {
+		return "", false
+	}
+	if bf.Sign() == 0 {
+		return "0", true
+	}
+	if bf.IsInt() {
+		if i, acc := bf.Int64(); acc == big.Exact {
+			return strconv.FormatInt(i, 10), true
+		}
+	}
+	exp := bf.MantExp(nil)
+	if exp < -maxTFVarsNumberExp || exp > maxTFVarsNumberExp {
+		return "", false
+	}
+	return bf.Text('f', -1), true
 }
 
 func isRedactedTFValue(value string) bool {
@@ -132,8 +148,11 @@ func isDynamicTFBackendValue(value string) bool {
 	if trimmed == "" {
 		return false
 	}
-	for _, token := range []string{"${", "(", "var.", "local.", "module.", "path.", "terraform.", "cty."} {
-		if strings.Contains(trimmed, token) {
+	if strings.Contains(trimmed, "${") || strings.Contains(trimmed, "(") {
+		return true
+	}
+	for _, prefix := range []string{"var.", "local.", "module.", "path.", "terraform.", "cty."} {
+		if strings.HasPrefix(trimmed, prefix) {
 			return true
 		}
 	}

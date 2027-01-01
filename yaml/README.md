@@ -436,6 +436,19 @@ CFN entities now carry the same real per-entity `line_number`/`end_line`.
 SanitizeTemplating is parser hygiene only. Do not treat it as a general
 template evaluator.
 
+`salt_gitfs_remotes` extracts top-level `gitfs_remotes` declarations from
+YAML-admitted Salt configs (`*.yaml` / `*.yml`, such as `master.yaml` or
+`minion.yaml`). Non-YAML Salt config files (`master` with no extension and
+`master.d/*.conf`, which is admitted under `raw_text`) are intentionally not
+routed through the YAML parser registry so generic filenames and non-YAML
+`.conf` files are not misclassified.
+
+`config_params` screens both key names (`shared.IsSecretKeyName`) and scalar
+values (`shared.IsSecretConfigValue`) so inline URL credentials, JDBC/ODBC
+password parameters, `$ANSIBLE_VAULT` ciphertext, and `REDACTED_*` markers are
+never emitted under non-secret keys. Hitting the 256-entry cap or dropping an
+oversized (>512 byte) non-secret value sets `config_params_truncated: true`.
+
 Pub dependency rows are source evidence only. Hosted `pubspec.lock` rows carry
 exact versions; hosted `pubspec.yaml` rows carry requested ranges. Git/path,
 private-hosted, dependency override, and mismatched lockfile rows stay out of

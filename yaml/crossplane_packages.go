@@ -59,15 +59,22 @@ func extractCrossplanePackageInstallRows(
 	rootNode *yamlv3.Node,
 ) []map[string]any {
 	spec, _ := document["spec"].(map[string]any)
-	pkgRef := cleanYAMLString(spec["package"])
+	pkgLine := lineNumber
+	var pkgRef string
+	if rootNode != nil {
+		if specNode := yamlMappingChild(rootNode, "spec"); specNode != nil {
+			if pkgNode := yamlMappingChild(specNode, "package"); pkgNode != nil {
+				pkgRef = yamlNodeStringScalar(pkgNode)
+				if pkgNode.Line > 0 {
+					pkgLine = pkgNode.Line
+				}
+			}
+		}
+	} else {
+		pkgRef = yamlStringScalar(spec["package"])
+	}
 	if pkgRef == "" {
 		return nil
-	}
-	pkgLine := lineNumber
-	if specNode := yamlMappingChild(rootNode, "spec"); specNode != nil {
-		if pkgNode := yamlMappingChild(specNode, "package"); pkgNode != nil && pkgNode.Line > 0 {
-			pkgLine = pkgNode.Line
-		}
 	}
 	return []map[string]any{
 		{
@@ -77,7 +84,7 @@ func extractCrossplanePackageInstallRows(
 			"api_version":  apiVersion,
 			"kind":         kind,
 			"package_kind": kind,
-			"object_name":  cleanYAMLString(metadata["name"]),
+			"object_name":  yamlStringScalar(metadata["name"]),
 			"package":      pkgRef,
 			"path":         path,
 			"lang":         "yaml",
@@ -107,23 +114,27 @@ func extractCrossplanePackageMetaRows(
 		}
 	}
 
-	objectName := cleanYAMLString(metadata["name"])
+	objectName := yamlStringScalar(metadata["name"])
 	rows := make([]map[string]any, 0, len(dependsOn))
 	for idx, rawDep := range dependsOn {
 		dep, ok := rawDep.(map[string]any)
 		if !ok {
 			continue
 		}
-		depKind, depPkg, depKey := crossplaneDependsOnEntry(dep)
+		var depNode *yamlv3.Node
+		if idx < len(depNodes) {
+			depNode = unwrapYAMLAlias(depNodes[idx])
+		}
+		depKind, depPkg, depKey := crossplaneDependsOnEntry(dep, depNode)
 		if depPkg == "" {
 			continue
 		}
 		depLine := lineNumber
-		if idx < len(depNodes) && depNodes[idx] != nil {
-			if depNodes[idx].Line > 0 {
-				depLine = depNodes[idx].Line
+		if depNode != nil {
+			if depNode.Line > 0 {
+				depLine = depNode.Line
 			}
-			if keyNode := yamlMappingChild(depNodes[idx], depKey); keyNode != nil && keyNode.Line > 0 {
+			if keyNode := yamlMappingChild(depNode, depKey); keyNode != nil && keyNode.Line > 0 {
 				depLine = keyNode.Line
 			}
 		}
@@ -139,7 +150,8 @@ func extractCrossplanePackageMetaRows(
 			"path":         path,
 			"lang":         "yaml",
 		}
-		if version := cleanYAMLString(dep["version"]); version != "" {
+		version := crossplaneFieldString(dep, depNode, "version")
+		if version != "" {
 			row["version"] = version
 		}
 		rows = append(rows, row)
@@ -147,33 +159,37 @@ func extractCrossplanePackageMetaRows(
 	return rows
 }
 
-func crossplaneDependsOnEntry(dep map[string]any) (kind, pkg, key string) {
-	if pkg := cleanYAMLString(dep["configuration"]); pkg != "" {
+func crossplaneFieldString(dep map[string]any, depNode *yamlv3.Node, key string) string {
+	if depNode != nil {
+		return yamlNodeStringScalar(yamlMappingChild(depNode, key))
+	}
+	return yamlStringScalar(dep[key])
+}
+
+func crossplaneDependsOnEntry(dep map[string]any, depNode *yamlv3.Node) (kind, pkg, key string) {
+	if pkg := crossplaneFieldString(dep, depNode, "configuration"); pkg != "" {
 		return "Configuration", pkg, "configuration"
 	}
-	if pkg := cleanYAMLString(dep["provider"]); pkg != "" {
+	if pkg := crossplaneFieldString(dep, depNode, "provider"); pkg != "" {
 		return "Provider", pkg, "provider"
 	}
-	if pkg := cleanYAMLString(dep["function"]); pkg != "" {
+	if pkg := crossplaneFieldString(dep, depNode, "function"); pkg != "" {
 		return "Function", pkg, "function"
 	}
-	if pkg := cleanYAMLString(dep["package"]); pkg != "" {
-		depKind := cleanYAMLString(dep["kind"])
-		if depKind == "" {
-			depKind = "Configuration"
-		}
-		return depKind, pkg, "package"
+	if pkg := crossplaneFieldString(dep, depNode, "package"); pkg != "" {
+		return crossplaneFieldString(dep, depNode, "kind"), pkg, "package"
 	}
 	return "", "", ""
 }
 
 func yamlMappingChild(node *yamlv3.Node, key string) *yamlv3.Node {
+	node = unwrapYAMLAlias(node)
 	if node == nil || node.Kind != yamlv3.MappingNode {
 		return nil
 	}
 	for i := 0; i+1 < len(node.Content); i += 2 {
 		if node.Content[i].Value == key {
-			return node.Content[i+1]
+			return unwrapYAMLAlias(node.Content[i+1])
 		}
 	}
 	return nil

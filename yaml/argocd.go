@@ -27,11 +27,11 @@ func parseArgoCDApplication(document map[string]any, metadata map[string]any, pa
 	destination, _ := spec["destination"].(map[string]any)
 	syncPolicy, syncOptions := collectArgoSyncPolicy(spec["syncPolicy"])
 	row := map[string]any{
-		"name":           cleanYAMLString(metadata["name"]),
+		"name":           shared.StripURLUserinfo(cleanYAMLString(metadata["name"])),
 		"line_number":    lineNumber,
 		"project":        strings.TrimSpace(fmt.Sprint(spec["project"])),
 		"dest_name":      cleanYAMLString(destination["name"]),
-		"dest_server":    cleanYAMLString(destination["server"]),
+		"dest_server":    shared.StripURLUserinfo(cleanYAMLString(destination["server"])),
 		"dest_namespace": cleanYAMLString(destination["namespace"]),
 		"path":           path,
 		"lang":           "yaml",
@@ -137,7 +137,7 @@ func extractArgoApplicationSources(spec map[string]any) []argoApplicationSource 
 func parseArgoApplicationSource(source map[string]any) argoApplicationSource {
 	sourcePath := cleanYAMLString(source["path"])
 	return argoApplicationSource{
-		repoURL:        cleanYAMLString(source["repoURL"]),
+		repoURL:        shared.StripURLUserinfo(cleanYAMLString(source["repoURL"])),
 		path:           sourcePath,
 		targetRevision: cleanYAMLString(source["targetRevision"]),
 		normalizedRoot: normalizeArgoSourceRoot(sourcePath),
@@ -181,12 +181,12 @@ func parseArgoCDApplicationSet(document map[string]any, metadata map[string]any,
 		}
 	}
 	row := map[string]any{
-		"name":                   cleanYAMLString(metadata["name"]),
+		"name":                   shared.StripURLUserinfo(cleanYAMLString(metadata["name"])),
 		"line_number":            lineNumber,
 		"generators":             strings.Join(dedupeAndSortStrings(generatorTypes), ","),
 		"project":                strings.TrimSpace(fmt.Sprint(templateSpec["project"])),
 		"dest_name":              strings.TrimSpace(fmt.Sprint(nestedMapValue(templateSpec, "destination", "name"))),
-		"dest_server":            strings.TrimSpace(fmt.Sprint(nestedMapValue(templateSpec, "destination", "server"))),
+		"dest_server":            shared.StripURLUserinfo(strings.TrimSpace(fmt.Sprint(nestedMapValue(templateSpec, "destination", "server")))),
 		"dest_namespace":         strings.TrimSpace(fmt.Sprint(nestedMapValue(templateSpec, "destination", "namespace"))),
 		"source_repos":           strings.Join(dedupeNonEmptyStrings(sourceRepos), ","),
 		"source_paths":           strings.Join(dedupedPaths, ","),
@@ -267,7 +267,7 @@ func collectArgoGeneratorSources(
 	listElements *[]map[string]string,
 ) {
 	if gitGenerator, ok := generator["git"].(map[string]any); ok {
-		repoURL := cleanYAMLString(gitGenerator["repoURL"])
+		repoURL := shared.StripURLUserinfo(cleanYAMLString(gitGenerator["repoURL"]))
 		if repoURL != "" && !isTemplateOnlyArgoValue(repoURL) {
 			*sourceRepos = append(*sourceRepos, repoURL)
 		}
@@ -281,7 +281,7 @@ func collectArgoGeneratorSources(
 				if !ok {
 					continue
 				}
-				flat := flattenSafeConfigParams(elem)
+				flat, _ := flattenSafeConfigParams(elem)
 				if len(flat) > 0 {
 					*listElements = append(*listElements, flat)
 				}
@@ -334,7 +334,7 @@ func extractArgoTemplateSources(templateSpec map[string]any) (
 	templateSources []map[string]any,
 ) {
 	collectOne := func(source map[string]any) {
-		repoURL := cleanYAMLString(source["repoURL"])
+		repoURL := shared.StripURLUserinfo(cleanYAMLString(source["repoURL"]))
 		sourcePath := cleanYAMLString(source["path"])
 		chart := cleanYAMLString(source["chart"])
 		targetRevision := cleanYAMLString(source["targetRevision"])
@@ -352,7 +352,7 @@ func extractArgoTemplateSources(templateSpec map[string]any) (
 		}
 		if repoURL != "" || sourcePath != "" || chart != "" {
 			entry := map[string]any{}
-			if repoURL != "" && !shared.IsSecretKeyName(repoURL) {
+			if repoURL != "" {
 				entry["repo_url"] = repoURL
 			}
 			if sourcePath != "" {

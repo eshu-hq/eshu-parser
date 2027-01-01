@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/eshu-hq/eshu-parser/shared"
 	yamlv3 "gopkg.in/yaml.v3"
 )
 
@@ -76,6 +77,11 @@ func extractAnsibleRoleStructure(path string, nodes []*yamlv3.Node) (
 func (c *roleRefCollector) addRoleRef(refKey, roleName, sourceRef string, line int) {
 	roleName = strings.TrimSpace(roleName)
 	sourceRef = strings.TrimSpace(sourceRef)
+	if isVaultScalarValue(roleName) || isVaultScalarValue(sourceRef) {
+		return
+	}
+	roleName = shared.StripURLUserinfo(roleName)
+	sourceRef = shared.StripURLUserinfo(sourceRef)
 	if sourceRef == "" {
 		sourceRef = roleName
 	}
@@ -116,9 +122,10 @@ func (c *roleRefCollector) addPlaybookImport(target string, line int) {
 		return
 	}
 	target = strings.TrimSpace(target)
-	if target == "" {
+	if target == "" || isVaultScalarValue(target) {
 		return
 	}
+	target = shared.StripURLUserinfo(target)
 	if _, exists := c.seenImports[target]; exists {
 		return
 	}
@@ -206,11 +213,13 @@ func (c *roleRefCollector) collectPlaybookImportNode(node *yamlv3.Node) {
 	}
 	switch node.Kind {
 	case yamlv3.ScalarNode:
-		c.addPlaybookImport(node.Value, node.Line)
+		if val := safeStringScalarValue(node); val != "" {
+			c.addPlaybookImport(val, node.Line)
+		}
 	case yamlv3.SequenceNode:
 		for _, item := range node.Content {
-			if item != nil && item.Kind == yamlv3.ScalarNode {
-				c.addPlaybookImport(item.Value, item.Line)
+			if val := safeStringScalarValue(item); val != "" {
+				c.addPlaybookImport(val, item.Line)
 			}
 		}
 	}
@@ -226,13 +235,15 @@ func (c *roleRefCollector) collectRoleListNode(node *yamlv3.Node, refKey string)
 		}
 		switch item.Kind {
 		case yamlv3.ScalarNode:
-			roleName := strings.TrimSpace(item.Value)
-			if roleName != "" {
+			if roleName := safeStringScalarValue(item); roleName != "" {
 				c.addRoleRef(refKey, roleName, roleName, item.Line)
 			}
 		case yamlv3.MappingNode:
 			itemKeys := mappingKeys(item)
 			roleName := firstScalarValue(itemKeys["role"], itemKeys["name"])
+			if roleName == "" {
+				continue
+			}
 			src := firstScalarValue(itemKeys["src"])
 			line := item.Line
 			if srcNode := itemKeys["src"]; srcNode != nil && srcNode.Line > 0 && src != "" {
@@ -268,20 +279,24 @@ func (c *roleRefCollector) walkTaskSequence(node *yamlv3.Node) {
 			if !ok || modNode == nil {
 				continue
 			}
-			shortKey := strings.TrimPrefix(modKey, "ansible.builtin.")
 			switch modNode.Kind {
 			case yamlv3.ScalarNode:
-				c.addRoleRef(shortKey, modNode.Value, modNode.Value, modNode.Line)
+				if roleName := safeStringScalarValue(modNode); roleName != "" {
+					c.addRoleRef(modKey, roleName, roleName, modNode.Line)
+				}
 			case yamlv3.MappingNode:
 				modKeys := mappingKeys(modNode)
 				roleName := firstScalarValue(modKeys["name"], modKeys["role"])
+				if roleName == "" {
+					continue
+				}
 				line := modNode.Line
 				if nameNode := modKeys["name"]; nameNode != nil && nameNode.Line > 0 {
 					line = nameNode.Line
 				} else if roleNode := modKeys["role"]; roleNode != nil && roleNode.Line > 0 {
 					line = roleNode.Line
 				}
-				c.addRoleRef(shortKey, roleName, roleName, line)
+				c.addRoleRef(modKey, roleName, roleName, line)
 			}
 		}
 		for _, nestedKey := range []string{"block", "rescue", "always"} {
@@ -294,13 +309,29 @@ func (c *roleRefCollector) walkTaskSequence(node *yamlv3.Node) {
 
 func firstScalarValue(nodes ...*yamlv3.Node) string {
 	for _, node := range nodes {
-		if node != nil && node.Kind == yamlv3.ScalarNode {
-			if v := strings.TrimSpace(node.Value); v != "" {
-				return v
-			}
+		if v := safeStringScalarValue(node); v != "" {
+			return v
 		}
 	}
 	return ""
+}
+
+func safeStringScalarValue(node *yamlv3.Node) string {
+	if node == nil || node.Kind != yamlv3.ScalarNode {
+		return ""
+	}
+	if isInlineVaultNode(node) || node.ShortTag() != "!!str" {
+		return ""
+	}
+	val := strings.TrimSpace(node.Value)
+	if isVaultScalarValue(val) {
+		return ""
+	}
+	return val
+}
+
+func isVaultScalarValue(value string) bool {
+	return strings.HasPrefix(strings.TrimSpace(value), ansibleVaultHeader)
 }
 
 func isExplicitGitRoleRef(value string) bool {

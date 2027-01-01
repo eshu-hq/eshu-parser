@@ -198,9 +198,7 @@ func Parse(
 		case isTypeScriptConfigFilename(filename):
 			payload["variables"] = tsconfigVariables(object, languageName, topLevelEntries, sourceIndex)
 		default:
-			if params := flattenSafeJSONConfigParams(object); len(params) > 0 {
-				payload["config_params"] = params
-			}
+			attachJSONConfigParams(payload, object)
 		}
 	}
 
