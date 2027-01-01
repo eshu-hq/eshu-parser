@@ -24,16 +24,25 @@ const (
 	maxTFVarsAllowedStringSize = 256
 )
 
-// tfvarsVersionPattern matches the same version/constraint grammar that the
-// allowlist skeleton redactor preserves as credential-incapable strings.
-var tfvarsVersionPattern = regexp.MustCompile(`^(?:(?:~>|>=|<=|!=|=|>|<)\s*)?v?[0-9]+(?:\.[0-9]+){1,2}(?:-[0-9A-Za-z.+-]+)?(?:\s*,\s*(?:(?:~>|>=|<=|!=|=|>|<)\s*)?v?[0-9]+(?:\.[0-9]+){1,2}(?:-[0-9A-Za-z.+-]+)?)*$`)
+var (
+	// tfvarsVersionPattern matches version/constraint literals that carry no
+	// credential material regardless of variable name.
+	tfvarsVersionPattern = regexp.MustCompile(`^(?:(?:~>|>=|<=|!=|=|>|<)\s*)?v?[0-9]+(?:\.[0-9]+){1,2}(?:-[0-9A-Za-z.+-]+)?(?:\s*,\s*(?:(?:~>|>=|<=|!=|=|>|<)\s*)?v?[0-9]+(?:\.[0-9]+){1,2}(?:-[0-9A-Za-z.+-]+)?)*$`)
+	tfvarsAccountIDPat   = regexp.MustCompile(`^[0-9]{12}$`)
+	tfvarsIAMRoleARNPat  = regexp.MustCompile(`^arn:aws[a-z0-9-]*:iam::[0-9]{12}:(?:role|user)/[A-Za-z0-9_+=,.@/-]+$`)
+	tfvarsKMSKeyIDPat    = regexp.MustCompile(`^(?:arn:aws[a-z0-9-]*:kms:[a-z0-9-]+:[0-9]{12}:(?:key|alias)/[A-Za-z0-9/_-]+|alias/[A-Za-z0-9/_-]+|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$`)
+)
 
-// allowlistedTFVarsStringKeys names the curated non-secret Terraform backend,
-// cloud scope, and workload topology variables whose scalar string values may
-// be emitted in tfvars_scalar_values. Open-schema *.tfvars files are bound to
-// RedactorSkeleton because whether an arbitrary variable is secret is declared
-// in variables.tf, not in its name; arbitrary string variables outside this
-// allowlist are withheld just as the skeleton redactor replaces them.
+// allowlistedTFVarsStringKeys names the curated Terraform backend, cloud
+// scope, and workload topology variables eligible for tfvars_scalar_values.
+// Open-schema *.tfvars files are bound to RedactorSkeleton in the content
+// store because arbitrary variable sensitivity is declared in variables.tf,
+// not in the variable name. Here, arbitrary string variables outside this
+// allowlist are withheld; allowlisted keys undergo key-specific grammar checks
+// (AWS account ID, IAM ARN, KMS key ID, or state-path shape for "key") plus
+// single-token non-colon and detector-based secret screening rather than
+// key-agnostic skeleton redaction, so non-ARN allowlisted keys still accept
+// arbitrary single-token non-colon strings that do not match credential shapes.
 var allowlistedTFVarsStringKeys = map[string]struct{}{
 	"account":              {},
 	"account_id":           {},
@@ -126,12 +135,14 @@ func isBareRedactedSkeletonLine(line string) bool {
 }
 
 // extractTFVarsScalarValues evaluates context-free primitive scalar variables
-// from a parsed *.tfvars or *.tfvars.json body under an allowlist aligned with
-// the repository's skeleton redaction model:
+// from a parsed *.tfvars or *.tfvars.json body under key-allowlist and
+// shape-based screening:
 //   - Booleans and bounded numbers are kept for any non-secret variable name.
 //   - Strings are kept only when they are version/constraint literals OR
-//     assigned to an explicitly allowlisted non-secret backend/scope/topology
-//     variable name with a single-token, non-secret, non-dynamic value.
+//     assigned to an allowlisted backend/scope/topology variable name whose
+//     value passes per-key grammar checks (AWS account ID, IAM ARN, KMS key,
+//     state-path shape for "key"), single-token non-colon checks, and
+//     detector-based secret screening.
 //   - Every other string variable (including arbitrary open-schema variables
 //     whose sensitivity may be declared only in variables.tf) is withheld.
 func extractTFVarsScalarValues(body *hclsyntax.Body) map[string]string {
@@ -141,7 +152,7 @@ func extractTFVarsScalarValues(body *hclsyntax.Body) map[string]string {
 	values := make(map[string]string)
 	for _, item := range sortedAttributes(body.Attributes) {
 		name := strings.TrimSpace(item.name)
-		if name == "" || shared.IsSecretKeyName(name) {
+		if name == "" || shared.IsSecretConfigKeyName(name) {
 			continue
 		}
 		if item.attribute == nil || item.attribute.Expr == nil {
@@ -193,23 +204,46 @@ func renderAllowlistedTFVarsString(name, raw string) (string, bool) {
 	if tfvarsVersionPattern.MatchString(trimmed) {
 		return trimmed, true
 	}
-	if !isAllowlistedTFVarsStringKey(name) {
+	lowerName := strings.ToLower(strings.TrimSpace(name))
+	if !isAllowlistedTFVarsStringKey(lowerName) {
 		return "", false
 	}
-	if !isSafeSingleTokenTFVarsString(trimmed) {
+	if !matchesAllowlistedTFVarsKeyGrammar(lowerName, trimmed) {
 		return "", false
 	}
 	return trimmed, true
 }
 
-func isAllowlistedTFVarsStringKey(name string) bool {
-	_, ok := allowlistedTFVarsStringKeys[strings.ToLower(strings.TrimSpace(name))]
+func isAllowlistedTFVarsStringKey(lowerName string) bool {
+	_, ok := allowlistedTFVarsStringKeys[lowerName]
 	return ok
+}
+
+func matchesAllowlistedTFVarsKeyGrammar(lowerName, value string) bool {
+	switch lowerName {
+	case "role_arn", "assume_role_arn":
+		return tfvarsIAMRoleARNPat.MatchString(value)
+	case "kms_key_id":
+		return tfvarsKMSKeyIDPat.MatchString(value)
+	case "account_id", "aws_account_id":
+		return tfvarsAccountIDPat.MatchString(value)
+	case "key":
+		// Generic "key" is only accepted when shaped like a Terraform state
+		// object path (contains "/" or ends with ".tfstate"/".json"), never a
+		// bare opaque token.
+		if !isSafeSingleTokenTFVarsString(value) {
+			return false
+		}
+		lower := strings.ToLower(value)
+		return strings.Contains(value, "/") || strings.HasSuffix(lower, ".tfstate") || strings.HasSuffix(lower, ".json")
+	default:
+		return isSafeSingleTokenTFVarsString(value)
+	}
 }
 
 func isSafeSingleTokenTFVarsString(value string) bool {
 	for _, r := range value {
-		if unicode.IsSpace(r) || unicode.IsControl(r) {
+		if unicode.IsSpace(r) || unicode.IsControl(r) || r == ':' {
 			return false
 		}
 	}

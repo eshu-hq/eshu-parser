@@ -38,7 +38,7 @@ func IsSecretKeyName(key string) bool {
 			return true
 		}
 	}
-	return hasSecretKeySegment(key)
+	return false
 }
 
 // IsSecretDependencyName reports whether name is a secret key or credential

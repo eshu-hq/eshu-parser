@@ -61,14 +61,14 @@ func flattenConfigMap(prefix string, values map[string]any, out map[string]strin
 	}
 	sort.Strings(keys)
 	for _, key := range keys {
-		if key == "" || key == "__eshu_line_number" || IsSecretKeyName(key) {
+		if key == "" || key == "__eshu_line_number" || IsSecretConfigKeyName(key) {
 			continue
 		}
 		fullKey := key
 		if prefix != "" {
 			fullKey = prefix + "." + key
 		}
-		if IsSecretKeyName(fullKey) {
+		if IsSecretConfigKeyName(fullKey) {
 			continue
 		}
 		switch typed := values[key].(type) {

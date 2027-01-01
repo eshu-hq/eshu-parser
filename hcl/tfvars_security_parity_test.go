@@ -11,12 +11,13 @@ import (
 	"github.com/eshu-hq/eshu-parser/shared"
 )
 
-func TestParseTFVarsAllowlistParityWithSkeleton(t *testing.T) {
+func TestParseTFVarsAllowlistScreening(t *testing.T) {
 	t.Parallel()
 
 	tfvarsPath := writeHCLTestFile(t, "secrets.tfvars", `region = "us-east-1"
 aws_profile = "acme-qa"
 account_id = "111122223333"
+role_arn = "arn:aws:iam::111122223333:role/deploy"
 environment = "qa"
 bucket = "acme-qa-terraform-state"
 key = "stack-a/terraform.tfstate"
@@ -27,7 +28,11 @@ db_pass = "hunter2"
 smtp_pwd = "hunter3"
 admin_password = "hunter4"
 opaque_custom_secret = "hunter5"
+unallowlisted_single_token = "db.internal.acme"
+opaque_value = "s3cr3tvalue"
 unallowlisted_note = "some arbitrary string"
+workspace = "user:hunter2"
+assume_role_arn = "not-an-arn"
 project = "AKIAIOSFODNN7EXAMPLE"
 stack = "sk_live_1234567890"
 domain = "https://user:pass@example.com/path"
@@ -50,21 +55,39 @@ service = "has spaces secret phrase"
 		"key":         "stack-a/terraform.tfstate",
 		"region":      "us-east-1",
 		"replicas":    "3",
+		"role_arn":    "arn:aws:iam::111122223333:role/deploy",
 		"tf_version":  ">= 1.5.0, < 2.0.0",
 	}
 	if !reflect.DeepEqual(scalars, want) {
 		t.Fatalf("tfvars_scalar_values = %#v, want %#v", scalars, want)
 	}
-	for _, withheld := range []string{"db_pass", "smtp_pwd", "admin_password", "opaque_custom_secret", "unallowlisted_note", "project", "stack", "domain", "service"} {
-		if val, leaked := scalars[withheld]; leaked {
-			t.Fatalf("withheld tfvars key %q leaked value %q", withheld, val)
+	withheld := []string{
+		"db_pass", "smtp_pwd", "admin_password", "opaque_custom_secret",
+		"unallowlisted_single_token", "opaque_value", "unallowlisted_note",
+		"workspace", "assume_role_arn", "project", "stack", "domain", "service",
+	}
+	for _, k := range withheld {
+		if val, leaked := scalars[k]; leaked {
+			t.Fatalf("withheld tfvars key %q leaked value %q", k, val)
 		}
+	}
+
+	// Bare opaque token under generic "key" must also be withheld.
+	opaqueKeyPath := writeHCLTestFile(t, "opaque-key.tfvars", `key = "hunter2"
+`)
+	gotOpaqueKey, err := Parse(opaqueKeyPath, false, shared.Options{})
+	if err != nil {
+		t.Fatalf("Parse(opaque-key.tfvars) error = %v", err)
+	}
+	if scalars, exists := gotOpaqueKey["tfvars_scalar_values"]; exists {
+		t.Fatalf("opaque key leaked into tfvars_scalar_values: %#v", scalars)
 	}
 
 	jsonPath := writeHCLTestFile(t, "secrets.tfvars.json", `{
   "region": "us-east-1",
   "aws_profile": "acme-qa",
   "account_id": "111122223333",
+  "role_arn": "arn:aws:iam::111122223333:role/deploy",
   "environment": "qa",
   "bucket": "acme-qa-terraform-state",
   "key": "stack-a/terraform.tfstate",
@@ -75,6 +98,10 @@ service = "has spaces secret phrase"
   "smtp_pwd": "hunter3",
   "admin_password": "hunter4",
   "opaque_custom_secret": "hunter5",
+  "unallowlisted_single_token": "db.internal.acme",
+  "opaque_value": "s3cr3tvalue",
+  "workspace": "user:hunter2",
+  "assume_role_arn": "not-an-arn",
   "project": "AKIAIOSFODNN7EXAMPLE",
   "stack": "sk_live_1234567890",
   "domain": "https://user:pass@example.com/path"

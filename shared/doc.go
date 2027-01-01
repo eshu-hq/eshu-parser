@@ -71,9 +71,13 @@
 //
 // StripURLUserinfo strips embedded user[:pass]@ credentials from scheme-bearing
 // URLs while preserving scp-style git@host:org/repo.git references,
-// IsSecretConfigValue screens scalar configuration values for inline URL
-// userinfo, credential query/connection parameters, detector-matched credential
-// shapes, Ansible Vault ciphertext, and redaction markers, and
-// AttachConfigParams / FlattenSafeConfigParams provide the single shared,
-// secret-screened config_params flattener used by YAML and JSON parsers.
+// IsSecretConfigKeyName applies delimited/camelCase credential-key screening
+// (while preserving endpoint/file-path keys such as auth_url,
+// authorization_endpoint, and pem_file) without broadening shared
+// IsSecretKeyName for pre-existing callers, IsSecretConfigValue screens scalar
+// configuration values for inline URL userinfo, credential query/connection
+// parameters, detector-matched credential shapes, Ansible Vault ciphertext,
+// and redaction markers, and AttachConfigParams / FlattenSafeConfigParams
+// provide the single shared, secret-screened config_params flattener used by
+// YAML and JSON parsers.
 package shared

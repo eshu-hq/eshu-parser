@@ -16,9 +16,10 @@
 // (terraform_iam_ssm_config_reads), runtime-service module blocks
 // (terraform_runtime_service_modules), and allowlist-screened scalar maps
 // (tfvars_scalar_values: booleans, bounded numbers, version constraints, and
-// curated non-secret backend/scope/topology string keys, tolerating bare
-// REDACTED_* skeleton lines) for *.tfvars and *.tfvars.json files. The package
-// owns HCL syntax
+// allowlisted backend/scope/topology string keys with per-key grammar checks
+// plus single-token non-colon and detector-based secret screening, tolerating
+// bare REDACTED_* skeleton lines) for *.tfvars and *.tfvars.json files. The
+// package owns HCL syntax
 // parsing, local Terragrunt helper-expression
 // extraction, and per-resource attribute extraction for drift comparison.
 // Literal version constraints are handed to the collector as private,

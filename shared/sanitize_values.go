@@ -19,27 +19,39 @@ const (
 var secretParamValuePattern = regexp.MustCompile(`(?i)(?:^|[?;&,\s_.-])(?:password|passwd|pwd|pass|token|secret|apikey|api_key|auth)\s*=`)
 
 var secretKeySegments = map[string]struct{}{
-	"auth":          {},
-	"authorization": {},
-	"apikey":        {},
-	"bearer":        {},
-	"cred":          {},
-	"credential":    {},
-	"credentials":   {},
-	"creds":         {},
-	"jwt":           {},
-	"keystore":      {},
-	"pass":          {},
-	"passphrase":    {},
-	"passwd":        {},
-	"password":      {},
-	"pem":           {},
-	"pwd":           {},
-	"secret":        {},
-	"secrets":       {},
-	"token":         {},
-	"tokens":        {},
-	"truststore":    {},
+	"apikey":      {},
+	"bearer":      {},
+	"cred":        {},
+	"credential":  {},
+	"credentials": {},
+	"creds":       {},
+	"jwt":         {},
+	"keystore":    {},
+	"pass":        {},
+	"passphrase":  {},
+	"passwd":      {},
+	"password":    {},
+	"pwd":         {},
+	"secret":      {},
+	"secrets":     {},
+	"token":       {},
+	"tokens":      {},
+	"truststore":  {},
+}
+
+var nonSecretEndpointOrFileSuffixes = map[string]struct{}{
+	"domain":   {},
+	"endpoint": {},
+	"file":     {},
+	"host":     {},
+	"issuer":   {},
+	"method":   {},
+	"mode":     {},
+	"path":     {},
+	"provider": {},
+	"type":     {},
+	"uri":      {},
+	"url":      {},
 }
 
 var secretKeyAdjacentPairs = map[[2]string]struct{}{
@@ -58,14 +70,33 @@ var secretKeyAdjacentPairs = map[[2]string]struct{}{
 	{"tls", "key"}:        {},
 }
 
+// IsSecretConfigKeyName reports whether key names a credential-bearing field
+// for generic config-parameter and tfvars scalar screening. It applies
+// IsSecretKeyName plus delimited/camelCase segment matching (catching
+// db_pass, smtp_pwd, dbPass, api_auth, privateKey) while preserving ordinary
+// endpoint/file-path keys such as auth_url, authorization_endpoint, and
+// pem_file.
+func IsSecretConfigKeyName(key string) bool {
+	return IsSecretKeyName(key) || hasSecretKeySegment(key)
+}
+
 // hasSecretKeySegment splits a configuration key on delimiters (_, -, ., /,
 // whitespace) and camelCase boundaries and reports whether any segment or
 // adjacent pair names a credential (for example db_pass, smtp_pwd, dbPass,
-// api_auth, privateKey) without flagging innocuous substrings such as bypass.
+// api_auth, privateKey) without flagging innocuous substrings such as bypass
+// or endpoint/path keys such as auth_url, authorization_endpoint, and pem_file.
 func hasSecretKeySegment(key string) bool {
 	segments := splitKeySegments(key)
+	if len(segments) == 0 {
+		return false
+	}
+	last := segments[len(segments)-1]
+	_, hasNonSecretSuffix := nonSecretEndpointOrFileSuffixes[last]
 	for i, seg := range segments {
 		if _, ok := secretKeySegments[seg]; ok {
+			return true
+		}
+		if (seg == "auth" || seg == "authorization" || seg == "pem") && !hasNonSecretSuffix {
 			return true
 		}
 		if i+1 < len(segments) {

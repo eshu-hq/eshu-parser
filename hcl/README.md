@@ -17,8 +17,9 @@ removed blocks, checks, lockfile providers, resolved `provider_source`/
 (`terraform_iam_ssm_config_reads`), runtime-service module blocks (`terraform_runtime_service_modules`),
 allowlist-screened scalar `.tfvars`/`.tfvars.json` variable maps
 (`tfvars_scalar_values`: booleans, bounded numbers, version constraints, and
-curated non-secret backend/scope/topology string keys, tolerating skeleton-
-redacted `REDACTED_*` lines), declared PagerDuty
+allowlisted backend/scope/topology string keys with per-key grammar checks
+plus single-token non-colon and detector-based secret screening, tolerating
+skeleton-redacted `REDACTED_*` lines), declared PagerDuty
 module/tfvars evidence, declared Grafana Terraform resource metadata,
 Terragrunt configs, dependencies, inputs, local config asset paths, and
 Terragrunt `remote_state` blocks (including blocks inherited via the include
