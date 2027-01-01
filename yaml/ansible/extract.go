@@ -15,11 +15,16 @@ import (
 	yamlv3 "gopkg.in/yaml.v3"
 )
 
-// Result holds Ansible-specific variable rows and private runtime evidence
-// extracted from one YAML file.
+// Result holds Ansible-specific variable rows, role/playbook structure, and
+// private runtime evidence extracted from one YAML file.
 type Result struct {
 	Handled         bool
+	IsVault         bool
+	SourceClass     string
 	Variables       []map[string]any
+	RoleReferences  []map[string]any
+	PlaybookImports []map[string]any
+	Metadata        map[string]any
 	RuntimeEvidence shared.RuntimeEvidence
 }
 
@@ -46,9 +51,16 @@ func Extract(path string, source []byte) Result {
 // ExtractVault returns the whole-file Ansible Vault metadata-only secret
 // reference result without decoding ciphertext.
 func ExtractVault(path string, original []byte) Result {
+	sourceClass := classifySourceClass(path)
 	return Result{
-		Handled:         true,
-		Variables:       []map[string]any{wholeFileVaultSecretRow(path)},
+		Handled:     true,
+		IsVault:     true,
+		SourceClass: sourceClass,
+		Variables:   []map[string]any{wholeFileVaultSecretRow(path)},
+		Metadata: map[string]any{
+			"is_vault":     true,
+			"source_class": sourceClass,
+		},
 		RuntimeEvidence: shared.NewRuntimeEvidence(original),
 	}
 }
@@ -60,7 +72,7 @@ func ExtractFromNodes(path string, original []byte, nodes []*yamlv3.Node) Result
 	if !isAnsibleCandidate(path, nodes) {
 		return Result{}
 	}
-	return extractAnsibleFromCandidateNodes(original, nodes)
+	return extractAnsibleFromCandidateNodes(path, original, nodes)
 }
 
 // ExtractFromJinjaSource retries YAML decoding with Jinja-preserving quoting
@@ -88,12 +100,21 @@ func unavailableAnsibleResult(path string, original []byte) Result {
 	if !IsAnsiblePath(path) {
 		return Result{}
 	}
+	sourceClass := classifySourceClass(path)
 	ev := shared.NewRuntimeEvidence(original)
 	ev.State = "unavailable"
-	return Result{Handled: true, RuntimeEvidence: ev}
+	return Result{
+		Handled:     true,
+		SourceClass: sourceClass,
+		Metadata: map[string]any{
+			"is_vault":     false,
+			"source_class": sourceClass,
+		},
+		RuntimeEvidence: ev,
+	}
 }
 
-func extractAnsibleFromCandidateNodes(original []byte, nodes []*yamlv3.Node) Result {
+func extractAnsibleFromCandidateNodes(path string, original []byte, nodes []*yamlv3.Node) Result {
 	ev := shared.NewRuntimeEvidence(original)
 	secretEmitter := newSecretRefEmitter()
 	for _, root := range nodes {
@@ -104,13 +125,22 @@ func extractAnsibleFromCandidateNodes(original []byte, nodes []*yamlv3.Node) Res
 	vars := collectSafeVarsAndEmitRuntimeVars(nodes, rtEmitter)
 	extractTasksFromNodes(nodes, vars, rtEmitter)
 
+	sourceClass, roleRefs, playbookImports := extractAnsibleRoleStructure(path, nodes)
+
 	variables := make([]map[string]any, 0, len(rtEmitter.deps)+len(secretEmitter.rows))
 	variables = append(variables, rtEmitter.deps...)
 	variables = append(variables, secretEmitter.rows...)
 
 	return Result{
 		Handled:         true,
+		SourceClass:     sourceClass,
 		Variables:       variables,
+		RoleReferences:  roleRefs,
+		PlaybookImports: playbookImports,
+		Metadata: map[string]any{
+			"is_vault":     false,
+			"source_class": sourceClass,
+		},
 		RuntimeEvidence: ev,
 	}
 }

@@ -469,7 +469,8 @@ func isDockerComposeFilename(name string) bool {
 		name == "compose.yml" ||
 		name == "docker-compose.yaml" ||
 		name == "docker-compose.yml" ||
-		(strings.HasPrefix(name, "docker-compose.") && (strings.HasSuffix(name, ".yaml") || strings.HasSuffix(name, ".yml")))
+		((strings.HasPrefix(name, "docker-compose.") || strings.HasPrefix(name, "compose.")) &&
+			(strings.HasSuffix(name, ".yaml") || strings.HasSuffix(name, ".yml")))
 }
 
 // SplitSuffixes reports every dot-suffix of path's base name, lower-cased

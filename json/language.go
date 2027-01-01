@@ -197,6 +197,8 @@ func Parse(
 			payload["variables"] = composerManifestDependencyVariables(object, languageName, topLevelEntries, sourceIndex, evidence)
 		case isTypeScriptConfigFilename(filename):
 			payload["variables"] = tsconfigVariables(object, languageName, topLevelEntries, sourceIndex)
+		default:
+			attachJSONConfigParams(payload, object)
 		}
 	}
 

@@ -3,7 +3,9 @@
 ## Purpose
 
 `internal/parser/yaml/ansible` extracts runtime binary declarations, OS and
-archive dependency rows, and metadata-only secret references from Ansible YAML
+archive dependency rows, metadata-only secret references, and structured
+role/playbook buckets (`ansible_role_references`, `ansible_playbook_imports`,
+`ansible_metadata`, and `ansible_vault`) from Ansible YAML
 files (playbooks, role tasks, role defaults and vars, `group_vars`, `host_vars`,
 YAML inventories, and `$ANSIBLE_VAULT` encrypted files).
 

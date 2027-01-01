@@ -48,7 +48,11 @@ func Parse(
 		}
 		body = tfJSONBody
 	} else {
-		file, diags := parser.ParseHCL(source, path)
+		parseSource := source
+		if isTFVarsPath(path) {
+			parseSource = sanitizeTFVarsSkeleton(source)
+		}
+		file, diags := parser.ParseHCL(parseSource, path)
 		if diags.HasErrors() {
 			return nil, fmt.Errorf("parse hcl file %q: %s", path, diags.Error())
 		}
@@ -129,35 +133,15 @@ func Parse(
 		for _, row := range parseTerraformBackends(body, source, path) {
 			shared.AppendBucket(payload, "terraform_backends", row)
 		}
+		extractTerraformEvidence(payload, body, source, path)
+		if isTFVarsPath(path) {
+			if scalars := extractTFVarsScalarValues(body); len(scalars) > 0 {
+				payload["tfvars_scalar_values"] = scalars
+			}
+		}
 	}
 
-	shared.SortNamedBucket(payload, "terraform_blocks")
-	shared.SortNamedBucket(payload, "terraform_resources")
-	shared.SortNamedBucket(payload, "terraform_variables")
-	shared.SortNamedBucket(payload, "terraform_outputs")
-	shared.SortNamedBucket(payload, "terraform_modules")
-	shared.SortNamedBucket(payload, "terraform_data_sources")
-	shared.SortNamedBucket(payload, "terraform_ephemeral_resources")
-	shared.SortNamedBucket(payload, "terraform_providers")
-	shared.SortNamedBucket(payload, "terraform_locals")
-	shared.SortNamedBucket(payload, "terraform_backends")
-	shared.SortNamedBucket(payload, "terraform_imports")
-	shared.SortNamedBucket(payload, "terraform_moved_blocks")
-	shared.SortNamedBucket(payload, "terraform_removed_blocks")
-	shared.SortNamedBucket(payload, "terraform_checks")
-	shared.SortNamedBucket(payload, "terraform_lock_providers")
-	shared.SortNamedBucket(payload, "pagerduty_declarations")
-	shared.SortNamedBucket(payload, "observability_declared_folders")
-	shared.SortNamedBucket(payload, "observability_declared_dashboards")
-	shared.SortNamedBucket(payload, "observability_declared_datasources")
-	shared.SortNamedBucket(payload, "observability_declared_alert_rules")
-	shared.SortNamedBucket(payload, "observability_coverage_warnings")
-	shared.SortNamedBucket(payload, "terragrunt_configs")
-	shared.SortNamedBucket(payload, "terragrunt_dependencies")
-	shared.SortNamedBucket(payload, "terragrunt_locals")
-	shared.SortNamedBucket(payload, "terragrunt_inputs")
-	shared.SortNamedBucket(payload, "terragrunt_remote_states")
-	shared.SortNamedBucket(payload, "terragrunt_include_warnings")
+	sortHCLBuckets(payload)
 	if options.IndexSource {
 		payload["source"] = string(displaySource)
 	}
@@ -181,6 +165,9 @@ func hclBasePayload(path string, isDependency bool) map[string]any {
 	payload["terraform_removed_blocks"] = []map[string]any{}
 	payload["terraform_checks"] = []map[string]any{}
 	payload["terraform_lock_providers"] = []map[string]any{}
+	payload["terraform_repo_references"] = []map[string]any{}
+	payload["terraform_iam_ssm_config_reads"] = []map[string]any{}
+	payload["terraform_runtime_service_modules"] = []map[string]any{}
 	payload["pagerduty_declarations"] = []map[string]any{}
 	payload["observability_declared_folders"] = []map[string]any{}
 	payload["observability_declared_dashboards"] = []map[string]any{}
@@ -261,6 +248,7 @@ func parseTerraformBlocks(payload map[string]any, body *hclsyntax.Body, source [
 			if deployConf := objectAttributeMap(block.Body.Attributes["deploy_conf"], source); len(deployConf) > 0 {
 				row["deploy_entry_point"] = deployConf["ENTRY_POINT"]
 			}
+			enrichTerraformModuleRow(row, block, source)
 			addTerraformMetaArguments(row, block, source, false)
 			shared.AppendBucket(payload, "terraform_modules", row)
 		case "data":
@@ -371,6 +359,7 @@ func parseTerraformResourceBlock(
 	}
 	addTerraformTypeClassification(row, block.Labels[0])
 	addTerraformMetaArguments(row, block, source, true)
+	attachTerraformResourceProviderPin(row, block, source, providerMetadata)
 	providerSource := providerSourceForResource(block, source, block.Labels[0], providerMetadata)
 	redactor, err := newAttributeRedactor(providerSource, block.Labels[0])
 	if err != nil {
@@ -445,7 +434,13 @@ func collectBlockRequiredProviders(block *hclsyntax.Block, source []byte) map[st
 			continue
 		}
 		for _, item := range sortedAttributes(child.Body.Attributes) {
-			result[item.name] = objectAttributeMap(item.attribute, source)
+			if obj := objectAttributeMap(item.attribute, source); len(obj) > 0 {
+				result[item.name] = obj
+			} else if ver := attributeValue(item.attribute, source); ver != "" {
+				result[item.name] = map[string]string{"version": ver}
+			} else {
+				result[item.name] = map[string]string{}
+			}
 		}
 	}
 	return result

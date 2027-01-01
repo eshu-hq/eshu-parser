@@ -8,8 +8,18 @@
 // contract, and returns deterministic rows sorted by name. Terraform parsing
 // covers authored configuration blocks, declared PagerDuty module/tfvars
 // evidence, declared Grafana folder/dashboard/datasource/rule-group metadata,
-// modern import/refactor/check blocks, and provider lock files without mixing
-// lockfile providers into provider configuration rows. The package owns HCL syntax
+// modern import/refactor/check blocks, provider lock files without mixing
+// lockfile providers into provider configuration rows, legacy bare version
+// strings in required_providers, resolved provider_source/provider_major pins
+// on terraform_resources, structured repo/config references
+// (terraform_repo_references), IAM SSM config reads
+// (terraform_iam_ssm_config_reads), runtime-service module blocks
+// (terraform_runtime_service_modules), and allowlist-screened scalar maps
+// (tfvars_scalar_values: booleans, bounded numbers, version constraints, and
+// allowlisted backend/scope/topology string keys with per-key grammar checks
+// plus single-token non-colon and detector-based secret screening, tolerating
+// bare REDACTED_* skeleton lines) for *.tfvars and *.tfvars.json files. The
+// package owns HCL syntax
 // parsing, local Terragrunt helper-expression
 // extraction, and per-resource attribute extraction for drift comparison.
 // Literal version constraints are handed to the collector as private,

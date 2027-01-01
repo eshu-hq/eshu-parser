@@ -11,6 +11,7 @@ import (
 	"time"
 
 	cabalparser "github.com/eshu-hq/eshu-parser/cabal"
+	"github.com/eshu-hq/eshu-parser/configmgmt"
 	"github.com/eshu-hq/eshu-parser/content"
 	deployconfig "github.com/eshu-hq/eshu-parser/deploy/config"
 	javaparser "github.com/eshu-hq/eshu-parser/java"
@@ -310,6 +311,11 @@ func (e *Engine) parseDefinition(
 		})
 	}
 	switch definition.Language {
+	case "berksfile":
+		return configmgmt.ParseBerksfile(resolvedPath, isDependency, shared.Options{
+			IndexSource:   options.IndexSource,
+			VariableScope: options.VariableScope,
+		})
 	case "c":
 		return e.parseC(repoRoot, resolvedPath, isDependency, options)
 	case "c_sharp":
@@ -358,6 +364,11 @@ func (e *Engine) parseDefinition(
 		return deployconfig.Parse(resolvedPath, isDependency)
 	case "php":
 		return e.parsePHP(repoRoot, resolvedPath, isDependency, options)
+	case "puppetfile":
+		return configmgmt.ParsePuppetfile(resolvedPath, isDependency, shared.Options{
+			IndexSource:   options.IndexSource,
+			VariableScope: options.VariableScope,
+		})
 	case "python":
 		return e.parsePython(repoRoot, resolvedPath, isDependency, options)
 	case "python_requirements":

@@ -3,7 +3,13 @@
 ## Purpose
 
 internal/parser/yaml owns YAML-family source extraction for Kubernetes,
-Argo CD, Crossplane, Kustomize, Flux CD Kustomization custom resources, Helm,
+Argo CD (including ApplicationSet template source expressions and generator
+metadata), Crossplane (XRDs, Compositions, and package installs/dependencies
+in `crossplane_packages`), Docker Compose (`docker_compose_services`), GitHub
+Actions workflows and composite actions (`github_actions_references`), Salt
+`gitfs_remotes` (`salt_gitfs_remotes`), secret-safe flattened `config_params`
+maps for plain YAML and Helm values configs, Kustomize, Flux CD Kustomization
+custom resources, Helm (including `Chart.yaml` `home` and `sources`),
 CloudFormation/SAM, Atlantis (`atlantis.yaml` repo-level project), and GitLab
 CI (`.gitlab-ci.yml` pipeline + jobs) payload rows. It
 exists so YAML parsing behavior can evolve behind a language-owned package
@@ -429,6 +435,24 @@ CFN entities now carry the same real per-entity `line_number`/`end_line`.
 
 SanitizeTemplating is parser hygiene only. Do not treat it as a general
 template evaluator.
+
+`salt_gitfs_remotes` extracts top-level `gitfs_remotes` declarations from
+YAML-admitted Salt configs (`*.yaml` / `*.yml`, such as `master.yaml` or
+`minion.yaml`). Non-YAML Salt config files (`master` with no extension and
+`master.d/*.conf`, which is admitted under `raw_text`) are intentionally not
+routed through the YAML parser registry so generic filenames and non-YAML
+`.conf` files are not misclassified.
+
+`config_params` delegates to `shared.AttachConfigParams`, screening both key
+names (`shared.IsSecretConfigKeyName`, including camelCase and delimited
+credential segments such as `db_pass` and `smtp_pwd` while preserving ordinary
+endpoint/file-path keys such as `auth_url`, `authorization_endpoint`, and
+`pem_file`) and scalar values (`shared.IsSecretConfigValue` and
+`internal/secret/detect`) so inline URL credentials, JDBC/ODBC password
+parameters, detector-matched credential shapes, `$ANSIBLE_VAULT` ciphertext,
+and `REDACTED_*` markers are never emitted. Hitting the 256-entry cap or
+dropping an oversized (>512 byte) non-secret value sets
+`config_params_truncated: true`.
 
 Pub dependency rows are source evidence only. Hosted `pubspec.lock` rows carry
 exact versions; hosted `pubspec.yaml` rows carry requested ranges. Git/path,

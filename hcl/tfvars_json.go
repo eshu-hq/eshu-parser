@@ -116,7 +116,10 @@ func tfVarsJSONScalarText(value cty.Value) string {
 		}
 		return "false"
 	case cty.Number:
-		return value.AsBigFloat().Text('f', -1)
+		if rendered, ok := renderBoundedBigFloat(value.AsBigFloat()); ok {
+			return rendered
+		}
+		return ""
 	default:
 		return ""
 	}

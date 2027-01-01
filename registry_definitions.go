@@ -31,6 +31,13 @@ func defaultDefinitions() []Definition {
 			},
 		},
 		{
+			ParserKey:  "berksfile",
+			Language:   "berksfile",
+			Ecosystem:  "ruby",
+			Admission:  AdmissionStructuredFact,
+			ExactNames: []string{"Berksfile"},
+		},
+		{
 			ParserKey:  "c",
 			Language:   "c",
 			Ecosystem:  "c",
@@ -181,6 +188,13 @@ func defaultDefinitions() []Definition {
 			Extensions: []string{".php"},
 		},
 		{
+			ParserKey:  "puppetfile",
+			Language:   "puppetfile",
+			Ecosystem:  "ruby",
+			Admission:  AdmissionStructuredFact,
+			ExactNames: []string{"Puppetfile"},
+		},
+		{
 			ParserKey:  "python",
 			Language:   "python",
 			Ecosystem:  "python",
@@ -211,12 +225,6 @@ func defaultDefinitions() []Definition {
 			Ecosystem:  "raw_text",
 			Admission:  AdmissionContentText,
 			Extensions: []string{".cnf", ".cfg", ".conf", ".j2", ".jinja", ".jinja2", ".tpl", ".tftpl"},
-			// Puppetfile (r10k) and Berksfile (Berkshelf) have no tree-sitter
-			// grammar; the raw_text engine captures their content_body so the
-			// relationships engine can extract PUPPET_MODULE_REFERENCE evidence from
-			// `mod ... :git => ...` and CHEF_COOKBOOK_DEPENDENCY evidence from
-			// `cookbook ..., git: ...` declarations without a dedicated parser.
-			//
 			// The runtime-version pin files below hold only version strings. They
 			// are an explicit name list, never a "*-version" rule, so every
 			// admitted name is reviewed. Files that can carry credentials or
@@ -234,7 +242,6 @@ func defaultDefinitions() []Definition {
 			// no write-time redaction. .mvn/extensions.xml is admitted by the
 			// path rule in LookupByPath, since its base name is too generic.
 			ExactNames: []string{
-				"Puppetfile", "Berksfile",
 				".nvmrc", ".node-version", ".tool-versions", ".python-version", ".php-version", ".perl-version",
 				".ruby-version", ".java-version", ".go-version", ".sdkmanrc",
 				".swift-version", ".terraform-version", ".terragrunt-version",

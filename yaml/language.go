@@ -69,6 +69,7 @@ func parseFile(
 					shared.AppendBucket(payload, "image_overrides", row)
 				}
 				shared.SortNamedBucket(payload, "image_overrides")
+				attachConfigParams(payload, document)
 			}
 		}
 		// Only the base values.yaml defines the chart's canonical values; emitting
@@ -190,11 +191,9 @@ func sortYAMLNamedBuckets(payload map[string]any) {
 		"k8s_resources",
 		"argocd_applications",
 		"argocd_applicationsets",
-		"crossplane_xrds",
-		"crossplane_compositions",
-		"crossplane_claims",
-		"kustomize_overlays",
-		"image_overrides",
+		"crossplane_xrds", "crossplane_compositions", "crossplane_claims", "crossplane_packages",
+		"docker_compose_services", "github_actions_references", "salt_gitfs_remotes",
+		"kustomize_overlays", "image_overrides",
 		"flux_kustomizations",
 		"flux_git_repositories",
 		"flux_oci_repositories",
@@ -267,6 +266,10 @@ func yamlBasePayload(path string, isDependency bool) map[string]any {
 	payload["crossplane_xrds"] = []map[string]any{}
 	payload["crossplane_compositions"] = []map[string]any{}
 	payload["crossplane_claims"] = []map[string]any{}
+	payload["crossplane_packages"] = []map[string]any{}
+	payload["docker_compose_services"] = []map[string]any{}
+	payload["github_actions_references"] = []map[string]any{}
+	payload["salt_gitfs_remotes"] = []map[string]any{}
 	payload["kustomize_overlays"] = []map[string]any{}
 	payload["image_overrides"] = []map[string]any{}
 	payload["flux_kustomizations"] = []map[string]any{}
@@ -371,7 +374,27 @@ func appendYAMLDocument(payload map[string]any, path string, filename string, do
 		shared.AppendBucket(payload, "flux_helm_repositories", parseFluxHelmRepository(document, metadata, path, lineNumber))
 		return
 	}
+	if isDockerComposeFile(filename) {
+		for _, row := range extractDockerComposeServices(document, path, lineNumber, rootNode) {
+			shared.AppendBucket(payload, "docker_compose_services", row)
+		}
+		return
+	}
+	if isGitHubActionsWorkflowPath(path) || isGitHubActionsActionFile(filename, document) {
+		for _, row := range extractGitHubActionsReferences(document, path, filename, lineNumber, rootNode) {
+			shared.AppendBucket(payload, "github_actions_references", row)
+		}
+		return
+	}
 	if strings.TrimSpace(apiVersion) == "" || strings.TrimSpace(kind) == "" {
+		if rows := extractSaltGitFSRemotes(document, path, lineNumber, rootNode); len(rows) > 0 {
+			for _, row := range rows {
+				shared.AppendBucket(payload, "salt_gitfs_remotes", row)
+			}
+		}
+		if _, hasParams := payload["config_params"]; !hasParams {
+			attachConfigParams(payload, document)
+		}
 		return
 	}
 	if !appendAppliedObservabilityFromDocument(payload, path, document, metadata, apiVersion, kind, lineNumber) {
@@ -392,6 +415,9 @@ func appendYAMLDocument(payload map[string]any, path string, filename string, do
 	if isCrossplaneComposition(apiVersion, kind) {
 		shared.AppendBucket(payload, "crossplane_compositions", parseCrossplaneComposition(document, metadata, path, lineNumber))
 		return
+	}
+	for _, row := range extractCrossplanePackageRows(document, metadata, apiVersion, kind, path, lineNumber, rootNode) {
+		shared.AppendBucket(payload, "crossplane_packages", row)
 	}
 	// A Crossplane Claim is intentionally not classified here — see the
 	// comment above parseK8sResource in semantics.go. It flows

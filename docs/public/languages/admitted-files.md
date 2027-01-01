@@ -29,6 +29,7 @@ are hand-written and preserved across regeneration.
 | --- | --- | --- | --- | --- | --- | --- |
 | `__dockerfile__` | dockerfile | L2 structured fact | store |  | `Dockerfile` | `Dockerfile.` |
 | `__jenkinsfile__` | groovy | L2 structured fact | store |  | `Jenkinsfile` | `Jenkinsfile.` |
+| `berksfile` | ruby | L2 structured fact | store |  | `Berksfile` |  |
 | `c` | c | L2 structured fact | store | `.c` |  |  |
 | `c_sharp` | csharp | L2 structured fact | store | `.cs`, `.csx` |  |  |
 | `cpp` | cpp | L2 structured fact | store | `.cc`, `.cpp`, `.cxx`, `.h`, `.hh`, `.hpp`, `.hxx` |  |  |
@@ -58,10 +59,11 @@ are hand-written and preserved across regeneration.
 | `perl_cpanfile` | perl | L2 structured fact | metadata |  | `cpanfile` |  |
 | `php` | php | L2 structured fact | store | `.php` |  |  |
 | `php_config` | php | L2 structured fact | metadata |  | `.htaccess`, `apache2.conf`, `httpd.conf`, `php.ini` |  |
+| `puppetfile` | ruby | L2 structured fact | store |  | `Puppetfile` |  |
 | `python` | python | L2 structured fact | store | `.ipynb`, `.py`, `.pyi`, `.pyw` |  |  |
 | `python_requirements` | python | L2 structured fact | store |  | `requirements.txt` | `requirements-`, `requirements_` |
 | `python_toml` | python | L2 structured fact | store |  | `Pipfile`, `poetry.lock`, `pyproject.toml`, `uv.lock` |  |
-| `raw_text` | raw_text | L1 content text | store | `.cfg`, `.cnf`, `.conf`, `.j2`, `.jinja`, `.jinja2`, `.tftpl`, `.tpl` | `.babelrc`, `.dockerignore`, `.editorconfig`, `.eslintrc`, `.flake8`, `.gitattributes`, `.gitignore`, `.go-version`, `.java-version`, `.node-version`, `.npmignore`, `.nvmrc`, `.perl-version`, `.php-version`, `.prettierrc`, `.python-version`, `.ruby-version`, `.sdkmanrc`, `.swift-version`, `.terraform-version`, `.terragrunt-version`, `.tool-versions`, `Berksfile`, `clippy.toml`, `GNUmakefile`, `justfile`, `Makefile`, `mypy.ini`, `Puppetfile`, `pytest.ini`, `renovate.json5`, `rust-toolchain`, `rust-toolchain.toml`, `rustfmt.toml`, `tox.ini` |  |
+| `raw_text` | raw_text | L1 content text | store | `.cfg`, `.cnf`, `.conf`, `.j2`, `.jinja`, `.jinja2`, `.tftpl`, `.tpl` | `.babelrc`, `.dockerignore`, `.editorconfig`, `.eslintrc`, `.flake8`, `.gitattributes`, `.gitignore`, `.go-version`, `.java-version`, `.node-version`, `.npmignore`, `.nvmrc`, `.perl-version`, `.php-version`, `.prettierrc`, `.python-version`, `.ruby-version`, `.sdkmanrc`, `.swift-version`, `.terraform-version`, `.terragrunt-version`, `.tool-versions`, `clippy.toml`, `GNUmakefile`, `justfile`, `Makefile`, `mypy.ini`, `pytest.ini`, `renovate.json5`, `rust-toolchain`, `rust-toolchain.toml`, `rustfmt.toml`, `tox.ini` |  |
 | `ruby` | ruby | L2 structured fact | store | `.rb` | `Gemfile`, `Gemfile.lock` |  |
 | `runtime_txt` | python | L2 structured fact | metadata |  | `runtime.txt` |  |
 | `rust` | rust | L2 structured fact | store | `.rs` | `Cargo.lock`, `Cargo.toml` |  |
