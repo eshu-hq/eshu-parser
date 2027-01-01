@@ -62,6 +62,12 @@ func TestParseGenericJSONDropsSecretValuesAndSignalsTruncation(t *testing.T) {
 	cfgPath := filepath.Join(dir, "secrets.json")
 	content := `{
   "service": "billing",
+  "db_pass": "hunter2",
+  "smtp_pwd": "hunter3",
+  "dbPass": "hunter4",
+  "api_auth": "hunter5",
+  "aws_val": "AKIAIOSFODNN7EXAMPLE",
+  "stripe_val": "sk_live_1234567890",
   "dsn": "https://u:tok@host/x",
   "database_url": "postgres://user:s3cret@db/x",
   "jdbc_url": "jdbc:postgresql://db/x?user=a&password=hunter2",
@@ -84,7 +90,7 @@ func TestParseGenericJSONDropsSecretValuesAndSignalsTruncation(t *testing.T) {
 	if !ok {
 		t.Fatalf("config_params = %T, want map[string]string", got["config_params"])
 	}
-	for _, secretKey := range []string{"dsn", "database_url", "jdbc_url", "connection_string", "odbc_dsn", "webhook", "vault_blob", "redacted"} {
+	for _, secretKey := range []string{"db_pass", "smtp_pwd", "dbPass", "api_auth", "aws_val", "stripe_val", "dsn", "database_url", "jdbc_url", "connection_string", "odbc_dsn", "webhook", "vault_blob", "redacted"} {
 		if val, leaked := params[secretKey]; leaked {
 			t.Fatalf("secret value leaked under non-secret key %q = %q", secretKey, val)
 		}

@@ -11,6 +11,83 @@ import (
 	"github.com/eshu-hq/eshu-parser/shared"
 )
 
+func TestParseTFVarsAllowlistParityWithSkeleton(t *testing.T) {
+	t.Parallel()
+
+	tfvarsPath := writeHCLTestFile(t, "secrets.tfvars", `region = "us-east-1"
+aws_profile = "acme-qa"
+account_id = "111122223333"
+environment = "qa"
+bucket = "acme-qa-terraform-state"
+key = "stack-a/terraform.tfstate"
+replicas = 3
+enabled = true
+tf_version = ">= 1.5.0, < 2.0.0"
+db_pass = "hunter2"
+smtp_pwd = "hunter3"
+admin_password = "hunter4"
+opaque_custom_secret = "hunter5"
+unallowlisted_note = "some arbitrary string"
+project = "AKIAIOSFODNN7EXAMPLE"
+stack = "sk_live_1234567890"
+domain = "https://user:pass@example.com/path"
+service = "has spaces secret phrase"
+`)
+	got, err := Parse(tfvarsPath, false, shared.Options{})
+	if err != nil {
+		t.Fatalf("Parse(secrets.tfvars) error = %v", err)
+	}
+	scalars, ok := got["tfvars_scalar_values"].(map[string]string)
+	if !ok {
+		t.Fatalf("tfvars_scalar_values = %T, want map[string]string", got["tfvars_scalar_values"])
+	}
+	want := map[string]string{
+		"account_id":  "111122223333",
+		"aws_profile": "acme-qa",
+		"bucket":      "acme-qa-terraform-state",
+		"enabled":     "true",
+		"environment": "qa",
+		"key":         "stack-a/terraform.tfstate",
+		"region":      "us-east-1",
+		"replicas":    "3",
+		"tf_version":  ">= 1.5.0, < 2.0.0",
+	}
+	if !reflect.DeepEqual(scalars, want) {
+		t.Fatalf("tfvars_scalar_values = %#v, want %#v", scalars, want)
+	}
+	for _, withheld := range []string{"db_pass", "smtp_pwd", "admin_password", "opaque_custom_secret", "unallowlisted_note", "project", "stack", "domain", "service"} {
+		if val, leaked := scalars[withheld]; leaked {
+			t.Fatalf("withheld tfvars key %q leaked value %q", withheld, val)
+		}
+	}
+
+	jsonPath := writeHCLTestFile(t, "secrets.tfvars.json", `{
+  "region": "us-east-1",
+  "aws_profile": "acme-qa",
+  "account_id": "111122223333",
+  "environment": "qa",
+  "bucket": "acme-qa-terraform-state",
+  "key": "stack-a/terraform.tfstate",
+  "replicas": 3,
+  "enabled": true,
+  "tf_version": ">= 1.5.0, < 2.0.0",
+  "db_pass": "hunter2",
+  "smtp_pwd": "hunter3",
+  "admin_password": "hunter4",
+  "opaque_custom_secret": "hunter5",
+  "project": "AKIAIOSFODNN7EXAMPLE",
+  "stack": "sk_live_1234567890",
+  "domain": "https://user:pass@example.com/path"
+}`)
+	gotJSON, err := Parse(jsonPath, false, shared.Options{})
+	if err != nil {
+		t.Fatalf("Parse(secrets.tfvars.json) error = %v", err)
+	}
+	if !reflect.DeepEqual(gotJSON["tfvars_scalar_values"], want) {
+		t.Fatalf("tfvars.json scalars = %#v, want %#v", gotJSON["tfvars_scalar_values"], want)
+	}
+}
+
 func TestParseTFVarsHugeExponentNoHang(t *testing.T) {
 	t.Parallel()
 
@@ -66,18 +143,18 @@ func TestParseTFVarsDynamicValuePrefixOnly(t *testing.T) {
 
 	tfvarsPath := writeHCLTestFile(t, "backend.tfvars", `key = "prod/terraform.tfstate"
 domain = "mail.local.example.com"
-file = "my-var.json"
-mod_note = "see-module.txt"
-path_note = "app/path.yaml"
-cty_note = "city.cty.example"
-dyn_var = "var.state_key"
-dyn_local = "local.bucket"
-dyn_module = "module.net.id"
-dyn_path = "path.module"
-dyn_tf = "terraform.workspace"
-dyn_cty = "cty.string"
-dyn_interp = "${var.env}/state"
-dyn_call = "lower(x)"
+bucket = "my-var.bucket"
+stack = "see-module.stack"
+prefix = "app/path.yaml"
+project = "city.cty.example"
+service = "var.state_key"
+stage = "local.bucket"
+tenant = "module.net.id"
+tier = "path.module"
+workspace = "terraform.workspace"
+cluster = "cty.string"
+namespace = "${var.env}/state"
+app = "lower(x)"
 `)
 	got, err := Parse(tfvarsPath, false, shared.Options{})
 	if err != nil {
@@ -88,12 +165,12 @@ dyn_call = "lower(x)"
 		t.Fatalf("tfvars_scalar_values = %T, want map[string]string", got["tfvars_scalar_values"])
 	}
 	want := map[string]string{
-		"cty_note":  "city.cty.example",
-		"domain":    "mail.local.example.com",
-		"file":      "my-var.json",
-		"key":       "prod/terraform.tfstate",
-		"mod_note":  "see-module.txt",
-		"path_note": "app/path.yaml",
+		"bucket":  "my-var.bucket",
+		"domain":  "mail.local.example.com",
+		"key":     "prod/terraform.tfstate",
+		"prefix":  "app/path.yaml",
+		"project": "city.cty.example",
+		"stack":   "see-module.stack",
 	}
 	if !reflect.DeepEqual(scalars, want) {
 		t.Fatalf("tfvars_scalar_values = %#v, want %#v", scalars, want)

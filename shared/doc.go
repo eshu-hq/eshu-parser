@@ -70,8 +70,10 @@
 // slog.DiscardHandler logger so library code never writes to slog.Default().
 //
 // StripURLUserinfo strips embedded user[:pass]@ credentials from scheme-bearing
-// URLs while preserving scp-style git@host:org/repo.git references, and
+// URLs while preserving scp-style git@host:org/repo.git references,
 // IsSecretConfigValue screens scalar configuration values for inline URL
-// userinfo, credential query/connection parameters, Ansible Vault ciphertext,
-// and redaction markers.
+// userinfo, credential query/connection parameters, detector-matched credential
+// shapes, Ansible Vault ciphertext, and redaction markers, and
+// AttachConfigParams / FlattenSafeConfigParams provide the single shared,
+// secret-screened config_params flattener used by YAML and JSON parsers.
 package shared

@@ -6,6 +6,9 @@ package shared
 import (
 	"regexp"
 	"strings"
+	"unicode"
+
+	"github.com/eshu-hq/eshu-parser/internal/secret/detect"
 )
 
 const (
@@ -13,7 +16,103 @@ const (
 	redactedValueMarker     = "REDACTED_"
 )
 
-var secretParamValuePattern = regexp.MustCompile(`(?i)(?:^|[?;&,\s_.-])(?:password|pwd|token|secret|apikey|api_key)\s*=`)
+var secretParamValuePattern = regexp.MustCompile(`(?i)(?:^|[?;&,\s_.-])(?:password|passwd|pwd|pass|token|secret|apikey|api_key|auth)\s*=`)
+
+var secretKeySegments = map[string]struct{}{
+	"auth":          {},
+	"authorization": {},
+	"apikey":        {},
+	"bearer":        {},
+	"cred":          {},
+	"credential":    {},
+	"credentials":   {},
+	"creds":         {},
+	"jwt":           {},
+	"keystore":      {},
+	"pass":          {},
+	"passphrase":    {},
+	"passwd":        {},
+	"password":      {},
+	"pem":           {},
+	"pwd":           {},
+	"secret":        {},
+	"secrets":       {},
+	"token":         {},
+	"tokens":        {},
+	"truststore":    {},
+}
+
+var secretKeyAdjacentPairs = map[[2]string]struct{}{
+	{"access", "key"}:     {},
+	{"api", "key"}:        {},
+	{"auth", "key"}:       {},
+	{"client", "secret"}:  {},
+	{"encryption", "key"}: {},
+	{"master", "key"}:     {},
+	{"private", "cert"}:   {},
+	{"private", "key"}:    {},
+	{"secret", "key"}:     {},
+	{"signing", "key"}:    {},
+	{"ssh", "key"}:        {},
+	{"ssl", "key"}:        {},
+	{"tls", "key"}:        {},
+}
+
+// hasSecretKeySegment splits a configuration key on delimiters (_, -, ., /,
+// whitespace) and camelCase boundaries and reports whether any segment or
+// adjacent pair names a credential (for example db_pass, smtp_pwd, dbPass,
+// api_auth, privateKey) without flagging innocuous substrings such as bypass.
+func hasSecretKeySegment(key string) bool {
+	segments := splitKeySegments(key)
+	for i, seg := range segments {
+		if _, ok := secretKeySegments[seg]; ok {
+			return true
+		}
+		if i+1 < len(segments) {
+			if _, ok := secretKeyAdjacentPairs[[2]string{seg, segments[i+1]}]; ok {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func splitKeySegments(raw string) []string {
+	runes := []rune(strings.TrimSpace(raw))
+	if len(runes) == 0 {
+		return nil
+	}
+	var out []string
+	start := -1
+	flush := func(end int) {
+		if start >= 0 && end > start {
+			out = append(out, strings.ToLower(string(runes[start:end])))
+		}
+		start = -1
+	}
+	for i, r := range runes {
+		if r == '_' || r == '-' || r == '.' || r == '/' || unicode.IsSpace(r) {
+			flush(i)
+			continue
+		}
+		if start < 0 {
+			start = i
+			continue
+		}
+		prev := runes[i-1]
+		if unicode.IsUpper(r) && unicode.IsLower(prev) {
+			flush(i)
+			start = i
+			continue
+		}
+		if unicode.IsUpper(r) && unicode.IsUpper(prev) && i+1 < len(runes) && unicode.IsLower(runes[i+1]) {
+			flush(i)
+			start = i
+		}
+	}
+	flush(len(runes))
+	return out
+}
 
 // StripURLUserinfo removes embedded `user[:pass]@` credentials from the
 // authority component of scheme-bearing URLs (such as http://, https://,
@@ -45,8 +144,10 @@ func StripURLUserinfo(raw string) string {
 }
 
 // IsSecretConfigValue reports whether a scalar configuration value appears to
-// carry inline credentials, vault ciphertext, or redaction markers and must be
-// omitted even when stored under an innocuous key name.
+// carry inline credentials, vault ciphertext, detector-matched credential
+// shapes (AWS access keys, live API keys, private key headers, userinfo), or
+// redaction markers and must be omitted even when stored under an innocuous
+// key name.
 func IsSecretConfigValue(value string) bool {
 	trimmed := strings.TrimSpace(value)
 	if trimmed == "" {
@@ -61,7 +162,10 @@ func IsSecretConfigValue(value string) bool {
 	if hasURLUserinfoSecret(trimmed) {
 		return true
 	}
-	return secretParamValuePattern.MatchString(trimmed)
+	if secretParamValuePattern.MatchString(trimmed) {
+		return true
+	}
+	return len(detect.Spans(trimmed)) > 0 || detect.Finding(trimmed) != ""
 }
 
 func hasURLUserinfoSecret(value string) bool {

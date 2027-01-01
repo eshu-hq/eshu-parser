@@ -16,6 +16,12 @@ func TestParseYAMLConfigParamsAndArgoListDropSecretValuesAndSignalTruncation(t *
 	t.Parallel()
 
 	cfgPath := writeYAMLTestFile(t, "app-config.yaml", `service: orders
+db_pass: hunter2
+smtp_pwd: hunter3
+dbPass: hunter4
+api_auth: hunter5
+aws_val: AKIAIOSFODNN7EXAMPLE
+stripe_val: sk_live_1234567890
 database_url: postgres://user:s3cret@db/x
 spring:
   datasource:
@@ -35,7 +41,7 @@ git_scp: git@github.com:org/repo.git
 	if !ok {
 		t.Fatalf("config_params = %T, want map[string]string", got["config_params"])
 	}
-	for _, k := range []string{"database_url", "spring.datasource.url", "connection_string", "odbc_dsn", "endpoint", "vault_secret", "redacted_val"} {
+	for _, k := range []string{"db_pass", "smtp_pwd", "dbPass", "api_auth", "aws_val", "stripe_val", "database_url", "spring.datasource.url", "connection_string", "odbc_dsn", "endpoint", "vault_secret", "redacted_val"} {
 		if val, leaked := params[k]; leaked {
 			t.Fatalf("secret value leaked into config_params[%q] = %q", k, val)
 		}

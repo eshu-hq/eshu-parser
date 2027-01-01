@@ -281,7 +281,7 @@ func collectArgoGeneratorSources(
 				if !ok {
 					continue
 				}
-				flat, _ := flattenSafeConfigParams(elem)
+				flat, _ := shared.FlattenSafeConfigParams(elem)
 				if len(flat) > 0 {
 					*listElements = append(*listElements, flat)
 				}

@@ -443,11 +443,14 @@ YAML-admitted Salt configs (`*.yaml` / `*.yml`, such as `master.yaml` or
 routed through the YAML parser registry so generic filenames and non-YAML
 `.conf` files are not misclassified.
 
-`config_params` screens both key names (`shared.IsSecretKeyName`) and scalar
-values (`shared.IsSecretConfigValue`) so inline URL credentials, JDBC/ODBC
-password parameters, `$ANSIBLE_VAULT` ciphertext, and `REDACTED_*` markers are
-never emitted under non-secret keys. Hitting the 256-entry cap or dropping an
-oversized (>512 byte) non-secret value sets `config_params_truncated: true`.
+`config_params` delegates to `shared.AttachConfigParams`, screening both key
+names (`shared.IsSecretKeyName`, including camelCase and delimited credential
+segments such as `db_pass` and `smtp_pwd`) and scalar values
+(`shared.IsSecretConfigValue` and `internal/secret/detect`) so inline URL
+credentials, JDBC/ODBC password parameters, detector-matched credential shapes,
+`$ANSIBLE_VAULT` ciphertext, and `REDACTED_*` markers are never emitted.
+Hitting the 256-entry cap or dropping an oversized (>512 byte) non-secret value
+sets `config_params_truncated: true`.
 
 Pub dependency rows are source evidence only. Hosted `pubspec.lock` rows carry
 exact versions; hosted `pubspec.yaml` rows carry requested ranges. Git/path,
