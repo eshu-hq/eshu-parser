@@ -25,7 +25,9 @@ replicas = 3
 enabled = true
 tf_version = ">= 1.5.0, < 2.0.0"
 db_pass = "hunter2"
+db_pass_num = 12345678
 smtp_pwd = "hunter3"
+smtp_pwd_flag = true
 admin_password = "hunter4"
 opaque_custom_secret = "hunter5"
 unallowlisted_single_token = "db.internal.acme"
@@ -62,7 +64,7 @@ service = "has spaces secret phrase"
 		t.Fatalf("tfvars_scalar_values = %#v, want %#v", scalars, want)
 	}
 	withheld := []string{
-		"db_pass", "smtp_pwd", "admin_password", "opaque_custom_secret",
+		"db_pass", "db_pass_num", "smtp_pwd", "smtp_pwd_flag", "admin_password", "opaque_custom_secret",
 		"unallowlisted_single_token", "opaque_value", "unallowlisted_note",
 		"workspace", "assume_role_arn", "project", "stack", "domain", "service",
 	}
@@ -95,7 +97,9 @@ service = "has spaces secret phrase"
   "enabled": true,
   "tf_version": ">= 1.5.0, < 2.0.0",
   "db_pass": "hunter2",
+  "db_pass_num": 12345678,
   "smtp_pwd": "hunter3",
+  "smtp_pwd_flag": true,
   "admin_password": "hunter4",
   "opaque_custom_secret": "hunter5",
   "unallowlisted_single_token": "db.internal.acme",
