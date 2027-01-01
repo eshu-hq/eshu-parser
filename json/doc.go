@@ -7,7 +7,9 @@
 // Parse reads one file, preserves legacy JSON payload buckets, and returns
 // deterministic rows for dependency manifests, npm, Composer, NuGet, and
 // SwiftPM lockfile versions, TypeScript configs, `.jsonc` config files,
-// CloudFormation templates, dbt manifests, and replay fixture documents.
+// CloudFormation templates, dbt manifests, replay fixture documents, and
+// secret-safe flattened scalar config_params maps for generic JSON config
+// objects.
 // JSONC normalization strips comments
 // and trailing commas with bounded scans before strict JSON decoding. The
 // package depends on shared parser helpers and CloudFormation extraction, but

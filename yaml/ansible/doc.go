@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2025-2026 eshu-hq
 
-// Package ansible extracts runtime binary versions, package dependencies, and
-// metadata-only secret references from Ansible YAML files.
+// Package ansible extracts runtime binary versions, package dependencies,
+// metadata-only secret references, and structured role/playbook relationship
+// buckets (ansible_role_references, ansible_playbook_imports, ansible_metadata,
+// and ansible_vault) from Ansible YAML files.
 //
 // It recognizes Ansible playbooks, role task lists, role defaults/vars,
 // group_vars, host_vars, YAML inventories, and whole-file $ANSIBLE_VAULT

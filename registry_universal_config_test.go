@@ -207,7 +207,8 @@ func TestUniversalConfigNamesLeaveExistingBindingsUnchanged(t *testing.T) {
 		"Dockerfile":       "__dockerfile__",
 		"Jenkinsfile":      "__jenkinsfile__",
 		"requirements.txt": "python_requirements",
-		"Puppetfile":       "raw_text",
+		"Puppetfile":       "puppetfile",
+		"Berksfile":        "berksfile",
 		"conf/routes":      "scala",
 		"prod.tfvars.json": "tfvars",
 	}

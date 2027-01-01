@@ -39,6 +39,7 @@ type configBenchCase struct {
 // registered parser is missing here, in parseBenchCases, and in
 // benchExemptParsers.
 var configBenchCases = []configBenchCase{
+	{language: "berksfile", parserKey: "berksfile", fileName: "Berksfile", build: buildBerksfile},
 	{language: "dockerfile", parserKey: "__dockerfile__", fileName: "Dockerfile", build: buildDockerfile},
 	{language: "jenkinsfile", parserKey: "__jenkinsfile__", fileName: "Jenkinsfile", build: buildJenkinsfile},
 	{language: "gomod", parserKey: "gomod", fileName: "go.mod", build: buildGoMod},
@@ -58,6 +59,7 @@ var configBenchCases = []configBenchCase{
 	{language: "nuget_directory_packages_props", parserKey: "nuget_project", fileName: "Directory.Packages.props", build: buildDirectoryPackagesProps},
 	{language: "nuget_directory_build_props", parserKey: "nuget_project", fileName: "Directory.Build.props", build: buildDirectoryBuildProps},
 	{language: "sbt", parserKey: "sbt", fileName: "build.sbt", build: buildSbt},
+	{language: "puppetfile", parserKey: "puppetfile", fileName: "Puppetfile", build: buildPuppetfile},
 	{language: "python_requirements", parserKey: "python_requirements", fileName: "requirements.txt", build: buildRequirements},
 	{language: "python_toml", parserKey: "python_toml", fileName: "pyproject.toml", build: buildPyproject},
 	{language: "yaml", parserKey: "yaml", fileName: "values.yaml", build: buildYAMLValues},
@@ -453,6 +455,24 @@ func buildDeployConfig(minLOC int) []byte {
 	b.WriteString("spring.datasource.username=app_ro\n")
 	for i := 2; i < minLOC; i++ {
 		fmt.Fprintf(&b, "app.feature.flag_%05d=true\n", i)
+	}
+	return b.Bytes()
+}
+
+func buildPuppetfile(minLOC int) []byte {
+	var b bytes.Buffer
+	b.WriteString("forge 'https://forge.puppet.com'\n")
+	for i := 0; bytes.Count(b.Bytes(), []byte("\n")) < minLOC; i++ {
+		fmt.Fprintf(&b, "mod 'acme-mod-%05d',\n  :git => 'https://github.com/acme/mod-%05d',\n  :ref => 'v1.%d.0'\n", i, i, i%10)
+	}
+	return b.Bytes()
+}
+
+func buildBerksfile(minLOC int) []byte {
+	var b bytes.Buffer
+	b.WriteString("source 'https://supermarket.chef.io'\n")
+	for i := 0; bytes.Count(b.Bytes(), []byte("\n")) < minLOC; i++ {
+		fmt.Fprintf(&b, "cookbook 'acme-cb-%05d',\n  git: 'https://github.com/acme/cb-%05d',\n  branch: 'main'\n", i, i)
 	}
 	return b.Bytes()
 }

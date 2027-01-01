@@ -11,9 +11,12 @@
 // that also declare helper functions, plus absolute or repository-relative
 // vars/*.groovy call methods with dead-code root metadata. PipelineMetadata
 // remains lexical and returns typed delivery
-// evidence for shared libraries, pipeline calls, shell commands, Ansible
-// playbooks, entry points, and configd/pre-deploy flags. Metadata.Map preserves
-// the parent parser payload shape used by query and relationship callers.
+// evidence for shared libraries (shared_libraries and line-attributed
+// shared_library_references with version pins), GitHub repository references
+// (github_repositories, comments stripped), pipeline calls, shell commands,
+// Ansible playbooks, entry points, and configd/pre-deploy flags. Metadata.Map
+// preserves the parent parser payload shape used by query and relationship
+// callers.
 //
 // The engine-level payload contract is pinned by groovy_language_test.go and
 // groovy_jenkins_golden_fixture_test.go in this directory, which compile as

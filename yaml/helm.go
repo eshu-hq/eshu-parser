@@ -89,6 +89,7 @@ func parseHelmChart(path string, source []byte) map[string]any {
 	}
 	sort.Strings(dependencies)
 	sort.Strings(dependencyRepositories)
+	sources := extractHelmChartSources(document["sources"])
 	return map[string]any{
 		"name":                    strings.TrimSpace(fmt.Sprint(document["name"])),
 		"line_number":             1,
@@ -96,11 +97,30 @@ func parseHelmChart(path string, source []byte) map[string]any {
 		"app_version":             strings.TrimSpace(fmt.Sprint(document["appVersion"])),
 		"chart_type":              fallbackString(document["type"], "application"),
 		"description":             strings.TrimSpace(fmt.Sprint(document["description"])),
+		"home":                    cleanYAMLString(document["home"]),
+		"sources":                 sources,
 		"dependencies":            strings.Join(dependencies, ","),
 		"dependency_repositories": strings.Join(deduplicateStrings(dependencyRepositories), ","),
 		"path":                    path,
 		"lang":                    "yaml",
 	}
+}
+
+func extractHelmChartSources(raw any) []string {
+	sources := make([]string, 0)
+	switch typed := raw.(type) {
+	case string:
+		if trimmed := strings.TrimSpace(typed); trimmed != "" {
+			sources = append(sources, trimmed)
+		}
+	case []any:
+		for _, item := range typed {
+			if value := cleanYAMLString(item); value != "" {
+				sources = append(sources, value)
+			}
+		}
+	}
+	return sources
 }
 
 // parseHelmValues builds the base HelmValue row for one Helm values file.

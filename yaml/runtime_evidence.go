@@ -208,6 +208,20 @@ func applyAnsibleResult(payload map[string]any, source, original []byte, options
 		shared.AppendBucket(payload, "variables", row)
 	}
 	shared.SortNamedBucket(payload, "variables")
+	payload["ansible_vault"] = result.IsVault
+	if len(result.Metadata) > 0 {
+		payload["ansible_metadata"] = result.Metadata
+	}
+	roleRefs := result.RoleReferences
+	if roleRefs == nil {
+		roleRefs = []map[string]any{}
+	}
+	payload["ansible_role_references"] = roleRefs
+	playbookImports := result.PlaybookImports
+	if playbookImports == nil {
+		playbookImports = []map[string]any{}
+	}
+	payload["ansible_playbook_imports"] = playbookImports
 	payload["iac_runtime_evidence"] = result.RuntimeEvidence
 	if options.IndexSource {
 		payload["source"] = string(source)

@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/eshu-hq/eshu-parser/shared"
 )
 
 type argoApplicationSource struct {
@@ -153,6 +155,9 @@ func parseArgoCDApplicationSet(document map[string]any, metadata map[string]any,
 	generatorTypes := make([]string, 0)
 	generatorSourceRepos := make([]string, 0)
 	generatorSourcePaths := make([]string, 0)
+	generatorFilePaths := make([]string, 0)
+	generatorDirPaths := make([]string, 0)
+	listElements := make([]map[string]string, 0)
 	if generators, ok := spec["generators"].([]any); ok {
 		for _, rawGenerator := range generators {
 			generator, ok := rawGenerator.(map[string]any)
@@ -160,15 +165,15 @@ func parseArgoCDApplicationSet(document map[string]any, metadata map[string]any,
 				continue
 			}
 			collectArgoGeneratorKinds(generator, &generatorTypes)
-			collectArgoGeneratorSources(generator, &generatorSourceRepos, &generatorSourcePaths)
+			collectArgoGeneratorSources(generator, &generatorSourceRepos, &generatorSourcePaths, &generatorFilePaths, &generatorDirPaths, &listElements)
 		}
 	}
-	templateSourceRepos, templateSourcePaths := extractArgoTemplateSources(templateSpec)
-	sourceRepos := append(append([]string(nil), generatorSourceRepos...), templateSourceRepos...)
-	sourcePaths := append(append([]string(nil), generatorSourcePaths...), templateSourcePaths...)
+	literalTemplateRepos, allTemplateRepos, literalTemplatePaths, allTemplatePaths, templateSources := extractArgoTemplateSources(templateSpec)
+	sourceRepos := append(append([]string(nil), generatorSourceRepos...), literalTemplateRepos...)
+	sourcePaths := append(append([]string(nil), generatorSourcePaths...), literalTemplatePaths...)
 	dedupedPaths := dedupeNonEmptyStrings(sourcePaths)
 	generatorRoots := normalizeArgoSourceRoots(generatorSourcePaths)
-	templateRoots := normalizeArgoSourceRoots(templateSourcePaths)
+	templateRoots := normalizeArgoSourceRoots(literalTemplatePaths)
 	sourceRoots := make([]string, 0, len(dedupedPaths))
 	for _, sourcePath := range dedupedPaths {
 		if root := normalizeArgoSourceRoot(sourcePath); root != "" {
@@ -188,12 +193,24 @@ func parseArgoCDApplicationSet(document map[string]any, metadata map[string]any,
 		"generator_source_repos": strings.Join(dedupeNonEmptyStrings(generatorSourceRepos), ","),
 		"generator_source_paths": strings.Join(dedupeNonEmptyStrings(generatorSourcePaths), ","),
 		"generator_source_roots": strings.Join(generatorRoots, ","),
-		"template_source_repos":  strings.Join(dedupeNonEmptyStrings(templateSourceRepos), ","),
-		"template_source_paths":  strings.Join(dedupeNonEmptyStrings(templateSourcePaths), ","),
+		"template_source_repos":  strings.Join(dedupeNonEmptyStrings(allTemplateRepos), ","),
+		"template_source_paths":  strings.Join(dedupeNonEmptyStrings(allTemplatePaths), ","),
 		"template_source_roots":  strings.Join(templateRoots, ","),
 		"source_roots":           strings.Join(dedupeNonEmptyStrings(sourceRoots), ","),
 		"path":                   path,
 		"lang":                   "yaml",
+	}
+	if len(templateSources) > 0 {
+		row["template_sources"] = templateSources
+	}
+	if files := dedupeNonEmptyStrings(generatorFilePaths); len(files) > 0 {
+		row["generator_git_files"] = files
+	}
+	if dirs := dedupeNonEmptyStrings(generatorDirPaths); len(dirs) > 0 {
+		row["generator_git_directories"] = dirs
+	}
+	if len(listElements) > 0 {
+		row["generator_list_elements"] = listElements
 	}
 	if namespace := cleanYAMLString(metadata["namespace"]); namespace != "" {
 		row["namespace"] = namespace
@@ -241,34 +258,54 @@ func isRecognizedArgoGeneratorKind(kind string) bool {
 	}
 }
 
-func collectArgoGeneratorSources(generator map[string]any, sourceRepos *[]string, sourcePaths *[]string) {
-	gitGenerator, _ := generator["git"].(map[string]any)
-	if gitGenerator != nil {
-		repoURL := strings.TrimSpace(fmt.Sprint(gitGenerator["repoURL"]))
+func collectArgoGeneratorSources(
+	generator map[string]any,
+	sourceRepos *[]string,
+	sourcePaths *[]string,
+	filePaths *[]string,
+	dirPaths *[]string,
+	listElements *[]map[string]string,
+) {
+	if gitGenerator, ok := generator["git"].(map[string]any); ok {
+		repoURL := cleanYAMLString(gitGenerator["repoURL"])
 		if repoURL != "" && !isTemplateOnlyArgoValue(repoURL) {
 			*sourceRepos = append(*sourceRepos, repoURL)
 		}
-		collectArgoGeneratorPaths(gitGenerator["files"], sourcePaths)
-		collectArgoGeneratorPaths(gitGenerator["directories"], sourcePaths)
+		collectArgoGeneratorPaths(gitGenerator["files"], sourcePaths, filePaths)
+		collectArgoGeneratorPaths(gitGenerator["directories"], sourcePaths, dirPaths)
+	}
+	if listGenerator, ok := generator["list"].(map[string]any); ok {
+		if elements, ok := listGenerator["elements"].([]any); ok {
+			for _, rawElem := range elements {
+				elem, ok := rawElem.(map[string]any)
+				if !ok {
+					continue
+				}
+				flat := flattenSafeConfigParams(elem)
+				if len(flat) > 0 {
+					*listElements = append(*listElements, flat)
+				}
+			}
+		}
 	}
 
-	for _, value := range generator {
-		switch typed := value.(type) {
+	for _, key := range sortedMapKeysAny(generator) {
+		switch typed := generator[key].(type) {
 		case map[string]any:
-			collectArgoGeneratorSources(typed, sourceRepos, sourcePaths)
+			collectArgoGeneratorSources(typed, sourceRepos, sourcePaths, filePaths, dirPaths, listElements)
 		case []any:
 			for _, item := range typed {
 				nested, ok := item.(map[string]any)
 				if !ok {
 					continue
 				}
-				collectArgoGeneratorSources(nested, sourceRepos, sourcePaths)
+				collectArgoGeneratorSources(nested, sourceRepos, sourcePaths, filePaths, dirPaths, listElements)
 			}
 		}
 	}
 }
 
-func collectArgoGeneratorPaths(raw any, sourcePaths *[]string) {
+func collectArgoGeneratorPaths(raw any, sourcePaths *[]string, typedPaths *[]string) {
 	entries, ok := raw.([]any)
 	if !ok {
 		return
@@ -278,47 +315,74 @@ func collectArgoGeneratorPaths(raw any, sourcePaths *[]string) {
 		if !ok {
 			continue
 		}
-		path := strings.TrimSpace(fmt.Sprint(object["path"]))
+		path := cleanYAMLString(object["path"])
 		if path == "" || isTemplateOnlyArgoValue(path) {
 			continue
 		}
 		*sourcePaths = append(*sourcePaths, path)
+		if typedPaths != nil {
+			*typedPaths = append(*typedPaths, path)
+		}
 	}
 }
 
-func extractArgoTemplateSources(templateSpec map[string]any) ([]string, []string) {
-	sourceRepos := make([]string, 0)
-	sourcePaths := make([]string, 0)
-
-	if source, ok := templateSpec["source"].(map[string]any); ok {
-		repoURL := strings.TrimSpace(fmt.Sprint(source["repoURL"]))
-		sourcePath := strings.TrimSpace(fmt.Sprint(source["path"]))
-		if repoURL != "" && !isTemplateOnlyArgoValue(repoURL) {
-			sourceRepos = append(sourceRepos, repoURL)
+func extractArgoTemplateSources(templateSpec map[string]any) (
+	literalRepos []string,
+	allRepos []string,
+	literalPaths []string,
+	allPaths []string,
+	templateSources []map[string]any,
+) {
+	collectOne := func(source map[string]any) {
+		repoURL := cleanYAMLString(source["repoURL"])
+		sourcePath := cleanYAMLString(source["path"])
+		chart := cleanYAMLString(source["chart"])
+		targetRevision := cleanYAMLString(source["targetRevision"])
+		if repoURL != "" {
+			allRepos = append(allRepos, repoURL)
+			if !isTemplateOnlyArgoValue(repoURL) {
+				literalRepos = append(literalRepos, repoURL)
+			}
 		}
-		if sourcePath != "" && !isTemplateOnlyArgoValue(sourcePath) {
-			sourcePaths = append(sourcePaths, sourcePath)
+		if sourcePath != "" {
+			allPaths = append(allPaths, sourcePath)
+			if !isTemplateOnlyArgoValue(sourcePath) {
+				literalPaths = append(literalPaths, sourcePath)
+			}
+		}
+		if repoURL != "" || sourcePath != "" || chart != "" {
+			entry := map[string]any{}
+			if repoURL != "" && !shared.IsSecretKeyName(repoURL) {
+				entry["repo_url"] = repoURL
+			}
+			if sourcePath != "" {
+				entry["path"] = sourcePath
+			}
+			if chart != "" {
+				entry["chart"] = chart
+			}
+			if targetRevision != "" {
+				entry["target_revision"] = targetRevision
+			}
+			if len(entry) > 0 {
+				templateSources = append(templateSources, entry)
+			}
 		}
 	}
 
+	if source, ok := templateSpec["source"].(map[string]any); ok {
+		collectOne(source)
+	}
 	if sources, ok := templateSpec["sources"].([]any); ok {
 		for _, rawSource := range sources {
 			source, ok := rawSource.(map[string]any)
 			if !ok {
 				continue
 			}
-			repoURL := strings.TrimSpace(fmt.Sprint(source["repoURL"]))
-			sourcePath := strings.TrimSpace(fmt.Sprint(source["path"]))
-			if repoURL != "" && !isTemplateOnlyArgoValue(repoURL) {
-				sourceRepos = append(sourceRepos, repoURL)
-			}
-			if sourcePath != "" && !isTemplateOnlyArgoValue(sourcePath) {
-				sourcePaths = append(sourcePaths, sourcePath)
-			}
+			collectOne(source)
 		}
 	}
-
-	return sourceRepos, sourcePaths
+	return literalRepos, allRepos, literalPaths, allPaths, templateSources
 }
 
 func isTemplateOnlyArgoValue(value string) bool {

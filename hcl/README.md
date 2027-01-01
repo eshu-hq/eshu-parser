@@ -10,7 +10,14 @@ modules, providers, data sources (including curated non-secret locator
 metadata for `data "terraform_remote_state"`: literal-only
 `remote_state_config` plus `remote_state_locator`, which keeps interpolated
 allowlisted values with `<attr>_is_literal` flags), locals, backends, imports, moved blocks,
-removed blocks, checks, lockfile providers, declared PagerDuty
+removed blocks, checks, lockfile providers, resolved `provider_source`/
+`provider_major` resource pins (including legacy bare version strings in
+`required_providers`), structured repo/OIDC/config references
+(`terraform_repo_references`), IAM SSM parameter config reads
+(`terraform_iam_ssm_config_reads`), runtime-service module blocks
+(`terraform_runtime_service_modules`), exact non-redacted scalar `.tfvars`/
+`.tfvars.json` variable maps (`tfvars_scalar_values`, tolerating skeleton-
+redacted `REDACTED_*` lines), declared PagerDuty
 module/tfvars evidence, declared Grafana Terraform resource metadata,
 Terragrunt configs, dependencies, inputs, local config asset paths, and
 Terragrunt `remote_state` blocks (including blocks inherited via the include

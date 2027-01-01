@@ -3,7 +3,13 @@
 ## Purpose
 
 internal/parser/yaml owns YAML-family source extraction for Kubernetes,
-Argo CD, Crossplane, Kustomize, Flux CD Kustomization custom resources, Helm,
+Argo CD (including ApplicationSet template source expressions and generator
+metadata), Crossplane (XRDs, Compositions, and package installs/dependencies
+in `crossplane_packages`), Docker Compose (`docker_compose_services`), GitHub
+Actions workflows and composite actions (`github_actions_references`), Salt
+`gitfs_remotes` (`salt_gitfs_remotes`), secret-safe flattened `config_params`
+maps for plain YAML and Helm values configs, Kustomize, Flux CD Kustomization
+custom resources, Helm (including `Chart.yaml` `home` and `sources`),
 CloudFormation/SAM, Atlantis (`atlantis.yaml` repo-level project), and GitLab
 CI (`.gitlab-ci.yml` pipeline + jobs) payload rows. It
 exists so YAML parsing behavior can evolve behind a language-owned package

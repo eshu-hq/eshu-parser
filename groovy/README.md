@@ -20,8 +20,10 @@ used by query and relationship code.
 ## Exported surface
 
 The godoc contract is in doc.go. Current exports are Metadata,
+SharedLibraryReference, GitHubRepoReference,
 AnsiblePlaybookHint, Parse, ParseWithParser, PreScan, PreScanWithParser,
 PipelineMetadata, and Metadata.Map. Metadata carries SharedLibraries,
+SharedLibraryReferences, GitHubRepositories,
 PipelineCalls, ShellCommands, AnsiblePlaybookHints, EntryPoints, UseConfigd,
 and HasPreDeploy.
 

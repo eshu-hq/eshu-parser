@@ -6,7 +6,15 @@
 //
 // Parse reads one YAML source file and emits the payload buckets consumed by
 // the parent parser and content materializer: Kubernetes resources, Argo CD
-// applications, Crossplane resources, Kustomize overlays, Helm chart metadata,
+// applications and ApplicationSets (preserving template expressions in
+// template_source_repos/template_sources plus structured generator paths/list
+// elements), Crossplane resources and package installs/dependencies
+// (crossplane_packages for pkg.crossplane.io/* and meta.pkg.crossplane.io/*),
+// Docker Compose services (docker_compose_services), GitHub Actions workflow
+// and composite action references (github_actions_references), Salt gitfs
+// formula remotes (salt_gitfs_remotes), secret-safe flattened config_params for
+// plain YAML and Helm values files, Kustomize overlays, Helm chart metadata
+// (including home and sources),
 // Helm values metadata, image override rows (image_overrides, one row per
 // Helm values image: block or Kustomize images[] entry that declares a
 // version override, carrying the tag/digest identity the Helm and Kustomize
